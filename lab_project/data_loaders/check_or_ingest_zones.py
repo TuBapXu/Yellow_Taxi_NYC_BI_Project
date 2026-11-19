@@ -49,7 +49,8 @@ def check_or_ingest_zones(*args, **kwargs):
     print("[START] Đang nạp Zone Lookup CSV và Shapefile...")
     load_and_ingest_zones(*args, **kwargs)
 
-    root = Path(__file__).resolve().parents[2]
+    # Mage UI thuc thi block khong co __file__ -> dung thu muc du an mount trong container
+    root = Path(__file__).resolve().parents[2] if '__file__' in globals() else Path('/home/src')
     dbt_dir = root / 'dbt_project'
     print("[START] Đang build dds.DimZone bằng dbt...")
     subprocess.run(['dbt', 'run', '--select', 'marts.dims.DimZone'], cwd=dbt_dir, check=True)

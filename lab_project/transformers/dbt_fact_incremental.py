@@ -16,7 +16,8 @@ def dbt_fact_incremental(*args, **kwargs):
     - 13 Measures & 7 DQ Flags
     - Chiến lược delete+insert theo TripKey đảm bảo tính Idempotent
     """
-    root = Path(__file__).resolve().parents[2]
+    # Mage UI thuc thi block khong co __file__ -> dung thu muc du an mount trong container
+    root = Path(__file__).resolve().parents[2] if '__file__' in globals() else Path('/home/src')
     dbt_dir = root / 'dbt_project'
 
     t0 = time.time()
