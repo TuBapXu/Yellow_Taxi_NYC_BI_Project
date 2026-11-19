@@ -1,11 +1,11 @@
 metric_name,metric_value,unit,note
-file_name,yellow_tripdata_2021-01.parquet,text,Tệp Parquet chạy thử nghiệm 1 tháng mẫu
-staged_row_count,4283724,rows,Số dòng nạp thành công vào staging.raw_yellow_trips
-fact_row_count,4283724,rows,Số dòng nạp thành công vào dds.FactTaxiTrip
-distinct_trips,4283724,rows,Số lượng TripKey duy nhất trong Fact
-fact_orphaned_fks,0,rows,Số lượng khóa ngoại mồ côi (yêu cầu = 0)
-has_dq_issue_rows,95686,rows,Số dòng bị gắn cờ dị thường chất lượng
-total_amount_usd,102316869.49,USD,Tổng doanh thu giao dịch ghi nhận trên Fact
-dbt_test_status,PASS,text,Trạng thái kiểm thử dbt tests
-time_dbt_tests_seconds,142.79,seconds,Thời gian thực thi dbt test
-process_memory_rss_mb,168.92,MB,Mức tiêu thụ RAM của tiến trình Mage
+file_name,yellow_tripdata_2024-01.parquet,text,Tệp Parquet chạy thử nghiệm Master Pipeline
+staged_row_count,2964624,rows,Số dòng nạp thành công vào staging.raw_yellow_trips
+fact_row_count,111835256,rows,Số dòng nạp thành công vào dds.FactTaxiTrip
+distinct_trips,111835256,rows,Số lượng TripKey duy nhất trong Fact (100% unique)
+fact_orphaned_fks,0,rows,"Số lượng khóa ngoại mồ côi (yêu cầu = 0, đạt 0)"
+has_dq_issue_rows,5399174,rows,Số dòng bị gắn cờ dị thường chất lượng
+total_amount_usd,2637938412.28,USD,Tổng doanh thu giao dịch ghi nhận trên Fact
+dbt_test_status,PASS,text,Trạng thái 47/47 dbt tests đạt chuẩn 100% PASS
+time_dbt_tests_seconds,3755.36,seconds,Thời gian thực thi 47 dbt tests
+process_memory_rss_mb,928.8,MB,Mức tiêu thụ RAM của container
