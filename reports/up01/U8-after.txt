@@ -1,0 +1,11 @@
+                 source                 | n  |           fingerprint
+----------------------------------------+----+----------------------------------
+ manifest                               | 37 | 630e8c92b83decad1ffe0666e3d43f1a
+ batch_log                              | 42 | 12b61842584936e2e0ed7bcc1d742f26
+ dds + staging (relation ids and sizes) | 21 | bc5ef9ee2ef1669607407608a69ca1b8
+(3 rows)
+
+ load_status | files | footer_rows | raw_rows  | declared_fact_rows | quarantine_rows
+-------------+-------+-------------+-----------+--------------------+-----------------
+ SUCCESS     |    37 |   111835256 | 111835256 |          108870632 |               0
+(1 row)
