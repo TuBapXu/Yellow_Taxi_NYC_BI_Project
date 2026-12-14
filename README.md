@@ -6,6 +6,8 @@ Hệ thống đã triển khai ingestion Parquet, chuẩn hóa hai schema nguồ
 
 **Cập nhật ngày 19/11/2026:** đã nạp và đối soát 36 tháng lịch sử. Tháng 01/2024 đã nạp thử; chính sách DQ và kiểm soát vận hành incremental còn cần hoàn thiện. Repo không còn là demo `hello_mage`.
 
+**UP01 ngày 13/12/2026.** [Hướng dẫn nâng cấp và kết quả kiểm thử](reports/up01/README.md) mô tả bốn bảng metadata, 26 mã DQ, 10 KPI và lịch Master ngày 5. Với volume cũ, chạy riêng `postgres/init/02_metadata_upgrade.sql`. Các block Mage và dbt hiện tại vẫn dùng logic cũ cho tới UP02–UP04.
+
 ## 1. Kết quả và phạm vi nghiệm thu
 
 | Chỉ tiêu | Lịch sử 01/2021–12/2023 |
@@ -47,7 +49,7 @@ stg_yellow_trips → stg_trips_flagged Chuẩn hóa + DQ
 dbt tests + B03/B04 → đầu vào Power BI
 ```
 
-- **meta:** manifest và nhật ký batch. **staging:** raw, views biến đổi và quarantine. Raw là vùng đệm theo file, không giữ đồng thời 36 tháng.
+- **meta:** manifest, nhật ký batch, watermark, cấu hình DQ, định nghĩa KPI và nhật ký block. **staging:** raw, views biến đổi và quarantine. Raw là vùng đệm theo file, không giữ đồng thời 36 tháng.
 - **dds:** `DimDate`, `DimTime`, `DimZone`, `DimVendor`, `DimPaymentType`, `DimRateCode`, `DimPassengerGroup`, `DimDistanceBand`, `FactTaxiTrip`.
 - **Fact:** 1 PK + 11 FK + 3 thuộc tính giữ lại + 13 measures + 7 trường DQ + 5 lineage. `TripKey CHAR(32)` sinh từ MD5 của SHA256 file và số dòng nguồn; UNIQUE trên `(SourceFileSHA256, SourceRowNumber)`.
 - **GIS:** 265 mã lookup + Unknown = 266 dòng DimZone; 263 hình học, SRID 4326, index GiST.
@@ -78,7 +80,7 @@ Fact mặc định dùng **delete+insert theo TripKey**, không thay toàn bộ 
 3. **Nhiều file mới:** loader TRUNCATE raw trước mỗi file, trong khi Master chạy Fact sau ingestion. Cần xử lý trọn chu trình theo file; chưa dùng Master quét nhiều file mới như luồng đã nghiệm thu.
 4. **Hard gate:** block audit ghi kết quả dbt nhưng chưa raise khi tests thất bại. Trạng thái xanh trên Mage không đủ chứng minh kiểm toán đạt.
 5. **Phục hồi:** T04 có năm mô phỏng PASS, chưa chứng minh đầy đủ kill/restart ETL, tự phục hồi và đọc Fact đồng thời. S03 skip theo số dòng không thay thế đối soát nội dung/hash; DELETE file cũ và nạp lại không nằm trong một transaction publish duy nhất.
-6. **Lập lịch:** đã có cấu hình @once/@monthly; chưa nghiệm thu monthly nhiều kỳ. Mô tả “ngày 5” phải đối chiếu lịch và múi giờ thực tế.
+6. **Lập lịch:** UP01 giữ nguyên hai trigger `@once` và đổi `monthly_incremental_sync` sang `0 0 5 * *` (00:00 UTC ngày 5). Đã kiểm tra hai kỳ tiếp theo bằng Mage. Chưa nghiệm thu chạy thực tế nhiều kỳ.
 
 Hoàn thiện trên database thử nghiệm trước, giữ nguyên baseline 36 tháng. Một số runbook cũ có kết luận rộng hơn phạm vi kiểm thử: đọc cùng thời điểm, selector, log và các giới hạn ở đây.
 
