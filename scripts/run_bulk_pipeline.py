@@ -23,6 +23,7 @@ from lab_project.data_loaders.check_or_ingest_zones import check_or_ingest_zones
 from lab_project.data_loaders.scan_parquet_manifest import scan_and_register_manifest
 from lab_project.data_exporters.export_parquet_chunks import export_parquet_batches_to_staging
 from lab_project.transformers.dbt_staging_and_dims import dbt_staging_and_dims
+from lab_project.transformers.load_quarantine import load_quarantine
 from lab_project.transformers.dbt_fact_incremental import dbt_fact_incremental
 
 
@@ -129,9 +130,17 @@ def run_bulk(year=None, max_files=None, force_reload=False, skip_dims=False, run
             cur.execute('SELECT count(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s;', (file_name,))
             fact_count = cur.fetchone()[0]
 
-            # Cập nhật meta.file_manifest
-            is_match = (staged_count == fact_count == footer_rows)
-            status_str = 'SUCCESS' if is_match else 'MISMATCH'
+            # UP02: chỉ quét dòng lỗi ép kiểu khi Fact thiếu dòng, hoặc khi file còn quarantine cũ cần làm mới.
+            # Phải làm TRƯỚC bước TRUNCATE staging, nếu không dòng lỗi mất hẳn.
+            cur.execute('SELECT count(*) FROM staging.quarantine WHERE source_file_name = %s;', (file_name,))
+            quar_count = cur.fetchone()[0]
+            if fact_count != staged_count or quar_count > 0:
+                conn.commit()
+                quar_count = load_quarantine()['quarantine_by_file'].get(file_name, 0)
+
+            # Cập nhật meta.file_manifest (quarantine_rows do load_quarantine ghi)
+            is_match = (staged_count == footer_rows == fact_count + quar_count)
+            status_str = 'MISMATCH' if not is_match else ('COMPLETED_WITH_QUARANTINE' if quar_count else 'SUCCESS')
             cur.execute("""
                 UPDATE meta.file_manifest
                 SET load_status = %s,

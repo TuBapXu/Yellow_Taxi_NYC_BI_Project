@@ -13,4 +13,11 @@ sources:
           - name: source_row_number
             data_tests: [not_null]
       - name: quarantine
-        description: "Bảng cách ly lỗi chuyển kiểu (T01). B01 ghi qua macro load_quarantine."
+        description: "Bảng cách ly lỗi chuyển kiểu (T01). Master ghi tự động qua macro refresh_quarantine_for_staged_files (UP02)."
+
+  - name: meta
+    schema: meta
+    description: "Metadata điều khiển do UP01 (ttu) tạo bằng postgres/init/02_metadata_upgrade.sql."
+    tables:
+      - name: dq_rule_config
+        description: "Ngưỡng, trạng thái bật/tắt và hiệu lực theo tháng file của 26 rule DQ. B02/UP02 đọc lúc truy vấn."

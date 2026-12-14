@@ -22,7 +22,9 @@ conn.close()
 os.environ['POSTGRES_DB'] = name
 with psycopg2.connect(dbname=name, **params) as conn:
     with conn.cursor() as cur:
-        cur.execute((root / 'postgres/init/01_init.sql').read_text())
+        # 02 tạo meta.dq_rule_config mà stg_trips_flagged đọc (UP02)
+        for ddl in ['01_init.sql', '02_metadata_upgrade.sql']:
+            cur.execute((root / 'postgres/init' / ddl).read_text(encoding='utf-8-sig'))
 from lab_project.data_loaders.ingest_spatial_zones import load_and_ingest_zones
 from lab_project.data_loaders.scan_parquet_manifest import scan_and_register_manifest
 from lab_project.data_exporters.export_parquet_chunks import export_parquet_batches_to_staging
