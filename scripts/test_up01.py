@@ -82,6 +82,30 @@ def verify_seeds():
     check(values == [expected[code] for code in sorted(expected)], values)
 
 
+def test_handoff():
+    # Run the same read-only checks as on the live warehouse. Each fault is
+    # injected in a fresh connection in this disposable cluster only.
+    verify = (ROOT / 'postgres/verify_up01.sql').read_text(encoding='utf-8-sig')
+    sql(verify)
+    faults = [
+        ("is_active=false", "MISSING_VENDOR", "missing or misclassified rules"),
+        ("effective_to='2022-08-01'", "TIME_REVERSED", "missing or misclassified rules"),
+        ("rule_group='amount'", "ZERO_DISTANCE", "missing or misclassified rules"),
+        ("rule_version='v9'", "MISSING_TIME", "mixed rule versions"),
+        ("params='{}'", "MONEY_ROUNDED", "invalid parameters"),
+        ("""params='{"allowed":[]}'""", "INVALID_STORE_AND_FWD_FLAG", "invalid parameters"),
+        ("""params='{"allowed":[null]}'""", "INVALID_STORE_AND_FWD_FLAG", "invalid parameters"),
+    ]
+    # Keep the UPDATE and the negative probe in a single rollback-only transaction.
+    probe = verify.partition("BEGIN READ ONLY;")[2].rpartition("COMMIT;")[0]
+    check(bool(probe), 'Missing read-only verification body')
+    for change, code, expected in faults:
+        sql(f"BEGIN; UPDATE meta.dq_rule_config SET {change} WHERE rule_code='{code}';"
+            f"\n{probe}\nROLLBACK;", expected)
+    sql(verify)
+    print(f'Handoff PASS | 37 months, 26 required codes per month, {len(faults)} bad configurations detected')
+
+
 def test_constraints():
     for command, error in [
         ("UPDATE meta.file_manifest SET load_status='UNKNOWN'", "ck_manifest_status_up01"),
@@ -147,13 +171,19 @@ def run():
     print('U2 PASS | 10 legacy/target states, batch and SUCCESS with fact_rows=0 retained')
     verify_seeds()
     print('U4 PASS | 26 codes vs both dbt sources, 4 thresholds, 3 date windows, 10 KPI calculations')
+    test_handoff()
     test_constraints()
     print('U5 PASS | 13 invalid cases rejected, retries and two files in one run accepted')
     sql("""UPDATE meta.etl_watermark SET lset='2024-02-01 00:00:00+00' WHERE pipeline_name='master_etl_pipeline';
         UPDATE meta.dq_rule_config SET params='{"max_miles":90}' WHERE rule_code='DISTANCE_OUTLIER';
         UPDATE meta.kpi_definition SET warning_operator='>', warning_value=0.03 WHERE kpi_code='DQ_ISSUE_RATE';""")
     changed = metadata()
-    check(changed != snapshot, 'Test setup did not change metadata')
+    check(sql("SELECT lset = '2024-02-01 00:00:00+00' FROM meta.etl_watermark "
+              "WHERE pipeline_name='master_etl_pipeline'") == 't', 'LSET update failed')
+    check(sql("SELECT params->>'max_miles' FROM meta.dq_rule_config WHERE rule_code='DISTANCE_OUTLIER'") == '90',
+          'DQ threshold update failed')
+    check(sql("SELECT warning_operator='>' AND warning_value=0.03 FROM meta.kpi_definition "
+              "WHERE kpi_code='DQ_ISSUE_RATE'") == 't', 'KPI threshold update failed')
     sql(DDL)
     check(changed == metadata(), 'LSET, DQ, KPI or step log changed on re-run')
     check(old == (rows('file_manifest'), rows('batch_log')), 'Changed old rows on re-run')
