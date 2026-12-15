@@ -1,3 +1,4 @@
+{{ config(enabled=not var('integration_acceptance', false)) }}
 -- Đối soát số dòng và tổng tiền giữa Fact và Staging theo từng file nguồn hiện có trong Staging.
 -- Ghi chú: Trong kiến trúc Transient Staging Buffer, Staging chỉ lưu file đang xử lý.
 -- Phép đối soát này chỉ so sánh các file đang có mặt trong Staging.

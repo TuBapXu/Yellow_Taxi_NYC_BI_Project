@@ -367,7 +367,7 @@ html_template = """<!DOCTYPE html>
   
   <h3>Cách 1: Thực thi 1-Click qua PowerShell (Khuyến nghị cho chấm bài)</h3>
   <p>Mở PowerShell tại thư mục gốc của dự án và chạy duy nhất lệnh sau:</p>
-  <pre>.\scripts\run_t04_drills.ps1</pre>
+  <pre>.\\scripts\\run_t04_drills.ps1</pre>
   <ul>
     <li><b>Cơ chế:</b> Script tự kiểm tra Docker, kết nối container <code>lab-mage</code> và <code>lab-postgres</code>, tự động chạy toàn bộ 5 kịch bản diễn tập và in kết quả trực quan ra màn hình.</li>
     <li><b>Thời gian chạy:</b> <b>~3.9 phút</b> (toàn bộ 5 kịch bản diễn tập hoàn tất).</li>

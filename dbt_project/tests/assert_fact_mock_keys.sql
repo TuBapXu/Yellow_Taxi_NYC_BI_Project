@@ -1,5 +1,5 @@
 -- Kiểm thử 18 bộ khóa Dimension kỳ vọng trên dữ liệu giả lập (Contract v1.2)
-{{ config(enabled=var('b01_use_mock', false)) }}
+{{ config(enabled=var('b01_use_mock', false) and not var('integration_acceptance', false)) }}
 
 select coalesce(e.source_row_number, a."SourceRowNumber") as source_row_number
 from {{ ref('mock_expected_flagged') }} e

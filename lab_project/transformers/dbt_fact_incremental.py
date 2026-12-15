@@ -1,11 +1,69 @@
-import time
+import json
+import os
 import subprocess
+import time
 from pathlib import Path
+
+import psycopg2
 
 if 'transformer' not in globals():
     from mage_ai.data_preparation.decorators import transformer
 if 'test' not in globals():
     from mage_ai.data_preparation.decorators import test
+
+
+def _resolve_scope_vars(kwargs: dict) -> dict:
+    dbt_vars = {}
+    target_file = kwargs.get('target_file') or kwargs.get('source_file_name')
+    if not target_file:
+        fp = kwargs.get('file_pattern')
+        if isinstance(fp, str) and fp and not any(ch in fp for ch in '*?['):
+            target_file = fp
+    if target_file:
+        dbt_vars['source_file_name'] = str(target_file)
+    load_batch_id = kwargs.get('load_batch_id')
+    if load_batch_id:
+        dbt_vars['load_batch_id'] = str(load_batch_id)
+    return dbt_vars
+
+
+def _sync_manifest_fact_rows(target_file=None) -> dict:
+    """Cập nhật meta.file_manifest.fact_rows từ dds.FactTaxiTrip cho file vừa nạp."""
+    conn = psycopg2.connect(
+        host=os.getenv('POSTGRES_HOST', 'postgres'),
+        port=int(os.getenv('POSTGRES_PORT', 5432)),
+        dbname=os.getenv('POSTGRES_DB', 'DW_DB'),
+        user=os.getenv('POSTGRES_USER', 'postgres'),
+        password=os.getenv('POSTGRES_PASSWORD', 'admin123')
+    )
+    by_file = {}
+    try:
+        with conn.cursor() as cur:
+            if target_file:
+                files = [str(target_file)]
+            else:
+                cur.execute('SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips ORDER BY 1')
+                files = [r[0] for r in cur.fetchall()]
+            for fname in files:
+                cur.execute(
+                    'SELECT COUNT(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s',
+                    (fname,)
+                )
+                cnt = int(cur.fetchone()[0])
+                cur.execute(
+                    """
+                    UPDATE meta.file_manifest
+                    SET fact_rows = %s,
+                        last_updated_at = CURRENT_TIMESTAMP
+                    WHERE file_name = %s
+                    """,
+                    (cnt, fname)
+                )
+                by_file[fname] = cnt
+        conn.commit()
+    finally:
+        conn.close()
+    return by_file
 
 
 @transformer
@@ -15,13 +73,18 @@ def dbt_fact_incremental(*args, **kwargs):
     - 11 Role-playing FKs
     - 13 Measures & 7 DQ Flags
     - Chiến lược delete+insert theo TripKey đảm bảo tính Idempotent
+    - Hỗ trợ scope theo target_file / source_file_name / load_batch_id và đồng bộ fact_rows vào meta.file_manifest
     """
     root = Path(__file__).resolve().parents[2] if '__file__' in globals() else (Path('/home/src') if Path('/home/src/lab_project').exists() else Path.cwd())
     dbt_dir = root / 'dbt_project'
 
-    t0 = time.time()
-    print("[START] Đang chạy dbt run --select FactTaxiTrip...")
+    dbt_vars = _resolve_scope_vars(kwargs)
     cmd = ['dbt', 'run', '--select', 'FactTaxiTrip']
+    if dbt_vars:
+        cmd.extend(['--vars', json.dumps(dbt_vars)])
+
+    t0 = time.time()
+    print(f"[START] Đang chạy {' '.join(cmd)}...")
     res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
     duration = round(time.time() - t0, 2)
 
@@ -30,9 +93,15 @@ def dbt_fact_incremental(*args, **kwargs):
         print(res.stderr or res.stdout)
         raise RuntimeError(f"dbt run FactTaxiTrip failed with exit code {res.returncode}")
 
+    fact_rows_by_file = _sync_manifest_fact_rows(dbt_vars.get('source_file_name'))
+    for fname, cnt in fact_rows_by_file.items():
+        print(f"  -> Đồng bộ manifest.fact_rows: {fname} = {cnt:,} dòng")
+
     print(f"[SUCCESS] dbt FactTaxiTrip hoàn thành trong {duration}s.")
     return {
         'status': 'SUCCESS',
         'duration_seconds': duration,
+        'scope_vars': dbt_vars,
+        'fact_rows_by_file': fact_rows_by_file,
         'dbt_output': res.stdout[-500:] if res.stdout else ''
     }
