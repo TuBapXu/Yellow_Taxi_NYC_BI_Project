@@ -1,0 +1,68 @@
+import os
+import subprocess
+import time
+from pathlib import Path
+
+import psycopg2
+
+if 'transformer' not in globals():
+    from mage_ai.data_preparation.decorators import transformer
+if 'test' not in globals():
+    from mage_ai.data_preparation.decorators import test
+
+
+@transformer
+def load_quarantine(*args, **kwargs):
+    """
+    Task UP02 (nbinh): tự động đưa dòng lỗi ép kiểu của file đang ở staging vào staging.quarantine.
+    - Chạy sau dbt_staging_and_dims (cần view stg_yellow_trips_rejects) và trước dbt_fact_incremental.
+    - Thay thế theo từng file nên chạy lại không nhân đôi; cập nhật meta.file_manifest.quarantine_rows.
+    - Có dòng lỗi thì vẫn chạy tiếp (Fact chỉ nhận dòng ép kiểu được); bước quarantine hỏng thì dừng pipeline.
+    """
+    root = Path(__file__).resolve().parents[2] if '__file__' in globals() else (Path('/home/src') if Path('/home/src/lab_project').exists() else Path.cwd())
+
+    t0 = time.time()
+    print("[START] Đang đưa dòng lỗi ép kiểu vào staging.quarantine...")
+    cmd = ['dbt', 'run-operation', 'refresh_quarantine_for_staged_files']
+    res = subprocess.run(cmd, cwd=root / 'dbt_project', capture_output=True, text=True, close_fds=True)
+    duration = round(time.time() - t0, 2)
+
+    if res.returncode != 0:
+        print("[ERROR] Bước quarantine thất bại:")
+        print(res.stderr or res.stdout)
+        raise RuntimeError(f"dbt run-operation refresh_quarantine_for_staged_files failed with exit code {res.returncode}")
+
+    conn = psycopg2.connect(
+        host=os.getenv('POSTGRES_HOST', 'postgres'),
+        port=int(os.getenv('POSTGRES_PORT', 5432)),
+        dbname=os.getenv('POSTGRES_DB', 'DW_DB'),
+        user=os.getenv('POSTGRES_USER', 'postgres'),
+        password=os.getenv('POSTGRES_PASSWORD', 'admin123')
+    )
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT f.source_file_name, COUNT(q.quarantine_id)
+                FROM (SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips) f
+                LEFT JOIN staging.quarantine q USING (source_file_name)
+                GROUP BY 1 ORDER BY 1
+            """)
+            by_file = {name: int(rows) for name, rows in cur.fetchall()}
+    finally:
+        conn.close()
+
+    total = sum(by_file.values())
+    for name, rows in by_file.items():
+        print(f"  -> {name}: {rows:,} dòng quarantine")
+    print(f"[SUCCESS] Quarantine hoàn thành trong {duration}s: {total:,} dòng lỗi / {len(by_file)} file.")
+    return {
+        'status': 'SUCCESS',
+        'duration_seconds': duration,
+        'quarantine_rows': total,
+        'quarantine_by_file': by_file
+    }
+
+
+@test
+def test_quarantine_output(output, *args) -> None:
+    assert output is not None and output['status'] == 'SUCCESS', 'Bước quarantine chưa hoàn thành'

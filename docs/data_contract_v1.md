@@ -98,21 +98,23 @@ PostgreSQL không có `TRY_CAST`. B01 dùng `pg_input_is_valid()` (PostgreSQL 16
 
 - Một dòng có nhiều lỗi chỉ tạo **một** bản ghi quarantine. `quarantine_reason` gồm các mã không lặp, sắp alphabet, nối bằng `;`.
 - `raw_payload` (JSONB) chứa đủ 19 giá trị gốc, cộng thêm khóa `_cast_errors` ghi chi tiết `MÃ:cột`.
+- Luồng nạp tự ghi quarantine theo từng file bằng `refresh_quarantine_for_staged_files` (block `load_quarantine` của Master).
 - `dbt run-operation load_quarantine` chạy idempotent: không ghi trùng cùng `(source_file_sha256, source_row_number, quarantine_reason)`.
 - Thêm `--args '{prune_stale: true}'` để xóa những dòng không còn là lỗi theo rule hiện hành.
 
-## 6. Miền ngày
+## 6. Miền ngày và cấu hình rule
 
-| Biến dbt (`dbt_project.yml`) | Giá trị | Ý nghĩa |
-|---|---|---|
-| `dq_date_domain_start` | `2020-12-31` | Biên dưới, **bao gồm** |
-| `dq_date_domain_end` | `2024-01-01` | Biên trên, **bao gồm** (đến hết 01/01/2024) |
-| `dq_rule_version` | `v1.2` | Ghi vào `quality_rule_version` ở flagged và Fact |
+Từ UP02, ngưỡng, cửa sổ ngày, trạng thái bật/tắt và phiên bản rule lấy từ `meta.dq_rule_config` theo **tháng trong tên file** (`yellow_tripdata_YYYY-MM.parquet`), đọc lúc truy vấn. Các biến dbt `dq_date_domain_start`, `dq_date_domain_end`, `dq_rule_version` đã bỏ.
+
+| Tháng file | Cửa sổ hợp lệ (bao gồm hai biên) |
+|---|---|
+| Trước 01/2024 | 31/12/2020 – 01/01/2024 |
+| Từ 01/2024 | ngày cuối tháng trước – ngày đầu tháng sau (vd: file 01/2024 là 31/12/2023 – 01/02/2024) |
 
 - Staging **không** loại dòng ngoài miền.
 - B02 gắn `DATE_OUT_OF_DOMAIN` và đặt time unusable.
 - S02/T02 gán DateKey = 0 nhưng TimeKey vẫn tính theo giờ/phút nguồn.
-- DimDate dùng cùng miền: 1.097 ngày + key 0 = 1.098 dòng.
+- DimDate dùng `dim_date_start` / `dim_date_end` riêng, không ảnh hưởng luật DQ.
 
 ## 7. Quy ước khóa 0 (tóm tắt Contract mục 3.1)
 
@@ -202,7 +204,7 @@ Giữ **100% dòng** của `stg_yellow_trips` (Preserve & Flag), cùng các cộ
 | `has_dq_issue` | BOOLEAN | NO | `NOT (time AND distance AND amount)` |
 | `data_quality_flags` | TEXT | YES | Mã lỗi usable, không lặp, sắp alphabet, nối `;`; không lỗi thì NULL |
 | `attribute_quality_flags` | TEXT | YES | Cảnh báo thuộc tính, cùng quy cách; **không** ảnh hưởng 3 cờ usable |
-| `quality_rule_version` | VARCHAR(32) | NO | Biến dbt `dq_rule_version` (`v1.2`) |
+| `quality_rule_version` | VARCHAR(32) | NO | `rule_version` trong `meta.dq_rule_config` (`v1.2`) |
 
 Macro: `macros/dq_rules.sql` (`dq_time_codes`, `dq_distance_codes`, `dq_amount_codes`, `dq_attribute_codes`, `dq_join_codes`). Mọi rule kiểm **độc lập**, một dòng có thể mang nhiều mã.
 
@@ -211,7 +213,7 @@ Macro: `macros/dq_rules.sql` (`dq_time_codes`, `dq_distance_codes`, `dq_amount_c
 | Nhóm | Mã | Điều kiện |
 |---|---|---|
 | Thời gian | `MISSING_TIME` | pickup hoặc dropoff NULL |
-| | `DATE_OUT_OF_DOMAIN` | ngày pickup hoặc dropoff ngoài 31/12/2020–01/01/2024 (bao gồm hai biên) |
+| | `DATE_OUT_OF_DOMAIN` | ngày pickup hoặc dropoff ngoài cửa sổ của tháng file (mục 6) |
 | | `TIME_REVERSED` | dropoff ≤ pickup |
 | | `DURATION_OVER_24H` | duration > 86.400 giây |
 | Cự ly | `MISSING_DISTANCE` / `NEGATIVE_DISTANCE` / `ZERO_DISTANCE` / `DISTANCE_OUTLIER` | NULL / < 0 / = 0 / > 100 |

@@ -51,7 +51,5 @@ models:
       - name: has_dq_issue
         data_tests: [not_null]
       - name: quality_rule_version
-        data_tests:
-          - not_null
-          - accepted_values:
-              values: ["{{ var('dq_rule_version') }}"]
+        description: "Lấy từ meta.dq_rule_config theo tháng của file; đối chiếu bởi assert_dq_rule_config_ready."
+        data_tests: [not_null]

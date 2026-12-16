@@ -13,4 +13,4 @@ step "2. MOCK - dbt run staging (B01 + B02)"  dbt run  --select staging --vars "
 step "3. MOCK - dbt test staging + seed mapping" dbt test --select $SEL --vars "$MOCK" $P
 step "4. THAT - dbt run staging (tro view ve staging.raw_yellow_trips)" dbt run --select staging $P
 step "5. THAT - dbt test staging + seed mapping" dbt test --select $SEL $P
-step "6. THAT - ghi dong loi vao staging.quarantine" dbt run-operation load_quarantine --args "{prune_stale: true}" $P
+step "6. THAT - ghi dong loi vao staging.quarantine" dbt run-operation refresh_quarantine_for_staged_files $P

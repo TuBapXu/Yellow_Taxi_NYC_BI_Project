@@ -55,7 +55,7 @@ blocks:
   color: null
   configuration: {}
   downstream_blocks:
-  - dbt_fact_incremental
+  - load_quarantine
   executor_config: null
   executor_type: local_python
   has_callback: false
@@ -74,6 +74,24 @@ blocks:
   color: null
   configuration: {}
   downstream_blocks:
+  - dbt_fact_incremental
+  executor_config: null
+  executor_type: local_python
+  has_callback: false
+  language: python
+  name: load_quarantine
+  retry_config: null
+  status: not_executed
+  timeout: null
+  type: transformer
+  upstream_blocks:
+  - dbt_staging_and_dims
+  uuid: load_quarantine
+
+- all_upstream_blocks_executed: true
+  color: null
+  configuration: {}
+  downstream_blocks:
   - quality_audit_and_tests
   executor_config: null
   executor_type: local_python
@@ -85,7 +103,7 @@ blocks:
   timeout: null
   type: transformer
   upstream_blocks:
-  - dbt_staging_and_dims
+  - load_quarantine
   uuid: dbt_fact_incremental
 
 - all_upstream_blocks_executed: true
@@ -129,7 +147,7 @@ concurrency_config: {}
 conditionals: []
 created_at: '2026-11-17 09:30:00.000000+00:00'
 data_integration: null
-description: 'Task T03 (TTU): Master ETL Pipeline điều phối toàn luồng: Ingestion Parquet (chunk 100k) -> Staging (Views + DQ Flags) -> 8 Dimensions -> Fact Incremental -> Quality Tests & Benchmark'
+description: 'Task T03 (TTU): Master ETL Pipeline điều phối toàn luồng: Ingestion Parquet (chunk 100k) -> Staging (Views + DQ Flags) -> 8 Dimensions -> Quarantine lỗi ép kiểu -> Fact Incremental -> Quality Tests & Benchmark'
 executor_config: {}
 executor_count: 1
 executor_type: null

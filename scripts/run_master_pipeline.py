@@ -3,7 +3,7 @@
 TASK T03 (TTU) - MASTER ETL PIPELINE RUNNER & 1-MONTH BENCHMARK
 Chạy toàn bộ luồng ELT end-to-end cho 1 tháng dữ liệu mẫu (2021-01):
   [Parquet 2021-01] -> [PyArrow 100k Chunks] -> [staging.raw_yellow_trips]
-  -> [dbt Staging & DQ Rules] -> [dbt 8 Dimensions]
+  -> [dbt Staging & DQ Rules] -> [dbt 8 Dimensions] -> [Quarantine lỗi ép kiểu]
   -> [dbt FactTaxiTrip Incremental] -> [dbt Tests & Quality Audit]
   -> [Xuất file benchmark_1m.csv]
 """
@@ -25,6 +25,7 @@ from lab_project.data_loaders.check_or_ingest_zones import check_or_ingest_zones
 from lab_project.data_loaders.scan_parquet_manifest import scan_and_register_manifest
 from lab_project.data_exporters.export_parquet_chunks import export_parquet_batches_to_staging
 from lab_project.transformers.dbt_staging_and_dims import dbt_staging_and_dims as run_dbt_staging_and_dims
+from lab_project.transformers.load_quarantine import load_quarantine as run_load_quarantine
 from lab_project.transformers.dbt_fact_incremental import dbt_fact_incremental as run_dbt_fact_incremental
 from lab_project.transformers.quality_audit_and_tests import quality_audit_and_tests as run_dbt_test_and_audit
 from lab_project.data_exporters.record_benchmark_metrics import record_benchmark_metrics
@@ -100,6 +101,15 @@ def run_pipeline(target_file="yellow_tripdata_2021-01.parquet", force_reload=Fal
     print(f"-> Hoàn tất build staging views và 8 dimensions trong {timings['time_dbt_dims_seconds']}s.")
 
     # --------------------------------------------------------------------------
+    # CHẶNG 3B (UP02): ĐƯA DÒNG LỖI ÉP KIỂU VÀO STAGING.QUARANTINE
+    # --------------------------------------------------------------------------
+    print("\n--- [CHẶNG 3B] QUARANTINE DÒNG LỖI ÉP KIỂU ---")
+    t0 = time.time()
+    quarantine_res = run_load_quarantine()
+    timings['time_quarantine_seconds'] = round(time.time() - t0, 2)
+    print(f"-> Hoàn tất quarantine trong {timings['time_quarantine_seconds']}s.")
+
+    # --------------------------------------------------------------------------
     # CHẶNG 4: DBT FACT INCREMENTAL LOAD (DELETE+INSERT THEO TRIPKEY)
     # --------------------------------------------------------------------------
     print("\n--- [CHẶNG 4] DBT FACT INCREMENTAL LOAD (dds.FactTaxiTrip) ---")
@@ -132,12 +142,14 @@ def run_pipeline(target_file="yellow_tripdata_2021-01.parquet", force_reload=Fal
         ['footer_row_count', footer_rows, 'rows', 'Số dòng khai báo trong footer metadata Parquet'],
         ['staged_row_count', audit_res.get('staged_rows', 0), 'rows', 'Số dòng nạp thành công vào staging.raw_yellow_trips'],
         ['fact_row_count', audit_res.get('fact_rows', 0), 'rows', 'Số dòng nạp thành công vào dds.FactTaxiTrip'],
+        ['quarantine_row_count', quarantine_res['quarantine_rows'], 'rows', 'Số dòng lỗi ép kiểu đưa vào staging.quarantine'],
         ['distinct_trips', audit_res.get('distinct_trips', 0), 'rows', 'Số lượng TripKey duy nhất trong Fact'],
         ['fact_orphaned_fks', audit_res.get('orphaned_fks', 0), 'rows', 'Số lượng khóa ngoại mồ côi (yêu cầu = 0)'],
         ['has_dq_issue_rows', audit_res.get('dq_issues', 0), 'rows', 'Số dòng bị gắn cờ dị thường chất lượng (vẫn được giữ lại)'],
         ['total_amount_usd', audit_res.get('total_amount', 0.0), 'USD', 'Tổng doanh thu đối soát giữa Staging và Fact'],
         ['time_ingestion_seconds', timings['time_ingestion_seconds'], 'seconds', 'Thời gian PyArrow đọc và nạp thô vào Postgres'],
         ['time_dbt_dims_seconds', timings['time_dbt_dims_seconds'], 'seconds', 'Thời gian dbt xử lý staging views và 8 dimensions'],
+        ['time_quarantine_seconds', timings['time_quarantine_seconds'], 'seconds', 'Thời gian đưa dòng lỗi ép kiểu vào staging.quarantine'],
         ['time_dbt_fact_seconds', timings['time_dbt_fact_seconds'], 'seconds', 'Thời gian dbt nạp FactTaxiTrip incremental'],
         ['time_dbt_tests_seconds', timings['time_dbt_tests_seconds'], 'seconds', 'Thời gian chạy toàn bộ data tests'],
         ['total_pipeline_duration_seconds', total_duration, 'seconds', 'Tổng thời gian chạy toàn luồng end-to-end'],
