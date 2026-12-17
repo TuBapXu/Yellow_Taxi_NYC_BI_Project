@@ -113,7 +113,12 @@ def scan_and_register_manifest(*args, **kwargs):
 
                 if err_msg:
                     status = 'FAILED'
-                elif existing and existing[1] == file_sha256 and existing[2] == 'SUCCESS' and existing[3] == total_rows:
+                elif (
+                    existing
+                    and existing[1] == file_sha256
+                    and existing[2] in ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
+                    and existing[3] == total_rows
+                ):
                     status = 'SKIP_ALREADY_LOADED'
                 else:
                     status = 'PENDING'
@@ -134,21 +139,24 @@ def scan_and_register_manifest(*args, **kwargs):
                         source_schema_version = EXCLUDED.source_schema_version,
                         load_status = CASE
                             WHEN meta.file_manifest.file_sha256 = EXCLUDED.file_sha256
-                                 AND meta.file_manifest.load_status = 'SUCCESS'
+                                 AND meta.file_manifest.load_status IN ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
                                  AND meta.file_manifest.staged_rows = EXCLUDED.total_rows
-                            THEN 'SUCCESS'
+                            THEN meta.file_manifest.load_status
                             ELSE EXCLUDED.load_status
                         END,
                         last_updated_at = CURRENT_TIMESTAMP,
-                        error_message = EXCLUDED.error_message;
+                        error_message = EXCLUDED.error_message
+                    RETURNING file_id;
                 """, (
                     file_name, str(p_file), file_sha256, file_size,
                     total_rows, schema_ver,
                     'FAILED' if status == 'FAILED' else 'PENDING',
                     err_msg
                 ))
+                file_id = cur.fetchone()[0]
 
                 manifest_rows.append({
+                    'file_id': int(file_id),
                     'file_name': file_name,
                     'file_path': str(p_file),
                     'file_sha256': file_sha256,
