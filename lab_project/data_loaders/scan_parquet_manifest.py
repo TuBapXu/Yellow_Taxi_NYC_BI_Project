@@ -4,6 +4,8 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 import psycopg2
+from lab_project.utils.step_tracker import open_watermark_run, resolve_run_id
+from lab_project.utils.master_recovery import recover_stale_master_batches
 
 if 'data_loader' not in globals():
     from mage_ai.data_preparation.decorators import data_loader
@@ -69,6 +71,10 @@ def scan_and_register_manifest(*args, **kwargs):
     - file_pattern: lọc tên file (mặc định: yellow_tripdata_*.parquet)
     - max_files: giới hạn số file nạp trong 1 lần chạy (mặc định: None -> tất cả, hoặc truyền 1 để test 1 file)
     """
+    run_id = resolve_run_id(kwargs=kwargs, prefix='master')
+    open_watermark_run('master_etl_pipeline', run_id)
+    recover_stale_master_batches(run_id, pipeline_name='master_etl_pipeline')
+    
     data_dir = Path(kwargs.get('data_dir', '/home/src/external_data'))
     file_pattern = kwargs.get('file_pattern', 'yellow_tripdata_*.parquet')
     max_files = kwargs.get('max_files', None)

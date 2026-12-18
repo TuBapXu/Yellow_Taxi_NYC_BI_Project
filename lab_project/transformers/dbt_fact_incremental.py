@@ -6,6 +6,8 @@ from pathlib import Path
 
 import psycopg2
 
+from lab_project.utils.step_tracker import resolve_run_id, track_step
+
 if 'transformer' not in globals():
     from mage_ai.data_preparation.decorators import transformer
 if 'test' not in globals():
@@ -28,7 +30,10 @@ def _resolve_scope_vars(kwargs: dict) -> dict:
 
 
 def _sync_manifest_fact_rows(target_file=None) -> dict:
-    """Cập nhật meta.file_manifest.fact_rows từ dds.FactTaxiTrip cho file vừa nạp."""
+    """
+    UP04: Đồng bộ meta.file_manifest.fact_rows từ dds.FactTaxiTrip
+    và chuyển load_status sang 'FACT_LOADED' cho các file vừa nạp.
+    """
     conn = psycopg2.connect(
         host=os.getenv('POSTGRES_HOST', 'postgres'),
         port=int(os.getenv('POSTGRES_PORT', 5432)),
@@ -44,6 +49,7 @@ def _sync_manifest_fact_rows(target_file=None) -> dict:
             else:
                 cur.execute('SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips ORDER BY 1')
                 files = [r[0] for r in cur.fetchall()]
+
             for fname in files:
                 cur.execute(
                     'SELECT COUNT(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s',
@@ -54,6 +60,7 @@ def _sync_manifest_fact_rows(target_file=None) -> dict:
                     """
                     UPDATE meta.file_manifest
                     SET fact_rows = %s,
+                        load_status = 'FACT_LOADED',
                         last_updated_at = CURRENT_TIMESTAMP
                     WHERE file_name = %s
                     """,
@@ -69,13 +76,19 @@ def _sync_manifest_fact_rows(target_file=None) -> dict:
 @transformer
 def dbt_fact_incremental(*args, **kwargs):
     """
-    Task T03: Transformer nạp dbt Incremental vào bảng dds."FactTaxiTrip".
-    - 11 Role-playing FKs
-    - 13 Measures & 7 DQ Flags
+    UP04 + Task T03: Transformer nạp dbt Incremental vào bảng dds."FactTaxiTrip".
+    - 11 Role-playing FKs, 13 Measures & 7 DQ Flags
     - Chiến lược delete+insert theo TripKey đảm bảo tính Idempotent
-    - Hỗ trợ scope theo target_file / source_file_name / load_batch_id và đồng bộ fact_rows vào meta.file_manifest
+    - Đồng bộ fact_rows và cập nhật load_status = 'FACT_LOADED' trên meta.file_manifest
     """
-    root = Path(__file__).resolve().parents[2] if '__file__' in globals() else (Path('/home/src') if Path('/home/src/lab_project').exists() else Path.cwd())
+    upstream_data = args[0] if args else None
+    run_id = resolve_run_id(upstream_data=upstream_data, kwargs=kwargs, prefix='master')
+
+    root = (
+        Path(__file__).resolve().parents[2]
+        if '__file__' in globals()
+        else (Path('/home/src') if Path('/home/src/lab_project').exists() else Path.cwd())
+    )
     dbt_dir = root / 'dbt_project'
 
     dbt_vars = _resolve_scope_vars(kwargs)
@@ -83,23 +96,36 @@ def dbt_fact_incremental(*args, **kwargs):
     if dbt_vars:
         cmd.extend(['--vars', json.dumps(dbt_vars)])
 
-    t0 = time.time()
-    print(f"[START] Đang chạy {' '.join(cmd)}...")
-    res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
-    duration = round(time.time() - t0, 2)
+    with track_step(
+        'master_etl_pipeline',
+        run_id,
+        'dbt_fact_incremental',
+        details={'scope_vars': dbt_vars},
+    ) as step:
+        t0 = time.time()
+        print(f"[START] Đang chạy {' '.join(cmd)}...")
+        res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
+        duration = round(time.time() - t0, 2)
 
-    if res.returncode != 0:
-        print("[ERROR] dbt FactTaxiTrip thất bại:")
-        print(res.stderr or res.stdout)
-        raise RuntimeError(f"dbt run FactTaxiTrip failed with exit code {res.returncode}")
+        if res.returncode != 0:
+            print("[ERROR] dbt FactTaxiTrip thất bại:")
+            print(res.stderr or res.stdout)
+            raise RuntimeError(f"dbt run FactTaxiTrip failed with exit code {res.returncode}")
 
-    fact_rows_by_file = _sync_manifest_fact_rows(dbt_vars.get('source_file_name'))
-    for fname, cnt in fact_rows_by_file.items():
-        print(f"  -> Đồng bộ manifest.fact_rows: {fname} = {cnt:,} dòng")
+        fact_rows_by_file = _sync_manifest_fact_rows(dbt_vars.get('source_file_name'))
+        total_fact_rows = sum(fact_rows_by_file.values())
+        for fname, cnt in fact_rows_by_file.items():
+            print(f"  -> Đồng bộ manifest (FACT_LOADED): {fname} = {cnt:,} dòng")
 
-    print(f"[SUCCESS] dbt FactTaxiTrip hoàn thành trong {duration}s.")
+        step.set_metrics(
+            rows_out=total_fact_rows,
+            details={'fact_rows_by_file': fact_rows_by_file, 'duration_seconds': duration},
+        )
+        print(f"[SUCCESS] dbt FactTaxiTrip hoàn thành trong {duration}s.")
+
     return {
-        'status': 'SUCCESS',
+        'run_id': run_id,
+        'status': 'FACT_LOADED',
         'duration_seconds': duration,
         'scope_vars': dbt_vars,
         'fact_rows_by_file': fact_rows_by_file,

@@ -1,26 +1,34 @@
 #!/usr/bin/env python3
 """
-TASK T03 (TTU) - MASTER ETL PIPELINE RUNNER & 1-MONTH BENCHMARK
-Chạy toàn bộ luồng ELT end-to-end cho 1 tháng dữ liệu mẫu (2021-01):
-  [Parquet 2021-01] -> [PyArrow 100k Chunks] -> [staging.raw_yellow_trips]
-  -> [dbt Staging & DQ Rules] -> [dbt 8 Dimensions] -> [Quarantine lỗi ép kiểu]
-  -> [dbt FactTaxiTrip Incremental] -> [dbt Tests & Quality Audit]
-  -> [Xuất file benchmark_1m.csv]
+UP04 + TASK T03 - MASTER ETL PIPELINE RUNNER (RESILIENT & MULTI-FILE)
+Hỗ trợ:
+  1. Tự động phục hồi (rollback) các batch treo PROCESSING/STAGED/FACT_LOADED/AUDITED khi crash.
+  2. Chạy trọn chu trình từng tệp (hỗ trợ > 2 tệp mới trong cùng 1 đợt chạy).
+  3. Hard Gate dừng đỏ thật khi dbt test hoặc đối soát lệch.
+  4. Chỉ chốt PUBLISHED và cập nhật LSET ở block cuối cùng cho từng tệp đã PASS.
+
+Cách chạy:
+  - 1 tệp cụ thể:       python scripts/run_master_pipeline.py yellow_tripdata_2022-10.parquet
+  - Nhiều tệp cụ thể:   python scripts/run_master_pipeline.py yellow_tripdata_2022-10.parquet yellow_tripdata_2022-11.parquet yellow_tripdata_2022-12.parquet
+  - Tất cả tệp PENDING: python scripts/run_master_pipeline.py --all-pending
+  - Giới hạn số tệp:    python scripts/run_master_pipeline.py --all-pending --max-files 3
 """
-import sys
+import argparse
 import os
+import sys
 import time
-import csv
-import json
-import psutil
 from pathlib import Path
-import psycopg2
-from psycopg2.extras import RealDictCursor
 
 # Thêm đường dẫn project vào sys.path
 root_dir = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root_dir))
 
+from lab_project.utils.step_tracker import (
+    get_pg_conn,
+    open_watermark_run,
+    release_watermark_run,
+    resolve_run_id,
+)
 from lab_project.data_loaders.check_or_ingest_zones import check_or_ingest_zones
 from lab_project.data_loaders.scan_parquet_manifest import scan_and_register_manifest
 from lab_project.data_exporters.export_parquet_chunks import export_parquet_batches_to_staging
@@ -31,170 +39,150 @@ from lab_project.transformers.quality_audit_and_tests import quality_audit_and_t
 from lab_project.data_exporters.record_benchmark_metrics import record_benchmark_metrics
 
 
-def run_pipeline(target_file="yellow_tripdata_2021-01.parquet", force_reload=False):
-    print("=" * 80)
-    print(f"🚀 [TASK T03] BẮT ĐẦU CHẠY MASTER ETL PIPELINE CHO TỆP: {target_file}")
-    print("=" * 80)
-
-    start_all = time.time()
-    timings = {}
-    proc = psutil.Process(os.getpid())
-
-    # Dọn dẹp dữ liệu mock test nếu có tồn đọng trong Fact
+def _cleanup_mock_rows():
     try:
-        conn = psycopg2.connect(
-            host=os.getenv('POSTGRES_HOST', 'postgres'),
-            port=int(os.getenv('POSTGRES_PORT', 5432)),
-            dbname=os.getenv('POSTGRES_DB', 'DW_DB'),
-            user=os.getenv('POSTGRES_USER', 'postgres'),
-            password=os.getenv('POSTGRES_PASSWORD', 'admin123')
-        )
+        conn = get_pg_conn()
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM dds.\"FactTaxiTrip\" WHERE \"SourceFileName\" LIKE 'mock%'")
+            cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" LIKE \'mock%\'')
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"[WARN] Không thể kiểm tra dữ liệu mock cũ: {e}")
 
+
+def run_pipeline(
+    target_files: list[str] | None = None,
+    *,
+    all_pending: bool = False,
+    data_dir: str = '/home/src/external_data',
+    max_files: int | None = None,
+    force_reload: bool = False,
+    batch_size: int = 100000,
+):
+    print("=" * 80)
+    print("🚀 [UP04] BẮT ĐẦU CHẠY MASTER ETL PIPELINE (RESILIENT MULTI-FILE)")
+    print("=" * 80)
+
+    start_all = time.time()
+    _cleanup_mock_rows()
+
     # --------------------------------------------------------------------------
-    # CHẶNG 0: KIỂM TRA VÀ NẠP DIMZONE / SHAPEFILE
+    # CHẶNG 0: KIỂM TRA & NẠP DIMZONE / SHAPEFILE (CHẠY 1 LẦN)
     # --------------------------------------------------------------------------
     print("\n--- [CHẶNG 0] KIỂM TRA & NẠP DIMZONE & SHAPEFILE ---")
     t0 = time.time()
     zones_res = check_or_ingest_zones()
-    timings['time_zones_seconds'] = round(time.time() - t0, 2)
-    print(f"-> Hoàn tất chặng 0 trong {timings['time_zones_seconds']}s (Trạng thái: {zones_res.get('status')})")
+    print(f"-> Hoàn tất chặng 0 trong {round(time.time() - t0, 2)}s (Trạng thái: {zones_res.get('status')})")
 
     # --------------------------------------------------------------------------
-    # CHẶNG 1: QUÉT MANIFEST VÀ ĐỐI SOÁT FOOTER TỆP PARQUET
+    # CHẶNG 1: QUÉT MANIFEST + TỰ PHỤC HỒI BATCH TREO (RECOVERY)
     # --------------------------------------------------------------------------
-    print(f"\n--- [CHẶNG 1] QUÉT MANIFEST: {target_file} ---")
-    t0 = time.time()
+    scan_run_id = resolve_run_id(prefix='master_scan')
+    file_pattern = (
+        'yellow_tripdata_*.parquet'
+        if (all_pending or not target_files or len(target_files) > 1)
+        else target_files[0]
+    )
+    print(f"\n--- [CHẶNG 1] QUÉT MANIFEST & RECOVERY (pattern={file_pattern}) ---")
     df_manifest = scan_and_register_manifest(
-        data_dir='/home/src/external_data',
-        file_pattern=target_file
+        data_dir=data_dir,
+        file_pattern=file_pattern,
+        run_id=scan_run_id,
     )
-    timings['time_manifest_seconds'] = round(time.time() - t0, 2)
-    footer_rows = int(df_manifest['total_rows'].iloc[0]) if not df_manifest.empty else 0
-    print(f"-> Hoàn tất quét manifest: Footer khai báo {footer_rows:,} dòng ({timings['time_manifest_seconds']}s).")
+
+    # Lọc đúng các tệp cần chạy
+    if target_files and not all_pending:
+        df_work = df_manifest[df_manifest['file_name'].isin(target_files)].copy()
+    else:
+        df_work = df_manifest.copy()
+
+    if not force_reload:
+        df_work = df_work[df_work['action_status'] != 'SKIP_ALREADY_LOADED'].copy()
+
+    if max_files is not None:
+        df_work = df_work.head(int(max_files)).copy()
+
+    if df_work.empty:
+        release_watermark_run('master_etl_pipeline', scan_run_id)
+        print("\n[INFO] Không có tệp PENDING nào cần nạp. Kết thúc an toàn.")
+        return []
+
+    print(f"\n==> Sẽ xử lý trọn chu trình {len(df_work)} tệp: {df_work['file_name'].tolist()}")
 
     # --------------------------------------------------------------------------
-    # CHẶNG 2: NẠP DỮ LIỆU THÔ VÀO STAGING THEO CHUNKS 100K DÒNG
+    # VÒNG LẶP TRỌN CHU TRÌNH CHO TỪNG TỆP
     # --------------------------------------------------------------------------
-    print(f"\n--- [CHẶNG 2] PYARROW BATCH INGESTION (CHUNK 100K) -> staging.raw_yellow_trips ---")
-    t0 = time.time()
-    export_parquet_batches_to_staging(
-        df_manifest,
-        batch_size=100000,
-        force_reload=force_reload
-    )
-    timings['time_ingestion_seconds'] = round(time.time() - t0, 2)
-    print(f"-> Hoàn tất nạp thô vào staging trong {timings['time_ingestion_seconds']}s.")
+    results = []
+    for idx, (_, row) in enumerate(df_work.iterrows(), start=1):
+        fname = row['file_name']
+        file_run_id = resolve_run_id(prefix=f"master_{idx}")
+        single_df = df_work[df_work['file_name'] == fname].copy()
 
-    # --------------------------------------------------------------------------
-    # CHẶNG 3: DBT TRANSFORMATIONS CHO STAGING VÀ 8 DIMENSIONS
-    # --------------------------------------------------------------------------
-    print("\n--- [CHẶNG 3] DBT STAGING VIEWS & 8 DIMENSION TABLES ---")
-    t0 = time.time()
-    staging_dims_res = run_dbt_staging_and_dims()
-    timings['time_dbt_dims_seconds'] = round(time.time() - t0, 2)
-    print(f"-> Hoàn tất build staging views và 8 dimensions trong {timings['time_dbt_dims_seconds']}s.")
+        print("\n" + "-" * 80)
+        print(f"▶ [{idx}/{len(df_work)}] BẮT ĐẦU CHU TRÌNH TỆP: {fname} (run_id={file_run_id})")
+        print("-" * 80)
 
-    # --------------------------------------------------------------------------
-    # CHẶNG 3B (UP02): ĐƯA DÒNG LỖI ÉP KIỂU VÀO STAGING.QUARANTINE
-    # --------------------------------------------------------------------------
-    print("\n--- [CHẶNG 3B] QUARANTINE DÒNG LỖI ÉP KIỂU ---")
-    t0 = time.time()
-    quarantine_res = run_load_quarantine()
-    timings['time_quarantine_seconds'] = round(time.time() - t0, 2)
-    print(f"-> Hoàn tất quarantine trong {timings['time_quarantine_seconds']}s.")
+        t_file = time.time()
+        open_watermark_run('master_etl_pipeline', file_run_id)
 
-    # --------------------------------------------------------------------------
-    # CHẶNG 4: DBT FACT INCREMENTAL LOAD (DELETE+INSERT THEO TRIPKEY)
-    # --------------------------------------------------------------------------
-    print("\n--- [CHẶNG 4] DBT FACT INCREMENTAL LOAD (dds.FactTaxiTrip) ---")
-    t0 = time.time()
-    fact_res = run_dbt_fact_incremental(target_file=target_file)
-    timings['time_dbt_fact_seconds'] = round(time.time() - t0, 2)
-    print(f"-> Hoàn tất nạp FactTaxiTrip trong {timings['time_dbt_fact_seconds']}s.")
+        try:
+            # Chặng 2: PyArrow Ingestion -> Staging (load_status = STAGED)
+            export_parquet_batches_to_staging(
+                single_df,
+                batch_size=batch_size,
+                force_reload=force_reload,
+                truncate_staging=True,
+                run_id=file_run_id,
+            )
 
-    # --------------------------------------------------------------------------
-    # CHẶNG 5: DBT TESTS & DATA QUALITY AUDIT
-    # --------------------------------------------------------------------------
-    print("\n--- [CHẶNG 5] DBT DATA TESTS & ĐỐI SOÁT TOÀN VẸN ---")
-    t0 = time.time()
-    audit_res = run_dbt_test_and_audit()
-    timings['time_dbt_tests_seconds'] = round(time.time() - t0, 2)
-    print(f"-> Hoàn tất kiểm thử trong {timings['time_dbt_tests_seconds']}s.")
+            # Chặng 3: dbt Staging Views & 8 Dimensions
+            run_dbt_staging_and_dims()
 
-    # --------------------------------------------------------------------------
-    # CHẶNG 6: GHI NHẬN BENCHMARK VÀ TỔNG KẾT
-    # --------------------------------------------------------------------------
-    total_duration = round(time.time() - start_all, 2)
-    timings['total_pipeline_duration_seconds'] = total_duration
+            # Chặng 3B: Quarantine lỗi ép kiểu
+            run_load_quarantine()
 
-    mem_rss_mb = round(proc.memory_info().rss / (1024 * 1024), 2)
-    timings['peak_memory_rss_mb'] = mem_rss_mb
+            # Chặng 4: dbt Fact Incremental (load_status = FACT_LOADED)
+            fact_res = run_dbt_fact_incremental(target_file=fname, run_id=file_run_id)
 
-    benchmark_data = [
-        ['metric_name', 'metric_value', 'unit', 'note'],
-        ['file_name', target_file, 'text', 'Tệp dữ liệu kiểm thử 1 tháng mẫu'],
-        ['footer_row_count', footer_rows, 'rows', 'Số dòng khai báo trong footer metadata Parquet'],
-        ['staged_row_count', audit_res.get('staged_rows', 0), 'rows', 'Số dòng nạp thành công vào staging.raw_yellow_trips'],
-        ['fact_row_count', audit_res.get('fact_rows', 0), 'rows', 'Số dòng nạp thành công vào dds.FactTaxiTrip'],
-        ['quarantine_row_count', quarantine_res['quarantine_rows'], 'rows', 'Số dòng lỗi ép kiểu đưa vào staging.quarantine'],
-        ['distinct_trips', audit_res.get('distinct_trips', 0), 'rows', 'Số lượng TripKey duy nhất trong Fact'],
-        ['fact_orphaned_fks', audit_res.get('orphaned_fks', 0), 'rows', 'Số lượng khóa ngoại mồ côi (yêu cầu = 0)'],
-        ['has_dq_issue_rows', audit_res.get('dq_issues', 0), 'rows', 'Số dòng bị gắn cờ dị thường chất lượng (vẫn được giữ lại)'],
-        ['total_amount_usd', audit_res.get('total_amount', 0.0), 'USD', 'Tổng doanh thu đối soát giữa Staging và Fact'],
-        ['time_ingestion_seconds', timings['time_ingestion_seconds'], 'seconds', 'Thời gian PyArrow đọc và nạp thô vào Postgres'],
-        ['time_dbt_dims_seconds', timings['time_dbt_dims_seconds'], 'seconds', 'Thời gian dbt xử lý staging views và 8 dimensions'],
-        ['time_quarantine_seconds', timings['time_quarantine_seconds'], 'seconds', 'Thời gian đưa dòng lỗi ép kiểu vào staging.quarantine'],
-        ['time_dbt_fact_seconds', timings['time_dbt_fact_seconds'], 'seconds', 'Thời gian dbt nạp FactTaxiTrip incremental'],
-        ['time_dbt_tests_seconds', timings['time_dbt_tests_seconds'], 'seconds', 'Thời gian chạy toàn bộ data tests'],
-        ['total_pipeline_duration_seconds', total_duration, 'seconds', 'Tổng thời gian chạy toàn luồng end-to-end'],
-        ['peak_memory_mb', mem_rss_mb, 'MB', 'Mức tiêu thụ RAM của tiến trình Mage']
-    ]
+            # Chặng 5: Hard Gate (dbt test + đối soát -> AUDITED hoặc raise RuntimeError)
+            audit_res = run_dbt_test_and_audit(fact_res, target_file=fname, run_id=file_run_id)
 
-    out_csv = root_dir / 'benchmark_1m.csv'
-    with open(out_csv, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.writer(f)
-        writer.writerows(benchmark_data)
+            # Chặng 6: Chốt PUBLISHED + nâng LSET + xuất benchmark
+            pub_res = record_benchmark_metrics(audit_res, file_pattern=fname, run_id=file_run_id)
 
-    # Xuất thêm báo cáo Markdown
-    out_md = root_dir / 'docs' / 'BENCHMARK_1M.md'
-    with open(out_md, 'w', encoding='utf-8') as f:
-        f.write(f"# BÁO CÁO BENCHMARK HIỆU NĂNG MASTER ETL PIPELINE (TASK T03)\n\n")
-        f.write(f"- **Tệp thử nghiệm:** `{target_file}`\n")
-        f.write(f"- **Thời điểm chạy:** {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}\n")
-        f.write(f"- **Tổng thời gian thực thi:** **{total_duration} giây** (~{round(total_duration/60, 2)} phút)\n\n")
-        f.write(f"| Chỉ số hiệu năng & đối soát | Giá trị thực tế | Đơn vị | Đánh giá |\n")
-        f.write(f"|---|---:|:---:|:---:|\n")
-        f.write(f"| Footer Row Count | {footer_rows:,} | dòng | Khớp chuẩn nguồn |\n")
-        f.write(f"| Staged Row Count | {audit_res.get('staged_rows', 0):,} | dòng | Khớp 100% footer |\n")
-        f.write(f"| Fact Row Count | {audit_res.get('fact_rows', 0):,} | dòng | **Khớp 100% Staging** |\n")
-        f.write(f"| Khóa ngoại mồ côi (Orphaned FKs) | **{audit_res.get('orphaned_fks', 0)}** | dòng | **Zero Orphaned FKs** |\n")
-        f.write(f"| Dòng có cảnh báo DQ (HasDQIssue) | {audit_res.get('dq_issues', 0):,} | dòng | Preserve & Flag |\n")
-        f.write(f"| Tổng doanh thu TotalAmount | ${audit_res.get('total_amount', 0.0):,.2f} | USD | Đối soát khớp 100% |\n")
-        f.write(f"| Thời gian Ingestion (PyArrow) | {timings['time_ingestion_seconds']}s | giây | Chunk 100k dòng |\n")
-        f.write(f"| Thời gian dbt Dims & Views | {timings['time_dbt_dims_seconds']}s | giây | 8 Dims + Views |\n")
-        f.write(f"| Thời gian dbt Fact Incremental | {timings['time_dbt_fact_seconds']}s | giây | delete+insert |\n")
-        f.write(f"| Thời gian dbt Tests & Audit | {timings['time_dbt_tests_seconds']}s | giây | 39 tests + Audit |\n")
-        f.write(f"| **Tổng thời gian Pipeline** | **{total_duration}s** | giây | Đạt chỉ tiêu < 5 phút |\n")
-        f.write(f"| Bộ nhớ RAM tiêu thụ | {mem_rss_mb} MB | MB | Đạt chỉ tiêu < 2 GB |\n")
+            elapsed = round(time.time() - t_file, 2)
+            print(f"✅ [{idx}/{len(df_work)}] HOÀN TẤT {fname} -> PUBLISHED trong {elapsed}s.")
+            results.append(pub_res)
 
+        except Exception as exc:
+            release_watermark_run('master_etl_pipeline', file_run_id)
+            print(f"❌ [{idx}/{len(df_work)}] DỪNG TẠI TỆP {fname}: {exc}")
+            raise
+
+    total_sec = round(time.time() - start_all, 2)
     print("\n" + "=" * 80)
-    print("🎉 [HOÀN THÀNH XUẤT SẮC] MASTER ETL PIPELINE CHẠY THÀNH CÔNG 100%!")
-    print(f"  * Fact Rows: {audit_res.get('fact_rows', 0):,} (Khớp 100% Footer: {footer_rows:,})")
-    print(f"  * Orphaned FKs: {audit_res.get('orphaned_fks', 0)}")
-    print(f"  * Total Duration: {total_duration}s (~{round(total_duration/60, 2)} phút)")
-    print(f"  * File kết quả: {out_csv}")
+    print(f"🎉 [UP04 HOÀN TẤT] Đã chốt PUBLISHED {len(results)}/{len(df_work)} tệp trong {total_sec}s.")
     print("=" * 80)
-    return benchmark_data
+    return results
 
 
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if not a.startswith('-')]
-    file_target = args[0] if args else 'yellow_tripdata_2021-01.parquet'
-    force_r = '--force-reload' in sys.argv or '-f' in sys.argv
-    run_pipeline(file_target, force_reload=force_r)
+    parser = argparse.ArgumentParser(description='UP04 Resilient Master ETL Pipeline Runner')
+    parser.add_argument('files', nargs='*', help='Danh sách tên tệp Parquet cần nạp')
+    parser.add_argument('--all-pending', action='store_true', help='Nạp toàn bộ các tệp PENDING')
+    parser.add_argument('--data-dir', default='/home/src/external_data', help='Thư mục chứa tệp Parquet')
+    parser.add_argument('--max-files', type=int, default=None, help='Giới hạn số tệp nạp trong đợt')
+    parser.add_argument('--batch-size', type=int, default=100000, help='Số dòng mỗi chunk PyArrow')
+    parser.add_argument('-f', '--force-reload', action='store_true', help='Nạp lại kể cả tệp đã SUCCESS/PUBLISHED')
+    args = parser.parse_args()
+
+    target_list = args.files if args.files else (None if args.all_pending else ['yellow_tripdata_2021-01.parquet'])
+    run_pipeline(
+        target_files=target_list,
+        all_pending=args.all_pending,
+        data_dir=args.data_dir,
+        max_files=args.max_files,
+        force_reload=args.force_reload,
+        batch_size=args.batch_size,
+    )
+    

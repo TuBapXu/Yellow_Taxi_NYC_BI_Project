@@ -1,9 +1,14 @@
-import os
-import time
 import subprocess
+import time
 from pathlib import Path
-import psycopg2
 from psycopg2.extras import RealDictCursor
+
+from lab_project.utils.step_tracker import (
+    get_pg_conn,
+    release_watermark_run,
+    resolve_run_id,
+    track_step,
+)
 
 if 'transformer' not in globals():
     from mage_ai.data_preparation.decorators import transformer
@@ -14,81 +19,208 @@ if 'test' not in globals():
 @transformer
 def quality_audit_and_tests(*args, **kwargs):
     """
-    Task T03: Transformer kiểm toán chất lượng và thực thi data tests cho Fact.
-    - Chạy dbt test cho FactTaxiTrip và các test kiểm tra toàn vẹn
-    - Đối soát trực tiếp số dòng và tổng tiền giữa Staging và Fact
-    - Kiểm tra số lượng FK mồ côi (yêu cầu = 0)
+    UP04 + Task T03: Hard Gate kiểm toán chất lượng và đối soát toàn vẹn.
+    - Chạy dbt test cho FactTaxiTrip và các singular tests.
+    - Đối soát ĐÚNG phạm vi các tệp thuộc đợt chạy hiện tại (không so toàn bảng lịch sử).
+    - Nếu dbt test fail, có FK mồ côi, hoặc lệch số dòng -> cập nhật FAILED,
+      nhả khóa watermark (không nâng LSET) và raise RuntimeError để dừng đỏ thật trên Mage.
+    - Nếu PASS -> cập nhật AUDITED và đồng bộ quarantine_rows vào meta.file_manifest.
     """
-    root = Path(__file__).resolve().parents[2] if '__file__' in globals() else (Path('/home/src') if Path('/home/src/lab_project').exists() else Path.cwd())
+    upstream_data = args[0] if args else None
+    run_id = resolve_run_id(upstream_data=upstream_data, kwargs=kwargs, prefix='master')
+    target_file = kwargs.get('target_file') or kwargs.get('source_file_name')
+
+    root = (
+        Path(__file__).resolve().parents[2]
+        if '__file__' in globals()
+        else (Path('/home/src') if Path('/home/src/lab_project').exists() else Path.cwd())
+    )
     dbt_dir = root / 'dbt_project'
 
-    t0 = time.time()
-    print("[START] Đang chạy dbt test cho Fact và Data Tests toàn vẹn...")
-    cmd = ['dbt', 'test', '--select', 'FactTaxiTrip', 'test_type:singular']
-    res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
-    test_duration = round(time.time() - t0, 2)
+    with track_step(
+        'master_etl_pipeline',
+        run_id,
+        'quality_audit_and_tests',
+        details={'target_file': target_file},
+    ) as step:
+        t0 = time.time()
+        print("[START] Đang chạy dbt test cho Fact và Data Tests toàn vẹn...")
+        cmd = ['dbt', 'test', '--select', 'FactTaxiTrip', 'test_type:singular']
+        res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
+        test_duration = round(time.time() - t0, 2)
 
-    conn = psycopg2.connect(
-        host=os.getenv('POSTGRES_HOST', 'postgres'),
-        port=int(os.getenv('POSTGRES_PORT', 5432)),
-        dbname=os.getenv('POSTGRES_DB', 'DW_DB'),
-        user=os.getenv('POSTGRES_USER', 'postgres'),
-        password=os.getenv('POSTGRES_PASSWORD', 'admin123')
+        if res.returncode != 0:
+            print("[ERROR] dbt test thất bại:")
+            print(res.stdout[-1500:] if res.stdout else '')
+            print(res.stderr[-1000:] if res.stderr else '')
+
+        conn = get_pg_conn()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                # Xác định danh sách file thuộc đợt chạy hiện tại
+                if target_file:
+                    active_files = [str(target_file)]
+                elif isinstance(upstream_data, dict) and upstream_data.get('fact_rows_by_file'):
+                    active_files = sorted(upstream_data['fact_rows_by_file'].keys())
+                else:
+                    cur.execute("SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips ORDER BY 1")
+                    active_files = [r['source_file_name'] for r in cur.fetchall()]
+
+                if not active_files:
+                    raise RuntimeError("HARD_GATE_FAILED: Không tìm thấy tệp nào trong staging.raw_yellow_trips để kiểm toán.")
+
+                # 1. Thống kê Fact theo đúng active_files
+                cur.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS fact_rows,
+                        COUNT(DISTINCT "TripKey") AS distinct_trips,
+                        ROUND(COALESCE(SUM("TotalAmount"), 0), 2) AS total_amount,
+                        COUNT(*) FILTER (WHERE "HasDQIssue") AS dq_issues
+                    FROM dds."FactTaxiTrip"
+                    WHERE "SourceFileName" = ANY(%s)
+                    """,
+                    (active_files,),
+                )
+                f_res = cur.fetchone()
+
+                # 2. Thống kê Staging flagged theo đúng active_files
+                cur.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS staged_rows,
+                        ROUND(COALESCE(SUM(total_amount), 0), 2) AS staged_amount
+                    FROM staging.stg_trips_flagged
+                    WHERE source_file_name = ANY(%s)
+                    """,
+                    (active_files,),
+                )
+                s_res = cur.fetchone()
+
+                # 3. Thống kê Raw và Quarantine theo đúng active_files
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS raw_rows
+                    FROM staging.raw_yellow_trips
+                    WHERE source_file_name = ANY(%s)
+                    """,
+                    (active_files,),
+                )
+                raw_rows = int(cur.fetchone()['raw_rows'])
+
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS quarantine_rows
+                    FROM staging.quarantine
+                    WHERE source_file_name = ANY(%s)
+                    """,
+                    (active_files,),
+                )
+                quarantine_rows = int(cur.fetchone()['quarantine_rows'])
+
+                # 4. Kiểm tra khóa ngoại mồ côi trên 11 FK của active_files
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS orphaned_fks
+                    FROM dds."FactTaxiTrip" f
+                    WHERE f."SourceFileName" = ANY(%s)
+                      AND (
+                        NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."PickupDateKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."DropoffDateKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."PickupTimeKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."DropoffTimeKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."PickupZoneKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."DropoffZoneKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimVendor" d WHERE d."VendorKey" = f."VendorKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimPaymentType" d WHERE d."PaymentTypeKey" = f."PaymentTypeKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimRateCode" d WHERE d."RateCodeKey" = f."RateCodeKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimPassengerGroup" d WHERE d."PassengerGroupKey" = f."PassengerGroupKey") OR
+                        NOT EXISTS (SELECT 1 FROM dds."DimDistanceBand" d WHERE d."DistanceBandKey" = f."DistanceBandKey")
+                      )
+                    """,
+                    (active_files,),
+                )
+                orphaned_fks = int(cur.fetchone()['orphaned_fks'])
+
+                fact_rows = int(f_res['fact_rows'])
+                staged_rows = int(s_res['staged_rows'])
+
+                # 5. Đánh giá Hard Gate
+                failures = []
+                if res.returncode != 0:
+                    failures.append(f"dbt test failed (exit={res.returncode})")
+                if orphaned_fks > 0:
+                    failures.append(f"orphaned_fks={orphaned_fks}")
+                if fact_rows != staged_rows:
+                    failures.append(f"fact_rows({fact_rows}) != staged_rows({staged_rows})")
+                if raw_rows != fact_rows + quarantine_rows:
+                    failures.append(f"raw_rows({raw_rows}) != fact_rows({fact_rows}) + quarantine_rows({quarantine_rows})")
+
+                if failures:
+                    err_msg = "HARD_GATE_FAILED: " + "; ".join(failures)
+                    cur.execute(
+                        """
+                        UPDATE meta.file_manifest
+                        SET load_status = 'FAILED',
+                            last_updated_at = CURRENT_TIMESTAMP,
+                            error_message = %s
+                        WHERE file_name = ANY(%s)
+                        """,
+                        (err_msg, active_files),
+                    )
+                    conn.commit()
+                    release_watermark_run('master_etl_pipeline', run_id)
+                    raise RuntimeError(err_msg)
+
+                # PASS Hard Gate -> Chuyển trạng thái sang AUDITED
+                cur.execute(
+                    """
+                    UPDATE meta.file_manifest m
+                    SET load_status = 'AUDITED',
+                        quarantine_rows = COALESCE((
+                            SELECT COUNT(*)
+                            FROM staging.quarantine q
+                            WHERE q.source_file_name = m.file_name
+                        ), 0),
+                        last_updated_at = CURRENT_TIMESTAMP,
+                        error_message = NULL
+                    WHERE m.file_name = ANY(%s)
+                    """,
+                    (active_files,),
+                )
+                conn.commit()
+        finally:
+            conn.close()
+
+        audit_metrics = {
+            'run_id': run_id,
+            'active_files': active_files,
+            'test_duration_seconds': test_duration,
+            'dbt_test_passed': True,
+            'raw_rows': raw_rows,
+            'staged_rows': staged_rows,
+            'fact_rows': fact_rows,
+            'quarantine_rows': quarantine_rows,
+            'distinct_trips': int(f_res['distinct_trips']),
+            'total_amount': float(f_res['total_amount']),
+            'staged_amount': float(s_res['staged_amount']),
+            'dq_issues': int(f_res['dq_issues']),
+            'orphaned_fks': orphaned_fks,
+        }
+
+        step.set_metrics(
+            rows_in=raw_rows,
+            rows_out=fact_rows,
+            quarantine_rows=quarantine_rows,
+            details={
+                'active_files': active_files,
+                'orphaned_fks': orphaned_fks,
+                'test_duration_seconds': test_duration,
+            },
+        )
+
+    print(
+        f"[AUDIT PASS] Files: {active_files} | Raw: {raw_rows:,} | "
+        f"Fact: {fact_rows:,} | Quarantine: {quarantine_rows:,} | Orphaned FKs: {orphaned_fks}"
     )
-
-    audit_metrics = {
-        'test_duration_seconds': test_duration,
-        'dbt_test_passed': (res.returncode == 0)
-    }
-
-    try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            # 1. Fact summary
-            cur.execute("""
-                SELECT 
-                    COUNT(*) as fact_rows,
-                    COUNT(DISTINCT "TripKey") as distinct_trips,
-                    ROUND(COALESCE(SUM("TotalAmount"), 0), 2) as total_amount,
-                    COUNT(*) FILTER (WHERE "HasDQIssue") as dq_issues
-                FROM dds."FactTaxiTrip"
-            """)
-            f_res = cur.fetchone()
-            audit_metrics['fact_rows'] = f_res['fact_rows']
-            audit_metrics['distinct_trips'] = f_res['distinct_trips']
-            audit_metrics['total_amount'] = float(f_res['total_amount'])
-            audit_metrics['dq_issues'] = f_res['dq_issues']
-
-            # 2. Staged summary
-            cur.execute("""
-                SELECT 
-                    COUNT(*) as staged_rows,
-                    ROUND(COALESCE(SUM(total_amount), 0), 2) as staged_amount
-                FROM staging.stg_trips_flagged
-            """)
-            s_res = cur.fetchone()
-            audit_metrics['staged_rows'] = s_res['staged_rows']
-            audit_metrics['staged_amount'] = float(s_res['staged_amount'])
-
-            # 3. Check orphaned FKs
-            cur.execute("""
-                SELECT (
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimDate" d ON f."PickupDateKey"=d."DateKey" WHERE d."DateKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimDate" d ON f."DropoffDateKey"=d."DateKey" WHERE d."DateKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimTime" d ON f."PickupTimeKey"=d."TimeKey" WHERE d."TimeKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimTime" d ON f."DropoffTimeKey"=d."TimeKey" WHERE d."TimeKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimZone" d ON f."PickupZoneKey"=d."ZoneKey" WHERE d."ZoneKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimZone" d ON f."DropoffZoneKey"=d."ZoneKey" WHERE d."ZoneKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimVendor" d ON f."VendorKey"=d."VendorKey" WHERE d."VendorKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimPaymentType" d ON f."PaymentTypeKey"=d."PaymentTypeKey" WHERE d."PaymentTypeKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimRateCode" d ON f."RateCodeKey"=d."RateCodeKey" WHERE d."RateCodeKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimPassengerGroup" d ON f."PassengerGroupKey"=d."PassengerGroupKey" WHERE d."PassengerGroupKey" IS NULL) +
-                    (SELECT COUNT(*) FROM dds."FactTaxiTrip" f LEFT JOIN dds."DimDistanceBand" d ON f."DistanceBandKey"=d."DistanceBandKey" WHERE d."DistanceBandKey" IS NULL)
-                ) as orphaned_fks
-            """)
-            audit_metrics['orphaned_fks'] = cur.fetchone()['orphaned_fks']
-
-    finally:
-        conn.close()
-
-    print(f"[AUDIT] Fact rows: {audit_metrics['fact_rows']:,} | Staged: {audit_metrics['staged_rows']:,} | Orphaned FKs: {audit_metrics['orphaned_fks']}")
     return audit_metrics
