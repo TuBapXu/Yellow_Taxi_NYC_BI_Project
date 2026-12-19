@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import time
@@ -17,8 +18,9 @@ if 'test' not in globals():
 @transformer
 def load_quarantine(*args, **kwargs):
     """
-    Task UP02 (nbinh) + UP04/UP05: tự động đưa dòng lỗi ép kiểu của file đang ở staging vào staging.quarantine.
+    Task UP02 (nbinh) + UP04/UP05+: tự động đưa dòng lỗi ép kiểu của các file cần biến đổi vào staging.quarantine.
     - Chạy sau dbt_staging_and_dims (cần view stg_yellow_trips_rejects) và trước dbt_fact_incremental.
+    - Hỗ trợ Stage-Level Checkpoint Resume: bỏ qua khi toàn bộ tệp đã vượt mốc FACT_LOADED/AUDITED.
     - Thay thế theo từng file nên chạy lại không nhân đôi; cập nhật meta.file_manifest.quarantine_rows.
     - Có dòng lỗi thì vẫn chạy tiếp (Fact chỉ nhận dòng ép kiểu được); bước quarantine hỏng thì dừng pipeline.
     """
@@ -32,6 +34,24 @@ def load_quarantine(*args, **kwargs):
 
     batch_id = kwargs.get('load_batch_id') or upstream.get('batch_id')
     staged_files = list(upstream.get('staged_files') or [])
+    resumed_files = dict(upstream.get('resumed_files') or {})
+    has_resume_contract = 'files_for_transform' in upstream
+    files_for_transform = (
+        list(upstream.get('files_for_transform') or [])
+        if has_resume_contract
+        else ([] if upstream.get('skipped') is True else list(staged_files))
+    )
+    files_for_audit = (
+        list(upstream.get('files_for_audit') or [])
+        if 'files_for_audit' in upstream
+        else list(files_for_transform)
+    )
+    files_for_publish = (
+        list(upstream.get('files_for_publish') or [])
+        if 'files_for_publish' in upstream
+        else list(files_for_audit)
+    )
+
     pipeline_name = str(kwargs.get('pipeline_name', 'master_etl_pipeline'))
     track_step_run = bool(kwargs.get('track_step_run', True))
 
@@ -43,7 +63,11 @@ def load_quarantine(*args, **kwargs):
             run_id,
             'load_quarantine',
             batch_id=batch_id,
-            details={'staged_files': staged_files},
+            details={
+                'staged_files': staged_files,
+                'files_for_transform': files_for_transform,
+                'resumed_files': resumed_files,
+            },
         )
         if track_step_run
         else nullcontext(None)
@@ -58,7 +82,42 @@ def load_quarantine(*args, **kwargs):
                 'run_id': run_id,
                 'batch_id': batch_id,
                 'staged_files': [],
+                'resumed_files': resumed_files,
+                'files_for_transform': [],
+                'files_for_audit': [],
+                'files_for_publish': [],
                 'skipped': True,
+                'step_skipped': True,
+                'status': 'SKIPPED',
+                'duration_seconds': 0.0,
+                'quarantine_rows': 0,
+                'quarantine_by_file': {},
+            }
+
+        if has_resume_contract and len(files_for_transform) == 0:
+            if step is not None:
+                step.mark_skipped(
+                    'RESUMED_PAST_QUARANTINE',
+                    details={
+                        'files_for_audit': files_for_audit,
+                        'files_for_publish': files_for_publish,
+                        'resumed_files': resumed_files,
+                    },
+                )
+            print(
+                f"[RESUME SKIP] Toàn bộ tệp đã vượt mốc FACT_LOADED/AUDITED -> bỏ qua load_quarantine "
+                f"(files_for_audit={files_for_audit})."
+            )
+            return {
+                'run_id': run_id,
+                'batch_id': batch_id,
+                'staged_files': staged_files,
+                'resumed_files': resumed_files,
+                'files_for_transform': [],
+                'files_for_audit': files_for_audit,
+                'files_for_publish': files_for_publish,
+                'skipped': False,
+                'step_skipped': True,
                 'status': 'SKIPPED',
                 'duration_seconds': 0.0,
                 'quarantine_rows': 0,
@@ -68,6 +127,8 @@ def load_quarantine(*args, **kwargs):
         t0 = time.time()
         print("[START] Đang đưa dòng lỗi ép kiểu vào staging.quarantine...")
         cmd = ['dbt', 'run-operation', 'refresh_quarantine_for_staged_files']
+        if files_for_transform:
+            cmd.extend(['--args', json.dumps({'target_files': files_for_transform})])
         res = subprocess.run(cmd, cwd=root / 'dbt_project', capture_output=True, text=True, close_fds=True)
         duration = round(time.time() - t0, 2)
 
@@ -85,12 +146,25 @@ def load_quarantine(*args, **kwargs):
         )
         try:
             with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT f.source_file_name, COUNT(q.quarantine_id)
-                    FROM (SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips) f
-                    LEFT JOIN staging.quarantine q USING (source_file_name)
-                    GROUP BY 1 ORDER BY 1
-                """)
+                if files_for_transform:
+                    cur.execute(
+                        """
+                        SELECT f.source_file_name, COUNT(q.quarantine_id)
+                        FROM unnest(%s::text[]) AS f(source_file_name)
+                        LEFT JOIN staging.quarantine q ON q.source_file_name = f.source_file_name
+                        GROUP BY 1 ORDER BY 1
+                        """,
+                        (files_for_transform,),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        SELECT f.source_file_name, COUNT(q.quarantine_id)
+                        FROM (SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips) f
+                        LEFT JOIN staging.quarantine q USING (source_file_name)
+                        GROUP BY 1 ORDER BY 1
+                        """
+                    )
                 by_file = {name: int(rows) for name, rows in cur.fetchall()}
         finally:
             conn.close()
@@ -104,14 +178,23 @@ def load_quarantine(*args, **kwargs):
             step.set_metrics(
                 rows_out=total,
                 quarantine_rows=total,
-                details={'quarantine_by_file': by_file, 'duration_seconds': duration},
+                details={
+                    'files_for_transform': files_for_transform,
+                    'quarantine_by_file': by_file,
+                    'duration_seconds': duration,
+                },
             )
 
     return {
         'run_id': run_id,
         'batch_id': batch_id,
         'staged_files': staged_files,
+        'resumed_files': resumed_files,
+        'files_for_transform': files_for_transform,
+        'files_for_audit': files_for_audit,
+        'files_for_publish': files_for_publish,
         'skipped': False,
+        'step_skipped': False,
         'status': 'SUCCESS',
         'duration_seconds': duration,
         'quarantine_rows': total,

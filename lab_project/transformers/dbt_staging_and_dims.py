@@ -16,7 +16,10 @@ def _extract_export_upstream(args) -> dict:
     merged = {}
     for arg in args:
         if isinstance(arg, dict):
-            if any(k in arg for k in ('staged_files', 'batch_id', 'skipped')):
+            if any(
+                k in arg
+                for k in ('staged_files', 'batch_id', 'skipped', 'files_for_transform', 'files_for_publish')
+            ):
                 merged.update(arg)
             elif 'run_id' in arg and 'run_id' not in merged:
                 merged['run_id'] = arg['run_id']
@@ -54,7 +57,8 @@ def _ensure_mapping_seeds(dbt_dir: Path) -> bool:
 @transformer
 def dbt_staging_and_dims(*args, **kwargs):
     """
-    Task T03 + UP04/UP05: Transformer thực thi biến đổi dbt cho tầng Staging và 8 Dimension Tables.
+    Task T03 + UP04/UP05+: Transformer thực thi biến đổi dbt cho tầng Staging và 8 Dimension Tables.
+    - Hỗ trợ Stage-Level Checkpoint Resume: tự động bỏ qua khi toàn bộ tệp đợt chạy đã vượt mốc FACT_LOADED / AUDITED.
     - staging.stg_yellow_trips, stg_yellow_trips_rejects, stg_trips_flagged (đọc rule động meta.dq_rule_config)
     - dds.DimDate, DimTime, DimZone, DimVendor, DimPaymentType, DimRateCode, DimPassengerGroup, DimDistanceBand
     """
@@ -68,6 +72,24 @@ def dbt_staging_and_dims(*args, **kwargs):
 
     batch_id = kwargs.get('load_batch_id') or upstream.get('batch_id')
     staged_files = list(upstream.get('staged_files') or [])
+    resumed_files = dict(upstream.get('resumed_files') or {})
+    has_resume_contract = 'files_for_transform' in upstream
+    files_for_transform = (
+        list(upstream.get('files_for_transform') or [])
+        if has_resume_contract
+        else ([] if upstream.get('skipped') is True else list(staged_files))
+    )
+    files_for_audit = (
+        list(upstream.get('files_for_audit') or [])
+        if 'files_for_audit' in upstream
+        else list(files_for_transform)
+    )
+    files_for_publish = (
+        list(upstream.get('files_for_publish') or [])
+        if 'files_for_publish' in upstream
+        else list(files_for_audit)
+    )
+
     pipeline_name = str(kwargs.get('pipeline_name', 'master_etl_pipeline'))
     track_step_run = bool(kwargs.get('track_step_run', True))
 
@@ -80,7 +102,11 @@ def dbt_staging_and_dims(*args, **kwargs):
             run_id,
             'dbt_staging_and_dims',
             batch_id=batch_id,
-            details={'staged_files': staged_files},
+            details={
+                'staged_files': staged_files,
+                'files_for_transform': files_for_transform,
+                'resumed_files': resumed_files,
+            },
         )
         if track_step_run
         else nullcontext(None)
@@ -95,7 +121,41 @@ def dbt_staging_and_dims(*args, **kwargs):
                 'run_id': run_id,
                 'batch_id': batch_id,
                 'staged_files': [],
+                'resumed_files': resumed_files,
+                'files_for_transform': [],
+                'files_for_audit': [],
+                'files_for_publish': [],
                 'skipped': True,
+                'step_skipped': True,
+                'status': 'SKIPPED',
+                'duration_seconds': 0.0,
+                'dbt_output': '',
+            }
+
+        if has_resume_contract and len(files_for_transform) == 0:
+            if step is not None:
+                step.mark_skipped(
+                    'RESUMED_PAST_STAGING_AND_DIMS',
+                    details={
+                        'files_for_audit': files_for_audit,
+                        'files_for_publish': files_for_publish,
+                        'resumed_files': resumed_files,
+                    },
+                )
+            print(
+                f"[RESUME SKIP] Toàn bộ tệp đã vượt mốc FACT_LOADED/AUDITED -> bỏ qua dbt_staging_and_dims "
+                f"(files_for_audit={files_for_audit}, files_for_publish={files_for_publish})."
+            )
+            return {
+                'run_id': run_id,
+                'batch_id': batch_id,
+                'staged_files': staged_files,
+                'resumed_files': resumed_files,
+                'files_for_transform': [],
+                'files_for_audit': files_for_audit,
+                'files_for_publish': files_for_publish,
+                'skipped': False,
+                'step_skipped': True,
                 'status': 'SKIPPED',
                 'duration_seconds': 0.0,
                 'dbt_output': '',
@@ -130,6 +190,8 @@ def dbt_staging_and_dims(*args, **kwargs):
             step.set_metrics(
                 details={
                     'staged_files': staged_files,
+                    'files_for_transform': files_for_transform,
+                    'resumed_files': resumed_files,
                     'auto_seeded': seeded,
                     'duration_seconds': duration,
                 }
@@ -140,7 +202,12 @@ def dbt_staging_and_dims(*args, **kwargs):
         'run_id': run_id,
         'batch_id': batch_id,
         'staged_files': staged_files,
+        'resumed_files': resumed_files,
+        'files_for_transform': files_for_transform,
+        'files_for_audit': files_for_audit,
+        'files_for_publish': files_for_publish,
         'skipped': False,
+        'step_skipped': False,
         'status': 'SUCCESS',
         'duration_seconds': duration,
         'dbt_output': res.stdout[-500:] if res.stdout else ''

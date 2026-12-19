@@ -13,11 +13,11 @@ SAFETY GUARANTEES:
   - Cleans up all disposable containers, temp Parquet fixtures, and `dw_up05_e2e_test`
     in a guaranteed `finally:` block (unless `--keep-db` is passed).
 
-SCENARIOS VERIFIED (E1-E7):
+SCENARIOS VERIFIED (E1-E8):
   E1. Multi-File Master Ingestion via real `mage run` (2 files simultaneously:
       v1 2021-01 + v2 2024-01 with 3 cast errors): no TRUNCATE overwrite,
-      0 false DATE_OUT_OF_DOMAIN on 2024-01, PUBLISHED & COMPLETED_WITH_QUARANTINE,
-      LSET advanced and watermark lock released, single consistent run_id.
+      staging.raw_yellow_trips confirmed LOGGED, 0 false DATE_OUT_OF_DOMAIN on 2024-01,
+      PUBLISHED & COMPLETED_WITH_QUARANTINE, LSET advanced & lock released.
   E2. Idempotent Rerun & Quarantine Non-Duplication via real `mage run` #2:
       SKIP_ALREADY_LOADED -> downstream blocks SKIPPED, Delta = 0 on Fact &
       Quarantine, LSET unchanged, watermark lock released.
@@ -25,22 +25,27 @@ SCENARIOS VERIFIED (E1-E7):
       live threshold change & toggle on `meta.dq_rule_config`, `meta.dq_date_window`,
       evaluation of all 10 `meta.kpi_definition` formulas against Fact + dynamic
       warning threshold alert toggle.
-  E4. Real Power Outage #1 (`docker kill` Mid-Staging) & Auto-Recovery:
+  E4. Real Power Outage #1 (`docker kill` Mid-Staging `PROCESSING`) -> Rollback & Reload:
       SIGKILL disposable worker mid-COPY (`PROCESSING` + `RUNNING` step + `STARTED`
-      batch) -> rerun via `mage run` -> `recover_stale_master_batches` closes stuck
-      `RUNNING` step as `FAILED`, rolls back partial staging, reloads cleanly to
-      `PUBLISHED` (`Delta = 0`, 0 duplicates, 0 Orphan FKs).
-  E5. Real Power Outage #2 (`docker kill` Post-Fact-Write / Mid-Audit) & Auto-Recovery:
-      SIGKILL disposable worker after 120,000 rows physically committed to
-      `dds."FactTaxiTrip"` (`FACT_LOADED` + `quality_audit_and_tests` `RUNNING`) ->
-      rerun via `run_master_pipeline.py` -> wipes dirty Fact & Staging rows by
-      `LoadBatchID`/`SourceFileName`, closes stuck `RUNNING` step, reloads cleanly
-      to exact 120,000 rows (`Delta = 0`, new `LoadBatchID`, 0 duplicates, 0 Orphan FKs).
+      batch) -> rerun via `mage run` -> rolls back unfinished `PROCESSING` file to
+      `PENDING`, closes stuck `RUNNING` step, reloads cleanly to `PUBLISHED`.
+  E5. Real Power Outage #2 (`docker kill` Post-Fact / Mid-Audit `FACT_LOADED`) -> Resume at Hard Gate:
+      SIGKILL disposable worker after 120,000 rows committed to `dds."FactTaxiTrip"`
+      (`FACT_LOADED` + `quality_audit_and_tests` `RUNNING`) -> rerun via `run_master_pipeline.py`
+      -> verifies intact Fact+Staging checkpoint, SKIPS export/staging/quarantine/fact blocks,
+      preserves original 120,000 Fact rows & LoadBatchID untouched, resumes straight at
+      Hard Gate -> PUBLISHED (`Delta = 0`, 0 duplicates, 0 Orphan FKs).
   E6. Intentional Bad Data (Quarantine) & Strict Hard Gate Fail-Safe:
       2 bad cast rows -> quarantined cleanly; forced 1-row Fact drift before Hard Gate
       -> `quality_audit_and_tests` raises `RuntimeError('HARD_GATE_FAILED: ...')`,
       marks `FAILED`, releases watermark lock WITHOUT advancing LSET, protects
       previously published Fact rows; subsequent rerun recovers cleanly.
+  E8. Stage-Level Checkpoint Resume Matrix & Self-Healing Fallbacks:
+      E8a: Real `docker kill` #3 at `STAGED` (mid-Transform/Fact) -> `mage run` skips
+           `export_parquet_chunks` and loads pre-crash Staging rows straight to Fact.
+      E8b: Crash at `AUDITED` -> `mage run` skips all 5 heavy blocks and runs Publish only.
+      E8c: Corrupt Fact + intact Staging -> auto-downgrades `FACT_LOADED -> STAGED` (still
+           skips Parquet reload); wiped Staging -> auto-fallbacks `STAGED -> PENDING`.
   E7. DB Monitor Views (`meta.v_pipeline_monitor` & `meta.v_pipeline_run_summary`)
       & Full Load 7-Block Regression (`scripts/test_up03.py` B1-B4).
 """
@@ -260,7 +265,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 base = Path('{FIXTURE_CONTAINER_DIR}')
-for sub in ['batch_a', 'batch_b', 'batch_c']:
+for sub in ['batch_a', 'batch_b', 'batch_c', 'batch_d', 'batch_e']:
     (base / sub).mkdir(parents=True, exist_ok=True)
 
 # Batch A file 1: 2021-01 (schema v1_2021_2022), 2,000 real rows
@@ -291,7 +296,17 @@ bad4['passenger_count'] = ['BAD_PAX_1', 'BAD_PAX_2']
 df4_all = pd.concat([df4, bad4], ignore_index=True)
 pq.write_table(pa.Table.from_pandas(df4_all, preserve_index=False), base / 'batch_c' / 'yellow_tripdata_2023-11.parquet')
 
-print('FIXTURES_READY: batch_a=(2000+2003), batch_b=(120000), batch_c=(1002)')
+# Batch D: 2022-01 (schema v1_2021_2022), 40,000 real rows for real docker kill at STAGED checkpoint
+pf5 = pq.ParquetFile('/home/src/external_data/Yellow_Taxi_Trip/2022/yellow_tripdata_2022-01.parquet')
+t5 = pa.Table.from_batches([next(pf5.iter_batches(batch_size=40000))])
+pq.write_table(t5, base / 'batch_d' / 'yellow_tripdata_2022-01.parquet')
+
+# Batch E: 2022-02 (schema v1_2021_2022), 500 real rows for AUDITED resume & corrupt-checkpoint fallback drills
+pf6 = pq.ParquetFile('/home/src/external_data/Yellow_Taxi_Trip/2022/yellow_tripdata_2022-02.parquet')
+t6 = pa.Table.from_batches([next(pf6.iter_batches(batch_size=500))])
+pq.write_table(t6, base / 'batch_e' / 'yellow_tripdata_2022-02.parquet')
+
+print('FIXTURES_READY: batch_a=(2000+2003), batch_b=(120000), batch_c=(1002), batch_d=(40000), batch_e=(500)')
 """
     res = docker_exec_mage(['python', '-c', py_script])
     log(f'[DATA OK] {res.stdout.strip()}')
@@ -403,11 +418,15 @@ def scenario_e1_multifile_mage_run() -> None:
     assert step_blocks == expected_blocks, f'Block sequence mismatch: {step_blocks}'
     assert all(s['status'] == 'SUCCESS' for s in steps), f'Not all steps SUCCESS: {steps}'
 
+    stg_relp = psql_scalar("SELECT relpersistence FROM pg_class WHERE oid = 'staging.raw_yellow_trips'::regclass")
+    assert stg_relp == 'p', f'Expected staging.raw_yellow_trips LOGGED (p), got {stg_relp}'
+
     EVIDENCE['scenarios']['E1_multifile_mage_run'] = {
         'status': 'PASS',
         'duration_seconds': dur,
         'log_file': log_path,
         'run_id': wm['last_success_run_id'],
+        'staging_relpersistence': stg_relp,
         'manifest': manifest,
         'fact_by_file': fact_stats,
         'quarantine_rows': quar_rows,
@@ -875,7 +894,7 @@ def scenario_e5_docker_kill_post_fact() -> None:
     assert len(crash_running_steps) >= 1, crash_running_steps
     assert crash_wm['active_run_id'] is not None and crash_wm['lset'] == wm_before['lset'], crash_wm
 
-    log('  -> Crash state verified (120,000 unverified Fact rows + 120,000 Staging rows + stuck RUNNING audit). Recovering via run_master_pipeline.py...')
+    log('  -> Crash state verified (120,000 committed Fact rows + 120,000 Staging rows + stuck RUNNING audit). Resuming from FACT_LOADED via run_master_pipeline.py...')
     rec_proc = docker_exec_mage([
         'python', '-u', '/home/src/scripts/run_master_pipeline.py',
         'yellow_tripdata_2023-12.parquet',
@@ -884,7 +903,7 @@ def scenario_e5_docker_kill_post_fact() -> None:
     ])
     log_path = save_log(
         'e5_docker_kill_post_fact.log',
-        '=== CRASHED WORKER STDOUT ===\n' + worker_out + '\n=== RECOVERY RUN_MASTER_PIPELINE ===\n' + rec_proc.stdout + '\n' + rec_proc.stderr,
+        '=== CRASHED WORKER STDOUT ===\n' + worker_out + '\n=== RECOVERY RUN_MASTER_PIPELINE (RESUME FACT_LOADED) ===\n' + rec_proc.stdout + '\n' + rec_proc.stderr,
     )
 
     after_manifest = psql_json("""
@@ -907,15 +926,39 @@ def scenario_e5_docker_kill_post_fact() -> None:
         WHERE pipeline_name = 'master_etl_pipeline' AND block_uuid = 'recover_stale_batches'
         ORDER BY step_run_id DESC LIMIT 1
     """)[0]
-    orphans = count_orphan_fks()
     wm_after = get_watermark('master_etl_pipeline')
+    resumed_run_steps = psql_json(f"""
+        SELECT block_uuid, status, details->>'skip_reason' AS skip_reason, duration_seconds
+        FROM meta.v_pipeline_monitor
+        WHERE pipeline_name = 'master_etl_pipeline'
+          AND run_id = '{wm_after['last_success_run_id']}'
+        ORDER BY step_run_id
+    """)
+    step_status_map = {s['block_uuid']: s['status'] for s in resumed_run_steps}
+    orphans = count_orphan_fks()
 
+    # Verify Stage-Level Resume from FACT_LOADED: original Fact batch preserved, 4 heavy blocks SKIPPED, Hard Gate + Publish ran!
     assert after_manifest['load_status'] == 'PUBLISHED', after_manifest
-    assert after_manifest['current_batch_id'] != crashed_batch_id, (after_manifest, crashed_batch_id)
+    assert after_manifest['current_batch_id'] == crashed_batch_id, (
+        f'Expected FACT_LOADED resume to preserve crashed_batch_id={crashed_batch_id}, got {after_manifest}'
+    )
     assert still_running == 0, still_running
-    assert len(fact_batches_2312) == 1, f'Old crashed batch not completely wiped: {fact_batches_2312}'
-    assert fact_batches_2312[0]['LoadBatchID'] != crashed_batch_id, fact_batches_2312
+    assert len(fact_batches_2312) == 1, f'Expected single preserved Fact batch: {fact_batches_2312}'
+    assert fact_batches_2312[0]['LoadBatchID'] == crashed_batch_id, (
+        f'Expected Fact rows NOT to be wiped/reloaded (same LoadBatchID={crashed_batch_id}), got {fact_batches_2312}'
+    )
     assert fact_batches_2312[0]['rows'] == fact_batches_2312[0]['distinct_trips'] == 120000, fact_batches_2312
+    assert any(
+        r['file_name'] == 'yellow_tripdata_2023-12.parquet' and r['action'] == 'RESUME_FROM_FACT_LOADED'
+        for r in rec_step['details'].get('resumed_checkpoints', [])
+    ), rec_step
+    assert int(rec_step['details']['closed_running_steps']) >= 1, rec_step
+    for skipped_blk in ('export_parquet_chunks', 'dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental'):
+        assert step_status_map.get(skipped_blk) == 'SKIPPED', (
+            f'Expected {skipped_blk} SKIPPED on FACT_LOADED resume, got {resumed_run_steps}'
+        )
+    assert step_status_map.get('quality_audit_and_tests') == 'SUCCESS', resumed_run_steps
+    assert step_status_map.get('record_benchmark_metrics') == 'SUCCESS', resumed_run_steps
     assert orphans == 0, orphans
     assert wm_after['lset'] > wm_before['lset'] and wm_after['active_run_id'] is None, wm_after
 
@@ -927,19 +970,21 @@ def scenario_e5_docker_kill_post_fact() -> None:
         'kill_exit_code': int(insp['ExitCode']),
         'crash_state': {
             'manifest': crash_manifest,
-            'dirty_fact_rows_2023_12': crash_fact_2312,
-            'dirty_staging_rows_2023_12': crash_stg_2312,
+            'committed_fact_rows_2023_12': crash_fact_2312,
+            'committed_staging_rows_2023_12': crash_stg_2312,
             'stuck_running_steps': crash_running_steps,
         },
         'recovery_state': {
             'recover_step': rec_step,
+            'resumed_run_steps': resumed_run_steps,
             'manifest_after': after_manifest,
             'fact_batches_after': fact_batches_2312,
+            'preserved_original_batch_id': fact_batches_2312[0]['LoadBatchID'] == crashed_batch_id,
             'orphaned_fks': orphans,
             'watermark_after': wm_after,
         },
     }
-    log(f'[E5 PASS] Post-Fact docker kill (exit=137) wiped 120,000 dirty Fact rows -> reloaded cleanly to 120,000 PUBLISHED (Delta=0) in {dur}s.')
+    log(f'[E5 PASS] Post-Fact docker kill (exit=137) RESUMED straight at Hard Gate (4 heavy blocks SKIPPED, 120,000 Fact rows & LoadBatchID preserved -> PUBLISHED) in {dur}s.')
 
 
 # =============================================================================
@@ -1099,6 +1144,275 @@ except RuntimeError as exc:
 
 
 # =============================================================================
+# E8: Stage-Level Checkpoint Resume Matrix (STAGED docker kill + AUDITED + Self-Healing Fallbacks)
+# =============================================================================
+def scenario_e8_stage_checkpoint_resume_matrix() -> None:
+    log('\n=== [E8] STAGE-LEVEL CHECKPOINT RESUME MATRIX (STAGED KILL + AUDITED + FALLBACKS) ===')
+    t0 = time.time()
+    all_logs: list[str] = []
+
+    # -------------------------------------------------------------------------
+    # E8a: Real Power Outage #3 (docker kill right after STAGED / mid-Transform-Fact)
+    #      -> Recover via REAL `mage run`: skip export_parquet_chunks & load directly from Staging!
+    # -------------------------------------------------------------------------
+    log('  [E8a] Real docker kill #3 at STAGED checkpoint (40,000 rows 2022-01) -> resume via `mage run`...')
+    wm_before_8a = get_watermark('master_etl_pipeline')
+    cname = 'up05-worker-kill-staged'
+    proc = spawn_disposable_worker(cname, [
+        'python', '-u', '/home/src/scripts/run_master_pipeline.py',
+        'yellow_tripdata_2022-01.parquet',
+        '--data-dir', f'{FIXTURE_CONTAINER_DIR}/batch_d',
+        '--batch-size', '10000',
+    ])
+
+    caught = False
+    deadline = time.time() + 180
+    while time.time() < deadline:
+        rows = psql_json("""
+            SELECT m.load_status, m.current_batch_id, m.staged_rows,
+                   (SELECT COUNT(*) FROM meta.pipeline_step_run s
+                    WHERE s.pipeline_name = 'master_etl_pipeline'
+                      AND s.block_uuid IN ('dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental')
+                      AND s.status = 'RUNNING') AS running_post_staging
+            FROM meta.file_manifest m
+            WHERE m.file_name = 'yellow_tripdata_2022-01.parquet'
+        """)
+        if rows and rows[0]['load_status'] == 'STAGED' and int(rows[0]['running_post_staging']) >= 1:
+            log(f'  -> Detected STAGED + active downstream block ({rows[0]}) -> executing REAL `docker kill {cname}`!')
+            run_cmd(['docker', 'kill', cname])
+            caught = True
+            break
+        if proc.poll() is not None:
+            break
+        time.sleep(0.2)
+
+    worker_out, _ = proc.communicate(timeout=30)
+    assert caught, f'Failed to catch STAGED + running downstream state! Worker output:\n{worker_out[-2500:]}'
+    insp = json.loads(run_cmd(['docker', 'inspect', cname, '--format', '{{json .State}}']).stdout)
+    run_cmd(['docker', 'rm', '-f', cname], check=False)
+    assert insp['Running'] is False and int(insp['ExitCode']) == 137, insp
+
+    crash_mf_8a = psql_json("""
+        SELECT file_name, load_status, current_batch_id, staged_rows, fact_rows
+        FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2022-01.parquet'
+    """)[0]
+    crashed_batch_8a = crash_mf_8a['current_batch_id']
+    crash_stg_8a = int(psql_scalar("""
+        SELECT COUNT(*) FROM staging.raw_yellow_trips WHERE source_file_name = 'yellow_tripdata_2022-01.parquet'
+    """))
+    assert crash_mf_8a['load_status'] == 'STAGED' and crash_stg_8a == 40000, (crash_mf_8a, crash_stg_8a)
+
+    # Recover via real `mage run`
+    rv_d = json.dumps({
+        'data_dir': f'{FIXTURE_CONTAINER_DIR}/batch_d',
+        'file_pattern': 'yellow_tripdata_2022-01.parquet',
+        'batch_size': 10000,
+    })
+    rec_8a = docker_exec_mage(['mage', 'run', 'lab_project', 'master_etl_pipeline', '--runtime-vars', rv_d])
+    all_logs.append('=== E8a CRASHED WORKER ===\n' + worker_out + '\n=== E8a MAGE RESUME FROM STAGED ===\n' + rec_8a.stdout + '\n' + rec_8a.stderr)
+
+    wm_after_8a = get_watermark('master_etl_pipeline')
+    steps_8a = psql_json(f"""
+        SELECT block_uuid, status, details->>'skip_reason' AS skip_reason, duration_seconds
+        FROM meta.v_pipeline_monitor
+        WHERE pipeline_name = 'master_etl_pipeline'
+          AND run_id = '{wm_after_8a['last_success_run_id']}'
+        ORDER BY step_run_id
+    """)
+    map_8a = {s['block_uuid']: s for s in steps_8a}
+    rec_step_8a = psql_json("""
+        SELECT details FROM meta.pipeline_step_run
+        WHERE pipeline_name = 'master_etl_pipeline' AND block_uuid = 'recover_stale_batches'
+        ORDER BY step_run_id DESC LIMIT 1
+    """)[0]['details']
+    fact_8a = psql_json("""
+        SELECT "LoadBatchID", COUNT(*) AS rows, COUNT(DISTINCT "TripKey") AS distinct_trips
+        FROM dds."FactTaxiTrip"
+        WHERE "SourceFileName" = 'yellow_tripdata_2022-01.parquet'
+        GROUP BY 1
+    """)
+    mf_after_8a = psql_json("""
+        SELECT load_status, current_batch_id, staged_rows, fact_rows
+        FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2022-01.parquet'
+    """)[0]
+
+    assert mf_after_8a['load_status'] == 'PUBLISHED' and mf_after_8a['fact_rows'] == 40000, mf_after_8a
+    assert any(
+        r['file_name'] == 'yellow_tripdata_2022-01.parquet' and r['action'] == 'RESUME_FROM_STAGED'
+        for r in rec_step_8a.get('resumed_checkpoints', [])
+    ), rec_step_8a
+    assert map_8a['export_parquet_chunks']['status'] == 'SKIPPED', steps_8a
+    assert map_8a['export_parquet_chunks']['skip_reason'] == 'RESUMED_FROM_STAGED', steps_8a
+    for blk in ('dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental', 'quality_audit_and_tests', 'record_benchmark_metrics'):
+        assert map_8a[blk]['status'] == 'SUCCESS', (blk, steps_8a)
+    assert len(fact_8a) == 1 and fact_8a[0]['LoadBatchID'] == crashed_batch_8a, (
+        f'Expected Fact built directly from pre-crash Staging batch {crashed_batch_8a}, got {fact_8a}'
+    )
+    assert fact_8a[0]['rows'] == fact_8a[0]['distinct_trips'] == 40000, fact_8a
+    assert wm_after_8a['lset'] > wm_before_8a['lset'] and wm_after_8a['active_run_id'] is None, wm_after_8a
+    log('  [E8a PASS] STAGED docker kill (exit=137) resumed via `mage run`: export_parquet_chunks SKIPPED, 40,000 rows built directly from pre-crash Staging -> PUBLISHED!')
+
+    # -------------------------------------------------------------------------
+    # E8b: Crash right after Hard Gate (AUDITED) -> Resume straight at Publish only (5 blocks SKIPPED!)
+    # -------------------------------------------------------------------------
+    log('  [E8b] Simulating crash at AUDITED (500 rows 2022-02) -> resume straight at Publish via `mage run`...')
+    wm_before_8b = get_watermark('master_etl_pipeline')
+    stage_to_audited_py = f"""
+import sys
+sys.path.insert(0, '/home/src')
+from lab_project.data_loaders.scan_parquet_manifest import scan_and_register_manifest
+from lab_project.data_exporters.export_parquet_chunks import export_parquet_batches_to_staging
+from lab_project.transformers.dbt_staging_and_dims import dbt_staging_and_dims
+from lab_project.transformers.load_quarantine import load_quarantine
+from lab_project.transformers.dbt_fact_incremental import dbt_fact_incremental
+from lab_project.transformers.quality_audit_and_tests import quality_audit_and_tests
+
+run_id = 'up05_audited_crash_probe'
+fname = 'yellow_tripdata_2022-02.parquet'
+df_m = scan_and_register_manifest(data_dir='{FIXTURE_CONTAINER_DIR}/batch_e', file_pattern=fname, run_id=run_id)
+exp = export_parquet_batches_to_staging(df_m, batch_size=500, run_id=run_id)
+stg = dbt_staging_and_dims(exp, run_id=run_id)
+quar = load_quarantine(stg, run_id=run_id)
+fact = dbt_fact_incremental(quar, target_file=fname, run_id=run_id)
+audit = quality_audit_and_tests(fact, target_file=fname, run_id=run_id)
+print('STOPPED_AT_AUDITED:', audit['fact_rows'])
+"""
+    probe_8b = docker_exec_mage(['python', '-u', '-c', stage_to_audited_py])
+    assert 'STOPPED_AT_AUDITED: 500' in probe_8b.stdout, probe_8b.stdout
+    mf_pre_8b = psql_json("SELECT load_status, fact_rows FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2022-02.parquet'")[0]
+    assert mf_pre_8b['load_status'] == 'AUDITED' and mf_pre_8b['fact_rows'] == 500, mf_pre_8b
+
+    rv_e = json.dumps({
+        'data_dir': f'{FIXTURE_CONTAINER_DIR}/batch_e',
+        'file_pattern': 'yellow_tripdata_2022-02.parquet',
+        'batch_size': 500,
+    })
+    rec_8b = docker_exec_mage(['mage', 'run', 'lab_project', 'master_etl_pipeline', '--runtime-vars', rv_e])
+    all_logs.append('=== E8b MAGE RESUME FROM AUDITED ===\n' + rec_8b.stdout + '\n' + rec_8b.stderr)
+
+    wm_after_8b = get_watermark('master_etl_pipeline')
+    steps_8b = psql_json(f"""
+        SELECT block_uuid, status, details->>'skip_reason' AS skip_reason, duration_seconds
+        FROM meta.v_pipeline_monitor
+        WHERE pipeline_name = 'master_etl_pipeline'
+          AND run_id = '{wm_after_8b['last_success_run_id']}'
+        ORDER BY step_run_id
+    """)
+    map_8b = {s['block_uuid']: s for s in steps_8b}
+    for blk in ('export_parquet_chunks', 'dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental', 'quality_audit_and_tests'):
+        assert map_8b[blk]['status'] == 'SKIPPED', (blk, steps_8b)
+    assert map_8b['record_benchmark_metrics']['status'] == 'SUCCESS', steps_8b
+    mf_post_8b = psql_json("SELECT load_status, fact_rows FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2022-02.parquet'")[0]
+    assert mf_post_8b['load_status'] == 'PUBLISHED' and mf_post_8b['fact_rows'] == 500, mf_post_8b
+    assert wm_after_8b['lset'] > wm_before_8b['lset'] and wm_after_8b['active_run_id'] is None, wm_after_8b
+    log('  [E8b PASS] AUDITED checkpoint resumed via `mage run`: ALL 5 heavy blocks SKIPPED, only record_benchmark_metrics executed -> PUBLISHED!')
+
+    # -------------------------------------------------------------------------
+    # E8c-1: Corrupt FACT_LOADED while Staging intact -> Auto-Downgrade FACT_LOADED -> STAGED (still skips Parquet reload!)
+    # -------------------------------------------------------------------------
+    log('  [E8c-1] Corrupt FACT_LOADED (1 missing Fact row) with intact Staging -> auto-downgrade to STAGED...')
+    psql_exec("""
+        UPDATE meta.file_manifest
+        SET load_status = 'FACT_LOADED'
+        WHERE file_name = 'yellow_tripdata_2022-02.parquet';
+        DELETE FROM dds."FactTaxiTrip"
+        WHERE "TripKey" = (
+            SELECT "TripKey" FROM dds."FactTaxiTrip"
+            WHERE "SourceFileName" = 'yellow_tripdata_2022-02.parquet'
+            LIMIT 1
+        );
+    """)
+    rec_8c1 = docker_exec_mage(['mage', 'run', 'lab_project', 'master_etl_pipeline', '--runtime-vars', rv_e])
+    all_logs.append('=== E8c-1 DOWNGRADE FACT_LOADED -> STAGED ===\n' + rec_8c1.stdout + '\n' + rec_8c1.stderr)
+
+    wm_8c1 = get_watermark('master_etl_pipeline')
+    steps_8c1 = psql_json(f"""
+        SELECT block_uuid, status, details->>'skip_reason' AS skip_reason
+        FROM meta.v_pipeline_monitor
+        WHERE pipeline_name = 'master_etl_pipeline'
+          AND run_id = '{wm_8c1['last_success_run_id']}'
+        ORDER BY step_run_id
+    """)
+    map_8c1 = {s['block_uuid']: s for s in steps_8c1}
+    rec_step_8c1 = psql_json("""
+        SELECT details FROM meta.pipeline_step_run
+        WHERE pipeline_name = 'master_etl_pipeline' AND block_uuid = 'recover_stale_batches'
+        ORDER BY step_run_id DESC LIMIT 1
+    """)[0]['details']
+    fact_cnt_8c1 = int(psql_scalar("SELECT COUNT(*) FROM dds.\"FactTaxiTrip\" WHERE \"SourceFileName\" = 'yellow_tripdata_2022-02.parquet'"))
+    assert any(
+        r['file_name'] == 'yellow_tripdata_2022-02.parquet' and r['action'] == 'DOWNGRADE_TO_STAGED'
+        for r in rec_step_8c1.get('resumed_checkpoints', [])
+    ), rec_step_8c1
+    assert map_8c1['export_parquet_chunks']['status'] == 'SKIPPED', steps_8c1
+    assert map_8c1['dbt_fact_incremental']['status'] == 'SUCCESS', steps_8c1
+    assert fact_cnt_8c1 == 500, fact_cnt_8c1
+    log('  [E8c-1 PASS] Corrupt FACT_LOADED auto-downgraded to STAGED: Parquet reload STILL SKIPPED, Fact rebuilt cleanly to 500 rows!')
+
+    # -------------------------------------------------------------------------
+    # E8c-2: Corrupt/Wiped STAGED -> Auto-Fallback Rollback to PENDING (reloads from Parquet cleanly!)
+    # -------------------------------------------------------------------------
+    log('  [E8c-2] Wiped STAGED rows (simulating lost staging) -> auto-fallback rollback to PENDING & reload...')
+    psql_exec("""
+        DELETE FROM staging.raw_yellow_trips WHERE source_file_name = 'yellow_tripdata_2022-02.parquet';
+        DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2022-02.parquet';
+        UPDATE meta.file_manifest
+        SET load_status = 'STAGED', staged_rows = 500, fact_rows = 0
+        WHERE file_name = 'yellow_tripdata_2022-02.parquet';
+    """)
+    rec_8c2 = docker_exec_mage(['mage', 'run', 'lab_project', 'master_etl_pipeline', '--runtime-vars', rv_e])
+    all_logs.append('=== E8c-2 FALLBACK WIPED STAGED -> PENDING ===\n' + rec_8c2.stdout + '\n' + rec_8c2.stderr)
+
+    wm_8c2 = get_watermark('master_etl_pipeline')
+    steps_8c2 = psql_json(f"""
+        SELECT block_uuid, status, details->>'skip_reason' AS skip_reason
+        FROM meta.v_pipeline_monitor
+        WHERE pipeline_name = 'master_etl_pipeline'
+          AND run_id = '{wm_8c2['last_success_run_id']}'
+        ORDER BY step_run_id
+    """)
+    map_8c2 = {s['block_uuid']: s for s in steps_8c2}
+    rec_step_8c2 = psql_json("""
+        SELECT details FROM meta.pipeline_step_run
+        WHERE pipeline_name = 'master_etl_pipeline' AND block_uuid = 'recover_stale_batches'
+        ORDER BY step_run_id DESC LIMIT 1
+    """)[0]['details']
+    fact_cnt_8c2 = int(psql_scalar("SELECT COUNT(*) FROM dds.\"FactTaxiTrip\" WHERE \"SourceFileName\" = 'yellow_tripdata_2022-02.parquet'"))
+    orphans = count_orphan_fks()
+    assert any(
+        r['file_name'] == 'yellow_tripdata_2022-02.parquet' and r['action'] == 'ROLLBACK_TO_PENDING'
+        for r in rec_step_8c2.get('recovered_files', [])
+    ), rec_step_8c2
+    assert map_8c2['export_parquet_chunks']['status'] == 'SUCCESS', steps_8c2
+    assert fact_cnt_8c2 == 500 and orphans == 0, (fact_cnt_8c2, orphans)
+    log('  [E8c-2 PASS] Wiped STAGED safely fell back to PENDING, reloaded 500 rows from Parquet -> PUBLISHED (0 Orphans)!')
+
+    log_path = save_log('e8_stage_checkpoint_resume_matrix.log', '\n\n'.join(all_logs))
+    dur = round(time.time() - t0, 2)
+    EVIDENCE['scenarios']['E8_stage_checkpoint_resume_matrix'] = {
+        'status': 'PASS',
+        'duration_seconds': dur,
+        'log_file': log_path,
+        'E8a_staged_docker_kill_resume': {
+            'kill_exit_code': int(insp['ExitCode']),
+            'preserved_batch_id': crashed_batch_8a,
+            'steps': steps_8a,
+            'fact_batches': fact_8a,
+        },
+        'E8b_audited_resume': {
+            'steps': steps_8b,
+            'manifest_after': mf_post_8b,
+        },
+        'E8c_self_healing_fallbacks': {
+            'downgrade_fact_to_staged': {'steps': steps_8c1, 'fact_rows': fact_cnt_8c1},
+            'fallback_wiped_staged_to_pending': {'steps': steps_8c2, 'fact_rows': fact_cnt_8c2},
+        },
+        'orphaned_fks': orphans,
+    }
+    log(f'[E8 PASS] Complete Stage-Level Checkpoint Resume Matrix (STAGED kill + AUDITED + Downgrade + Fallback) PASS in {dur}s.')
+
+
+# =============================================================================
 # E7: DB Monitor Views & Full Load 7-Block Regression (UP03 B1-B4)
 # =============================================================================
 def scenario_e7_monitor_views_and_full_load_regression(skip_up03: bool = False) -> None:
@@ -1200,6 +1514,7 @@ def main() -> int:
         scenario_e4_docker_kill_mid_staging()
         scenario_e5_docker_kill_post_fact()
         scenario_e6_quarantine_and_hard_gate_fail()
+        scenario_e8_stage_checkpoint_resume_matrix()
         scenario_e7_monitor_views_and_full_load_regression(skip_up03=args.skip_up03)
 
         EVIDENCE['overall_status'] = 'PASS'
@@ -1209,7 +1524,7 @@ def main() -> int:
         ev_path.write_text(json.dumps(EVIDENCE, indent=2, ensure_ascii=False, default=str), encoding='utf-8')
 
         log('\n' + '=' * 80)
-        log(f'ALL 7 UP05 E2E SCENARIOS PASSED (E1..E7) IN {EVIDENCE["total_duration_seconds"]}s!')
+        log(f'ALL 8 UP05 E2E SCENARIOS PASSED (E1..E8) IN {EVIDENCE["total_duration_seconds"]}s!')
         log(f'Evidence saved to: {ev_path}')
         log('=' * 80)
         return 0

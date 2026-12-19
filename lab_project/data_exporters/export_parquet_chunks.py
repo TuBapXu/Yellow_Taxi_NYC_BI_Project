@@ -74,12 +74,25 @@ def format_series_for_staging(s: pd.Series, is_int_like: bool = False) -> pd.Ser
     return res
 
 
+def _ensure_master_staging_logged(cur) -> bool:
+    """Ensure staging.raw_yellow_trips is LOGGED for master_etl_pipeline so STAGED checkpoints survive power loss."""
+    cur.execute("SELECT relpersistence FROM pg_class WHERE oid = 'staging.raw_yellow_trips'::regclass;")
+    row = cur.fetchone()
+    if row and row[0] != 'p':
+        cur.execute("ALTER TABLE staging.raw_yellow_trips SET LOGGED;")
+        return True
+    return False
+
+
 @data_exporter
 def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs):
     """
-    UP04 + Task S01: Đọc từng file Parquet theo chunk 100.000 dòng bằng PyArrow,
-    hỗ trợ nạp nhiều file (>2 file/đợt) mà không truncate đè lẫn nhau,
-    chỉ chuyển trạng thái sang 'STAGED' (không chốt sớm 'SUCCESS').
+    UP04/UP05+ + Task S01: Đọc từng file Parquet theo chunk 100.000 dòng bằng PyArrow,
+    hỗ trợ nạp nhiều file (>2 file/đợt) và Stage-Level Checkpoint Resume:
+      - Giữ bảng staging.raw_yellow_trips ở chế độ LOGGED cho master_etl_pipeline.
+      - Bỏ qua bước đọc/COPY cho các file đã đạt checkpoint RESUME_STAGED / RESUME_FACT_LOADED / RESUME_AUDITED.
+      - Không bao giờ TRUNCATE xóa mất dữ liệu staging của các file đang giữ checkpoint STAGED/FACT_LOADED.
+      - Chỉ chuyển trạng thái file vừa nạp sang 'STAGED' (không chốt sớm 'PUBLISHED').
     """
     batch_size = int(kwargs.get('batch_size', 100000))
     force_reload = bool(kwargs.get('force_reload', False))
@@ -100,18 +113,52 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
     else:
         run_id = resolve_run_id(kwargs=kwargs, prefix='master')
 
-    pipeline_batch_id = str(uuid.uuid4())
     started_ts = datetime.now(timezone.utc)
 
-    # Kiểm tra trước danh sách file thực sự cần nạp
-    files_to_load = [
-        row for _, row in df_manifest.iterrows()
-        if not (row['action_status'] == 'SKIP_ALREADY_LOADED' and not force_reload)
-    ]
+    # Phân loại các tệp theo mốc checkpoint
+    files_to_stage = []
+    resumed_staged: list[str] = []
+    resumed_fact_loaded: list[str] = []
+    resumed_audited: list[str] = []
+    skipped_already_loaded: list[str] = []
+    preserved_batch_id: str | None = None
+
+    for _, row in df_manifest.iterrows():
+        action = str(row['action_status'])
+        fname = str(row['file_name'])
+        row_batch_id = row['current_batch_id'] if 'current_batch_id' in row and pd.notna(row['current_batch_id']) else None
+
+        if not force_reload and action == 'SKIP_ALREADY_LOADED':
+            skipped_already_loaded.append(fname)
+        elif not force_reload and pipeline_name == 'master_etl_pipeline' and action == 'RESUME_STAGED':
+            resumed_staged.append(fname)
+            if preserved_batch_id is None and row_batch_id:
+                preserved_batch_id = str(row_batch_id)
+        elif not force_reload and pipeline_name == 'master_etl_pipeline' and action == 'RESUME_FACT_LOADED':
+            resumed_fact_loaded.append(fname)
+            if preserved_batch_id is None and row_batch_id:
+                preserved_batch_id = str(row_batch_id)
+        elif not force_reload and pipeline_name == 'master_etl_pipeline' and action == 'RESUME_AUDITED':
+            resumed_audited.append(fname)
+            if preserved_batch_id is None and row_batch_id:
+                preserved_batch_id = str(row_batch_id)
+        else:
+            files_to_stage.append(row)
+
+    staged_target_names = [str(r['file_name']) for r in files_to_stage]
+    files_for_transform = sorted(set(staged_target_names) | set(resumed_staged))
+    files_for_audit = sorted(set(files_for_transform) | set(resumed_fact_loaded))
+    files_for_publish = sorted(set(files_for_audit) | set(resumed_audited))
+    resumed_files_map = {
+        'STAGED': sorted(resumed_staged),
+        'FACT_LOADED': sorted(resumed_fact_loaded),
+        'AUDITED': sorted(resumed_audited),
+    }
 
     conn = get_pg_conn()
     total_processed_all_files = 0
     staged_files = []
+    pipeline_batch_id = str(uuid.uuid4()) if files_to_stage or not files_for_publish else preserved_batch_id
 
     step_cm = (
         track_step(
@@ -119,7 +166,11 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
             run_id,
             'export_parquet_chunks',
             batch_id=None,
-            details={'candidate_files': len(df_manifest), 'files_to_load': len(files_to_load)},
+            details={
+                'candidate_files': len(df_manifest),
+                'files_to_stage': len(files_to_stage),
+                'resumed_files': resumed_files_map,
+            },
         )
         if track_step_run
         else nullcontext(None)
@@ -127,20 +178,20 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
 
     with step_cm as step:
         try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, started_at)
-                    VALUES (%s, %s, 'STARTED', %s)
-                """, (pipeline_batch_id, pipeline_name, started_ts))
+            # Trường hợp 1: Mọi file đều đã PUBLISHED (Idempotent no-op, Delta = 0)
+            if not files_to_stage and not files_for_publish:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, started_at)
+                        VALUES (%s, %s, 'STARTED', %s)
+                        """,
+                        (pipeline_batch_id, pipeline_name, started_ts),
+                    )
+                conn.commit()
+                if step is not None:
+                    step.set_metrics(batch_id=pipeline_batch_id)
 
-                # Chỉ TRUNCATE 1 lần duy nhất trước vòng lặp để hỗ trợ nạp nhiều file cùng đợt
-                if truncate_staging and files_to_load:
-                    cur.execute("TRUNCATE TABLE staging.raw_yellow_trips;")
-            conn.commit()
-            if step is not None:
-                step.set_metrics(batch_id=pipeline_batch_id)
-
-            if not files_to_load:
                 for _, row in df_manifest.iterrows():
                     print(
                         f"[SKIP] {row['file_name']} (SHA256: {str(row['file_sha256'])[:10]}...) "
@@ -149,14 +200,17 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                 finished_ts = datetime.now(timezone.utc)
                 duration_sec = round((finished_ts - started_ts).total_seconds(), 2)
                 with conn.cursor() as cur:
-                    cur.execute("""
+                    cur.execute(
+                        """
                         UPDATE meta.batch_log
                         SET batch_status = 'COMPLETED',
                             finished_at = %s,
                             duration_seconds = %s,
                             processed_records = 0
                         WHERE batch_id = %s
-                    """, (finished_ts, duration_sec, pipeline_batch_id))
+                        """,
+                        (finished_ts, duration_sec, pipeline_batch_id),
+                    )
                 conn.commit()
                 if step is not None:
                     step.mark_skipped(
@@ -168,22 +222,149 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                     'run_id': run_id,
                     'batch_id': pipeline_batch_id,
                     'staged_files': [],
+                    'resumed_files': resumed_files_map,
+                    'files_for_transform': [],
+                    'files_for_audit': [],
+                    'files_for_publish': [],
                     'total_rows': 0,
                     'duration_seconds': duration_sec,
                     'skipped': True,
+                    'export_skipped': True,
                 }
 
-            for _, row in df_manifest.iterrows():
-                file_name = row['file_name']
-                file_path = row['file_path']
-                file_sha256 = row['file_sha256']
-                expected_rows = int(row['total_rows'])
-                schema_ver = row['source_schema_version']
-                action_status = row['action_status']
+            # Trường hợp 2: Không có file PENDING mới cần COPY, nhưng có file chạy tiếp từ STAGED / FACT_LOADED / AUDITED
+            if not files_to_stage and files_for_publish:
+                with conn.cursor() as cur:
+                    if preserved_batch_id is None:
+                        cur.execute(
+                            """
+                            SELECT current_batch_id
+                            FROM meta.file_manifest
+                            WHERE file_name = ANY(%s) AND current_batch_id IS NOT NULL
+                            ORDER BY file_id LIMIT 1
+                            """,
+                            (files_for_publish,),
+                        )
+                        r_bid = cur.fetchone()
+                        if r_bid and r_bid[0]:
+                            preserved_batch_id = str(r_bid[0])
+                            pipeline_batch_id = preserved_batch_id
 
-                if action_status == 'SKIP_ALREADY_LOADED' and not force_reload:
-                    print(f"[SKIP] {file_name} (SHA256: {file_sha256[:10]}...) đã nạp đủ {expected_rows:,} dòng trước đó.")
-                    continue
+                    if resumed_staged or resumed_fact_loaded:
+                        # Bảo vệ toàn bộ các file đang có checkpoint STAGED / FACT_LOADED trong staging
+                        cur.execute(
+                            """
+                            SELECT file_name FROM meta.file_manifest
+                            WHERE load_status IN ('STAGED', 'FACT_LOADED')
+                            """
+                        )
+                        protected = [r[0] for r in cur.fetchall()]
+                        if protected:
+                            cur.execute(
+                                "DELETE FROM staging.raw_yellow_trips WHERE source_file_name <> ALL(%s);",
+                                (protected,),
+                            )
+                        cur.execute("ANALYZE staging.raw_yellow_trips;")
+                conn.commit()
+
+                if resumed_staged:
+                    skip_reason = 'RESUMED_FROM_STAGED'
+                elif resumed_fact_loaded:
+                    skip_reason = 'RESUMED_FROM_FACT_LOADED'
+                else:
+                    skip_reason = 'RESUMED_FROM_AUDITED'
+
+                duration_sec = round((datetime.now(timezone.utc) - started_ts).total_seconds(), 2)
+                if step is not None:
+                    if pipeline_batch_id:
+                        step.set_metrics(batch_id=pipeline_batch_id)
+                    step.mark_skipped(
+                        skip_reason,
+                        details={
+                            'resumed_files': resumed_files_map,
+                            'files_for_transform': files_for_transform,
+                            'files_for_audit': files_for_audit,
+                            'files_for_publish': files_for_publish,
+                            'duration_seconds': duration_sec,
+                        },
+                    )
+                print(
+                    f"==> [RESUME SKIP] Bỏ qua đọc Parquet & nạp Staging ({skip_reason}) cho "
+                    f"{len(files_for_publish)} tệp: {resumed_files_map}."
+                )
+                return {
+                    'run_id': run_id,
+                    'batch_id': pipeline_batch_id,
+                    'staged_files': [],
+                    'resumed_files': resumed_files_map,
+                    'files_for_transform': files_for_transform,
+                    'files_for_audit': files_for_audit,
+                    'files_for_publish': files_for_publish,
+                    'total_rows': 0,
+                    'duration_seconds': duration_sec,
+                    'skipped': False,
+                    'export_skipped': True,
+                }
+
+            # Trường hợp 3: Có file cần nạp vào Staging (có thể kèm theo các file đang resume)
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, started_at)
+                    VALUES (%s, %s, 'STARTED', %s)
+                    """,
+                    (pipeline_batch_id, pipeline_name, started_ts),
+                )
+
+                # Đảm bảo staging.raw_yellow_trips ở chế độ LOGGED cho master_etl_pipeline
+                if pipeline_name == 'master_etl_pipeline':
+                    switched = _ensure_master_staging_logged(cur)
+                    if switched:
+                        print("[SAFE-STAGING] Đã chuyển staging.raw_yellow_trips sang LOGGED để bảo toàn checkpoint khi mất điện.")
+
+                # Chỉ TRUNCATE khi không có tệp nào khác đang giữ checkpoint STAGED/FACT_LOADED cần bảo toàn
+                if truncate_staging:
+                    protected_staging_files = []
+                    if pipeline_name == 'master_etl_pipeline' and not force_reload:
+                        cur.execute(
+                            """
+                            SELECT file_name
+                            FROM meta.file_manifest
+                            WHERE load_status IN ('STAGED', 'FACT_LOADED')
+                              AND NOT (file_name = ANY(%s))
+                            """,
+                            (staged_target_names,),
+                        )
+                        protected_staging_files = [r[0] for r in cur.fetchall()]
+
+                    if protected_staging_files:
+                        cur.execute(
+                            "DELETE FROM staging.raw_yellow_trips WHERE source_file_name <> ALL(%s);",
+                            (protected_staging_files,),
+                        )
+                        print(
+                            f"[RESUME PROTECT] Giữ nguyên dữ liệu staging của {len(protected_staging_files)} "
+                            f"tệp đang có checkpoint: {protected_staging_files}"
+                        )
+                    else:
+                        cur.execute("TRUNCATE TABLE staging.raw_yellow_trips;")
+            conn.commit()
+            if step is not None:
+                step.set_metrics(batch_id=pipeline_batch_id)
+
+            for fname in skipped_already_loaded:
+                print(f"[SKIP] {fname} đã nạp đủ trước đó.")
+            for stg_stage, fnames in resumed_files_map.items():
+                for fname in fnames:
+                    print(f"[RESUME] {fname}: giữ nguyên checkpoint {stg_stage} -> bỏ qua bước nạp Staging.")
+
+            for row in files_to_stage:
+                file_name = str(row['file_name'])
+                file_path = str(row['file_path'])
+                file_sha256 = str(row['file_sha256'])
+                expected_rows = int(row['total_rows'])
+                schema_ver = str(row['source_schema_version'])
+                action_status = str(row['action_status'])
 
                 if action_status == 'FAILED':
                     raise RuntimeError(f"Dừng nạp do file {file_name} vi phạm schema: {row['error_message']}")
@@ -195,20 +376,26 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                 loaded_at_str = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
 
                 with conn.cursor() as cur:
-                    cur.execute("""
+                    cur.execute(
+                        """
                         UPDATE meta.file_manifest
                         SET load_status = 'PROCESSING',
                             current_batch_id = %s,
                             last_updated_at = CURRENT_TIMESTAMP,
                             error_message = NULL
                         WHERE file_name = %s
-                    """, (pipeline_batch_id, file_name))
+                        """,
+                        (pipeline_batch_id, file_name),
+                    )
 
-                    # Xóa riêng dữ liệu cũ của file hiện tại (an toàn cho cả chế độ đa file)
-                    cur.execute("""
+                    # Xóa riêng dữ liệu cũ của file hiện tại (an toàn cho cả chế độ đa file & resume)
+                    cur.execute(
+                        """
                         DELETE FROM staging.raw_yellow_trips
                         WHERE source_file_name = %s OR source_file_sha256 = %s
-                    """, (file_name, file_sha256))
+                        """,
+                        (file_name, file_sha256),
+                    )
                 conn.commit()
 
                 pf = pq.ParquetFile(file_path)
@@ -271,7 +458,8 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                             )
 
                         # UP04: Chỉ đặt 'STAGED' ở đây; chỉ chốt 'PUBLISHED' sau khi Hard Gate PASS
-                        cur.execute("""
+                        cur.execute(
+                            """
                             UPDATE meta.file_manifest
                             SET load_status = 'STAGED',
                                 staged_rows = %s,
@@ -279,7 +467,9 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                                 last_updated_at = CURRENT_TIMESTAMP,
                                 error_message = NULL
                             WHERE file_name = %s
-                        """, (current_row_num, file_name))
+                            """,
+                            (current_row_num, file_name),
+                        )
 
                     conn.commit()
                     total_processed_all_files += current_row_num
@@ -289,63 +479,84 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                 except Exception as file_err:
                     conn.rollback()
                     with conn.cursor() as cur:
-                        cur.execute("""
+                        cur.execute(
+                            """
                             UPDATE meta.file_manifest
                             SET load_status = 'FAILED',
                                 last_updated_at = CURRENT_TIMESTAMP,
                                 error_message = %s
                             WHERE file_name = %s
-                        """, (str(file_err), file_name))
+                            """,
+                            (str(file_err), file_name),
+                        )
                     conn.commit()
                     raise file_err
 
             finished_ts = datetime.now(timezone.utc)
             duration_sec = round((finished_ts - started_ts).total_seconds(), 2)
             with conn.cursor() as cur:
-                # Cap nhat thong ke planner ngay sau TRUNCATE + COPY de tranh Nested Loop 11-Dim trong FactTaxiTrip
+                # Cap nhat thong ke planner ngay sau COPY de tranh Nested Loop 11-Dim trong FactTaxiTrip
                 cur.execute("ANALYZE staging.raw_yellow_trips;")
-                cur.execute("""
+                cur.execute(
+                    """
                     UPDATE meta.batch_log
                     SET batch_status = 'COMPLETED',
                         finished_at = %s,
                         duration_seconds = %s,
                         processed_records = %s
                     WHERE batch_id = %s
-                """, (finished_ts, duration_sec, total_processed_all_files, pipeline_batch_id))
+                    """,
+                    (finished_ts, duration_sec, total_processed_all_files, pipeline_batch_id),
+                )
             conn.commit()
 
             if step is not None:
                 step.set_metrics(
                     rows_in=total_processed_all_files,
                     rows_out=total_processed_all_files,
-                    details={'staged_files': staged_files, 'duration_seconds': duration_sec},
+                    details={
+                        'staged_files': staged_files,
+                        'resumed_files': resumed_files_map,
+                        'files_for_transform': files_for_transform,
+                        'files_for_audit': files_for_audit,
+                        'files_for_publish': files_for_publish,
+                        'duration_seconds': duration_sec,
+                    },
                 )
-            print(f"==> HOÀN TẤT STAGING BATCH {pipeline_batch_id}: {len(staged_files)} file, {total_processed_all_files:,} dòng trong {duration_sec}s.")
+            print(f"==> HOÀN TẤT STAGING BATCH {pipeline_batch_id}: {len(staged_files)} file mới, {total_processed_all_files:,} dòng trong {duration_sec}s.")
             return {
                 'run_id': run_id,
                 'batch_id': pipeline_batch_id,
                 'staged_files': staged_files,
+                'resumed_files': resumed_files_map,
+                'files_for_transform': files_for_transform,
+                'files_for_audit': files_for_audit,
+                'files_for_publish': files_for_publish,
                 'total_rows': total_processed_all_files,
                 'duration_seconds': duration_sec,
                 'skipped': False,
+                'export_skipped': False,
             }
 
         except Exception as e:
             conn.rollback()
-            finished_ts = datetime.now(timezone.utc)
-            duration_sec = round((finished_ts - started_ts).total_seconds(), 2)
-            with conn.cursor() as cur:
-                cur.execute("""
-                    UPDATE meta.batch_log
-                    SET batch_status = 'FAILED',
-                        finished_at = %s,
-                        duration_seconds = %s,
-                        processed_records = %s,
-                        error_message = %s
-                    WHERE batch_id = %s
-                """, (finished_ts, duration_sec, total_processed_all_files, str(e), pipeline_batch_id))
-            conn.commit()
+            if pipeline_batch_id and files_to_stage:
+                finished_ts = datetime.now(timezone.utc)
+                duration_sec = round((finished_ts - started_ts).total_seconds(), 2)
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE meta.batch_log
+                        SET batch_status = 'FAILED',
+                            finished_at = %s,
+                            duration_seconds = %s,
+                            processed_records = %s,
+                            error_message = %s
+                        WHERE batch_id = %s
+                        """,
+                        (finished_ts, duration_sec, total_processed_all_files, str(e), pipeline_batch_id),
+                    )
+                conn.commit()
             raise e
         finally:
             conn.close()
-            

@@ -28,6 +28,12 @@ REQUIRED_COMMON_COLS = {
     'total_amount', 'congestion_surcharge'
 }
 
+RESUME_ACTION_MAP = {
+    'STAGED': 'RESUME_STAGED',
+    'FACT_LOADED': 'RESUME_FACT_LOADED',
+    'AUDITED': 'RESUME_AUDITED',
+}
+
 
 def get_pg_conn():
     return psycopg2.connect(
@@ -69,21 +75,35 @@ def detect_schema_version(pf: pq.ParquetFile) -> str:
 @data_loader
 def scan_and_register_manifest(*args, **kwargs):
     """
-    Task S01 (stinh): Quét danh sách tệp Parquet, kiểm tra schema version,
+    Task S01 + UP04/UP05+: Quét danh sách tệp Parquet, kiểm tra schema version,
     tính SHA-256, lấy tổng số dòng từ footer và đăng ký vào meta.file_manifest.
-    
+    Hỗ trợ Stage-Level Checkpoint Resume (STAGED / FACT_LOADED / AUDITED):
+      - Nếu file khớp SHA-256 + total_rows và checkpoint đã được xác thực còn nguyên vẹn
+        -> giữ nguyên mốc checkpoint và gắn action_status = RESUME_STAGED / RESUME_FACT_LOADED / RESUME_AUDITED.
+      - Nếu file trên ổ đĩa bị thay đổi (khác SHA-256 hoặc số dòng) -> tự động hủy checkpoint cũ
+        (dọn Staging/Quarantine/Fact của file đó) và đưa về PENDING để nạp mới.
+
     Runtime variables hỗ trợ:
     - data_dir: thư mục chứa file Parquet (mặc định: /home/src/external_data)
     - file_pattern: lọc tên file (mặc định: yellow_tripdata_*.parquet)
-    - max_files: giới hạn số file nạp trong 1 lần chạy (mặc định: None -> tất cả, hoặc truyền 1 để test 1 file)
+    - max_files: giới hạn số file nạp trong 1 lần chạy (mặc định: None -> tất cả)
+    - force_reload: True để nạp lại toàn bộ từ đầu (mặc định: False)
+    - recovery_mode: 'resume' (mặc định, chạy tiếp từ checkpoint) hoặc 'rollback'
     """
     enable_master_recovery = bool(kwargs.get('enable_master_recovery', True))
+    force_reload = bool(kwargs.get('force_reload', False))
+    recovery_mode = 'rollback' if force_reload else str(kwargs.get('recovery_mode', 'resume'))
+
     run_id = None
     if enable_master_recovery:
         run_id = resolve_run_id(kwargs=kwargs, prefix='master')
         open_watermark_run('master_etl_pipeline', run_id)
         try:
-            recover_stale_master_batches(run_id, pipeline_name='master_etl_pipeline')
+            recover_stale_master_batches(
+                run_id,
+                pipeline_name='master_etl_pipeline',
+                recovery_mode=recovery_mode,
+            )
         except Exception:
             release_watermark_run('master_etl_pipeline', run_id)
             raise
@@ -97,7 +117,13 @@ def scan_and_register_manifest(*args, **kwargs):
             'master_etl_pipeline',
             run_id,
             'scan_parquet_manifest',
-            details={'data_dir': str(data_dir), 'file_pattern': file_pattern, 'max_files': max_files},
+            details={
+                'data_dir': str(data_dir),
+                'file_pattern': file_pattern,
+                'max_files': max_files,
+                'recovery_mode': recovery_mode,
+                'force_reload': force_reload,
+            },
         )
         if enable_master_recovery
         else nullcontext(None)
@@ -117,6 +143,7 @@ def scan_and_register_manifest(*args, **kwargs):
                 parquet_files = parquet_files[:int(max_files)]
 
             manifest_rows = []
+            invalidated_checkpoints = []
             conn = get_pg_conn()
             try:
                 with conn.cursor() as cur:
@@ -135,57 +162,132 @@ def scan_and_register_manifest(*args, **kwargs):
                             schema_ver = 'INVALID_SCHEMA'
                             err_msg = str(e)
 
-                        # Kiểm tra xem file hoặc SHA-256 đã tồn tại trong meta.file_manifest chưa
-                        cur.execute("""
-                            SELECT file_id, file_sha256, load_status, staged_rows
+                        # Ưu tiên tra theo file_name trước, sau đó mới theo file_sha256
+                        cur.execute(
+                            """
+                            SELECT file_id, file_sha256, total_rows, load_status, staged_rows, current_batch_id
                             FROM meta.file_manifest
-                            WHERE file_name = %s OR file_sha256 = %s
-                        """, (file_name, file_sha256))
+                            WHERE file_name = %s
+                            """,
+                            (file_name,),
+                        )
                         existing = cur.fetchone()
+                        if existing is None:
+                            cur.execute(
+                                """
+                                SELECT file_id, file_sha256, total_rows, load_status, staged_rows, current_batch_id
+                                FROM meta.file_manifest
+                                WHERE file_sha256 = %s
+                                """,
+                                (file_sha256,),
+                            )
+                            existing = cur.fetchone()
 
+                        existing_sha = existing[1] if existing else None
+                        existing_total = int(existing[2]) if existing and existing[2] is not None else None
+                        existing_status = existing[3] if existing else None
+                        existing_staged = int(existing[4]) if existing and existing[4] is not None else 0
+                        existing_batch_id = existing[5] if existing else None
+
+                        checkpoint_invalidated = False
                         if err_msg:
                             status = 'FAILED'
+                            target_db_status = 'FAILED'
                         elif (
                             existing
-                            and existing[1] == file_sha256
-                            and existing[2] in ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
-                            and existing[3] == total_rows
+                            and existing_sha == file_sha256
+                            and existing_total == total_rows
+                            and not force_reload
+                            and existing_status in ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
+                            and existing_staged == total_rows
                         ):
                             status = 'SKIP_ALREADY_LOADED'
+                            target_db_status = existing_status
+                        elif (
+                            enable_master_recovery
+                            and recovery_mode == 'resume'
+                            and not force_reload
+                            and existing
+                            and existing_sha == file_sha256
+                            and existing_total == total_rows
+                            and existing_status in RESUME_ACTION_MAP
+                            and (existing_status != 'STAGED' or existing_staged == total_rows)
+                        ):
+                            status = RESUME_ACTION_MAP[existing_status]
+                            target_db_status = existing_status
                         else:
+                            # Nếu trước đó tệp đang giữ checkpoint nhưng tệp nguồn trên đĩa đã thay đổi SHA/row -> hủy checkpoint cũ
+                            if (
+                                enable_master_recovery
+                                and existing
+                                and existing_status in RESUME_ACTION_MAP
+                                and (existing_sha != file_sha256 or existing_total != total_rows or force_reload)
+                            ):
+                                cur.execute("DELETE FROM staging.raw_yellow_trips WHERE source_file_name = %s", (file_name,))
+                                cur.execute("DELETE FROM staging.quarantine WHERE source_file_name = %s", (file_name,))
+                                cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s', (file_name,))
+                                checkpoint_invalidated = True
+                                invalidated_checkpoints.append({
+                                    'file_name': file_name,
+                                    'previous_status': existing_status,
+                                    'reason': 'SOURCE_FILE_CHANGED_ON_DISK' if not force_reload else 'FORCE_RELOAD',
+                                })
+                                print(
+                                    f"[CHECKPOINT INVALIDATED] {file_name}: tệp nguồn thay đổi SHA/số dòng "
+                                    f"(từ mốc {existing_status}) -> đã dọn dữ liệu cũ và đưa về PENDING."
+                                )
                             status = 'PENDING'
+                            target_db_status = 'PENDING'
 
-                        # Upsert vào bảng meta.file_manifest
-                        cur.execute("""
-                            INSERT INTO meta.file_manifest (
-                                file_name, file_path, file_sha256, file_size_bytes,
-                                total_rows, source_schema_version, load_status,
-                                last_updated_at, error_message
+                        # Upsert vào bảng meta.file_manifest (bảo toàn load_status của tệp SKIP hoặc RESUME)
+                        if checkpoint_invalidated:
+                            cur.execute(
+                                """
+                                UPDATE meta.file_manifest
+                                SET file_path = %s,
+                                    file_sha256 = %s,
+                                    file_size_bytes = %s,
+                                    total_rows = %s,
+                                    source_schema_version = %s,
+                                    load_status = 'PENDING',
+                                    current_batch_id = NULL,
+                                    staged_rows = 0,
+                                    fact_rows = 0,
+                                    quarantine_rows = 0,
+                                    last_updated_at = CURRENT_TIMESTAMP,
+                                    error_message = 'Checkpoint invalidated: source file modified on disk'
+                                WHERE file_name = %s
+                                RETURNING file_id;
+                                """,
+                                (str(p_file), file_sha256, file_size, total_rows, schema_ver, file_name),
                             )
-                            VALUES (%s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, %s)
-                            ON CONFLICT (file_name) DO UPDATE SET
-                                file_path = EXCLUDED.file_path,
-                                file_sha256 = EXCLUDED.file_sha256,
-                                file_size_bytes = EXCLUDED.file_size_bytes,
-                                total_rows = EXCLUDED.total_rows,
-                                source_schema_version = EXCLUDED.source_schema_version,
-                                load_status = CASE
-                                    WHEN meta.file_manifest.file_sha256 = EXCLUDED.file_sha256
-                                         AND meta.file_manifest.load_status IN ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
-                                         AND meta.file_manifest.staged_rows = EXCLUDED.total_rows
-                                    THEN meta.file_manifest.load_status
-                                    ELSE EXCLUDED.load_status
-                                END,
-                                last_updated_at = CURRENT_TIMESTAMP,
-                                error_message = EXCLUDED.error_message
-                            RETURNING file_id;
-                        """, (
-                            file_name, str(p_file), file_sha256, file_size,
-                            total_rows, schema_ver,
-                            'FAILED' if status == 'FAILED' else 'PENDING',
-                            err_msg
-                        ))
-                        file_id = cur.fetchone()[0]
+                            file_id = cur.fetchone()[0]
+                        else:
+                            cur.execute(
+                                """
+                                INSERT INTO meta.file_manifest (
+                                    file_name, file_path, file_sha256, file_size_bytes,
+                                    total_rows, source_schema_version, load_status,
+                                    last_updated_at, error_message
+                                )
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, %s)
+                                ON CONFLICT (file_name) DO UPDATE SET
+                                    file_path = EXCLUDED.file_path,
+                                    file_sha256 = EXCLUDED.file_sha256,
+                                    file_size_bytes = EXCLUDED.file_size_bytes,
+                                    total_rows = EXCLUDED.total_rows,
+                                    source_schema_version = EXCLUDED.source_schema_version,
+                                    load_status = EXCLUDED.load_status,
+                                    last_updated_at = CURRENT_TIMESTAMP,
+                                    error_message = EXCLUDED.error_message
+                                RETURNING file_id;
+                                """,
+                                (
+                                    file_name, str(p_file), file_sha256, file_size,
+                                    total_rows, schema_ver, target_db_status, err_msg,
+                                ),
+                            )
+                            file_id = cur.fetchone()[0]
 
                         row_dict = {
                             'file_id': int(file_id),
@@ -196,7 +298,8 @@ def scan_and_register_manifest(*args, **kwargs):
                             'total_rows': total_rows,
                             'source_schema_version': schema_ver,
                             'action_status': status,
-                            'error_message': err_msg
+                            'current_batch_id': existing_batch_id if status.startswith('RESUME_') else None,
+                            'error_message': err_msg,
                         }
                         if run_id is not None:
                             row_dict['run_id'] = run_id
@@ -207,13 +310,17 @@ def scan_and_register_manifest(*args, **kwargs):
 
             if step is not None:
                 pending_count = sum(1 for r in manifest_rows if r['action_status'] == 'PENDING')
+                resumed_count = sum(1 for r in manifest_rows if r['action_status'].startswith('RESUME_'))
+                skipped_count = sum(1 for r in manifest_rows if r['action_status'] == 'SKIP_ALREADY_LOADED')
                 step.set_metrics(
                     rows_in=len(manifest_rows),
-                    rows_out=pending_count,
+                    rows_out=pending_count + resumed_count,
                     details={
                         'total_files': len(manifest_rows),
                         'pending_files': pending_count,
-                        'skipped_files': sum(1 for r in manifest_rows if r['action_status'] == 'SKIP_ALREADY_LOADED'),
+                        'resumed_files': resumed_count,
+                        'skipped_files': skipped_count,
+                        'invalidated_checkpoints': invalidated_checkpoints,
                     },
                 )
     except Exception:

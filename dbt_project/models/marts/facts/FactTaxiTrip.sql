@@ -24,7 +24,13 @@ with flagged_trips as (
     from {{ ref('stg_trips_flagged') }} f
     {% if is_incremental() and not var('b01_use_mock', false) and not var('fact_full_reload', false) %}
         {% if var('source_file_name', none) is not none %}
-            where f.source_file_name = '{{ var("source_file_name") }}'
+            where f.source_file_name = '{{ var("source_file_name") | replace("'", "''") }}'
+        {% elif var('source_file_names', none) is not none %}
+            where f.source_file_name in (
+                {% for fname in var('source_file_names') %}
+                    '{{ fname | replace("'", "''") }}'{% if not loop.last %}, {% endif %}
+                {% endfor %}
+            )
         {% elif var('load_batch_id', none) is not none %}
             where f.load_batch_id = '{{ var("load_batch_id") }}'
         {% else %}

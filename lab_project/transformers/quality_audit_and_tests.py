@@ -20,9 +20,11 @@ if 'test' not in globals():
 @transformer
 def quality_audit_and_tests(*args, **kwargs):
     """
-    UP04 + Task T03: Hard Gate kiểm toán chất lượng và đối soát toàn vẹn.
-    - Chạy dbt test cho FactTaxiTrip và các singular tests.
-    - Đối soát ĐÚNG phạm vi các tệp thuộc đợt chạy hiện tại (không so toàn bảng lịch sử).
+    UP04/UP05+ + Task T03: Hard Gate kiểm toán chất lượng và đối soát toàn vẹn.
+    - Hỗ trợ Stage-Level Checkpoint Resume:
+      * Nếu tệp đang ở RESUME_FACT_LOADED -> chạy đầy đủ Hard Gate (dbt test + đối soát + 11 FK).
+      * Nếu toàn bộ tệp đợt chạy đã ở RESUME_AUDITED -> bỏ qua bước audit và chuyển thẳng sang Publish.
+    - Đối soát ĐÚNG phạm vi các tệp cần kiểm toán của đợt chạy hiện tại (không so toàn bảng lịch sử).
     - Nếu dbt test fail, có FK mồ côi, hoặc lệch số dòng -> cập nhật FAILED,
       nhả khóa watermark (không nâng LSET) và raise RuntimeError để dừng đỏ thật trên Mage.
     - Nếu PASS -> cập nhật AUDITED và đồng bộ quarantine_rows vào meta.file_manifest.
@@ -37,6 +39,15 @@ def quality_audit_and_tests(*args, **kwargs):
 
     batch_id = kwargs.get('load_batch_id') or upstream_data.get('batch_id')
     target_file = kwargs.get('target_file') or kwargs.get('source_file_name')
+    resumed_files = dict(upstream_data.get('resumed_files') or {})
+
+    has_resume_contract = 'files_for_audit' in upstream_data
+    files_for_audit = list(upstream_data.get('files_for_audit') or [])
+    files_for_publish = (
+        list(upstream_data.get('files_for_publish') or [])
+        if 'files_for_publish' in upstream_data
+        else list(files_for_audit)
+    )
 
     root = (
         Path(__file__).resolve().parents[2]
@@ -50,7 +61,12 @@ def quality_audit_and_tests(*args, **kwargs):
         run_id,
         'quality_audit_and_tests',
         batch_id=batch_id,
-        details={'target_file': target_file},
+        details={
+            'target_file': target_file,
+            'files_for_audit': files_for_audit,
+            'files_for_publish': files_for_publish,
+            'resumed_files': resumed_files,
+        },
     ) as step:
         if upstream_data.get('skipped') is True:
             step.mark_skipped('NO_NEW_FILES_TO_AUDIT')
@@ -58,8 +74,43 @@ def quality_audit_and_tests(*args, **kwargs):
             return {
                 'run_id': run_id,
                 'batch_id': batch_id,
+                'resumed_files': resumed_files,
                 'skipped': True,
+                'audit_skipped': True,
                 'active_files': [],
+                'audited_files': [],
+                'files_for_publish': [],
+                'test_duration_seconds': 0.0,
+                'dbt_test_passed': True,
+                'raw_rows': 0,
+                'staged_rows': 0,
+                'fact_rows': 0,
+                'quarantine_rows': 0,
+                'distinct_trips': 0,
+                'total_amount': 0.0,
+                'staged_amount': 0.0,
+                'dq_issues': 0,
+                'orphaned_fks': 0,
+            }
+
+        if has_resume_contract and len(files_for_audit) == 0 and len(files_for_publish) > 0:
+            step.mark_skipped(
+                'RESUMED_FROM_AUDITED',
+                details={'files_for_publish': files_for_publish, 'resumed_files': resumed_files},
+            )
+            print(
+                f"[RESUME SKIP] Toàn bộ tệp đã vượt qua Hard Gate (AUDITED) trước khi cúp điện -> "
+                f"bỏ qua quality_audit_and_tests và chuyển thẳng sang Publish ({files_for_publish})."
+            )
+            return {
+                'run_id': run_id,
+                'batch_id': batch_id,
+                'resumed_files': resumed_files,
+                'skipped': False,
+                'audit_skipped': True,
+                'active_files': list(files_for_publish),
+                'audited_files': [],
+                'files_for_publish': list(files_for_publish),
                 'test_duration_seconds': 0.0,
                 'dbt_test_passed': True,
                 'raw_rows': 0,
@@ -89,8 +140,10 @@ def quality_audit_and_tests(*args, **kwargs):
         conn = get_pg_conn()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                # Xác định danh sách file thuộc đợt chạy hiện tại
-                if target_file:
+                # Xác định danh sách file cần kiểm toán thuộc đợt chạy hiện tại
+                if files_for_audit:
+                    active_files = sorted(set(files_for_audit))
+                elif target_file:
                     active_files = [str(target_file)]
                 elif upstream_data.get('fact_rows_by_file'):
                     active_files = sorted(upstream_data['fact_rows_by_file'].keys())
@@ -225,11 +278,16 @@ def quality_audit_and_tests(*args, **kwargs):
         finally:
             conn.close()
 
+        merged_publish_files = sorted(set(files_for_publish) | set(active_files))
         audit_metrics = {
             'run_id': run_id,
             'batch_id': batch_id,
+            'resumed_files': resumed_files,
             'skipped': False,
-            'active_files': active_files,
+            'audit_skipped': False,
+            'active_files': merged_publish_files,
+            'audited_files': active_files,
+            'files_for_publish': merged_publish_files,
             'test_duration_seconds': test_duration,
             'dbt_test_passed': True,
             'raw_rows': raw_rows,
@@ -249,6 +307,7 @@ def quality_audit_and_tests(*args, **kwargs):
             quarantine_rows=quarantine_rows,
             details={
                 'active_files': active_files,
+                'files_for_publish': merged_publish_files,
                 'orphaned_fks': orphaned_fks,
                 'test_duration_seconds': test_duration,
             },
