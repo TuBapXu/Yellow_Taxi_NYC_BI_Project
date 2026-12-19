@@ -6,7 +6,8 @@
     incremental_strategy='append' if var('s03_fast_append', false) else 'delete+insert',
     pre_hook=[
         "SET LOCAL synchronous_commit = off;",
-        "SET LOCAL work_mem = '256MB';"
+        "SET LOCAL work_mem = '256MB';",
+        "SET LOCAL jit = off;"
     ]
 ) }}
 

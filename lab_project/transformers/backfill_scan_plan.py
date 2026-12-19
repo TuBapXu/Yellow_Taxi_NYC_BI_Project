@@ -52,6 +52,7 @@ def backfill_scan_plan(prep_data, *args, **kwargs):
             data_dir=data_dir,
             file_pattern=file_pattern,
             max_files=max_files,
+            enable_master_recovery=False,
         )
         total_files = len(df_manifest)
         total_footer_rows = int(df_manifest['total_rows'].sum()) if total_files else 0

@@ -58,6 +58,7 @@ def run_pipeline(
     max_files: int | None = None,
     force_reload: bool = False,
     batch_size: int = 100000,
+    write_benchmark: bool | None = None,
 ):
     print("=" * 80)
     print("🚀 [UP04] BẮT ĐẦU CHẠY MASTER ETL PIPELINE (RESILIENT MULTI-FILE)")
@@ -127,7 +128,7 @@ def run_pipeline(
 
         try:
             # Chặng 2: PyArrow Ingestion -> Staging (load_status = STAGED)
-            export_parquet_batches_to_staging(
+            export_res = export_parquet_batches_to_staging(
                 single_df,
                 batch_size=batch_size,
                 force_reload=force_reload,
@@ -136,22 +137,25 @@ def run_pipeline(
             )
 
             # Chặng 3: dbt Staging Views & 8 Dimensions
-            run_dbt_staging_and_dims()
+            stg_res = run_dbt_staging_and_dims(export_res, run_id=file_run_id)
 
             # Chặng 3B: Quarantine lỗi ép kiểu
-            run_load_quarantine()
+            quar_res = run_load_quarantine(stg_res, run_id=file_run_id)
 
             # Chặng 4: dbt Fact Incremental (load_status = FACT_LOADED)
-            fact_res = run_dbt_fact_incremental(target_file=fname, run_id=file_run_id)
+            fact_res = run_dbt_fact_incremental(quar_res, target_file=fname, run_id=file_run_id)
 
             # Chặng 5: Hard Gate (dbt test + đối soát -> AUDITED hoặc raise RuntimeError)
             audit_res = run_dbt_test_and_audit(fact_res, target_file=fname, run_id=file_run_id)
 
             # Chặng 6: Chốt PUBLISHED + nâng LSET + xuất benchmark
-            pub_res = record_benchmark_metrics(audit_res, file_pattern=fname, run_id=file_run_id)
+            bm_kwargs = {'file_pattern': fname, 'run_id': file_run_id}
+            if write_benchmark is not None:
+                bm_kwargs['write_benchmark'] = write_benchmark
+            pub_res = record_benchmark_metrics(audit_res, **bm_kwargs)
 
             elapsed = round(time.time() - t_file, 2)
-            print(f"✅ [{idx}/{len(df_work)}] HOÀN TẤT {fname} -> PUBLISHED trong {elapsed}s.")
+            print(f"✅ [{idx}/{len(df_work)}] HOÀN TẤT {fname} -> {pub_res.get('status_by_file', {}).get(fname, 'PUBLISHED')} trong {elapsed}s.")
             results.append(pub_res)
 
         except Exception as exc:
@@ -174,6 +178,7 @@ if __name__ == '__main__':
     parser.add_argument('--max-files', type=int, default=None, help='Giới hạn số tệp nạp trong đợt')
     parser.add_argument('--batch-size', type=int, default=100000, help='Số dòng mỗi chunk PyArrow')
     parser.add_argument('-f', '--force-reload', action='store_true', help='Nạp lại kể cả tệp đã SUCCESS/PUBLISHED')
+    parser.add_argument('--no-benchmark', action='store_true', help='Không ghi đè benchmark_1m.csv')
     args = parser.parse_args()
 
     target_list = args.files if args.files else (None if args.all_pending else ['yellow_tripdata_2021-01.parquet'])
@@ -184,5 +189,6 @@ if __name__ == '__main__':
         max_files=args.max_files,
         force_reload=args.force_reload,
         batch_size=args.batch_size,
+        write_benchmark=False if args.no_benchmark else None,
     )
     

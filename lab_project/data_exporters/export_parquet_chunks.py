@@ -3,6 +3,7 @@ import os
 import gc
 import csv
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import pandas as pd
 import pyarrow.parquet as pq
@@ -83,7 +84,22 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
     batch_size = int(kwargs.get('batch_size', 100000))
     force_reload = bool(kwargs.get('force_reload', False))
     truncate_staging = bool(kwargs.get('truncate_staging', True))
-    run_id = resolve_run_id(kwargs=kwargs, prefix='master')
+    pipeline_name = str(kwargs.get('pipeline_name', 'master_etl_pipeline'))
+    track_step_run = bool(kwargs.get('track_step_run', True))
+
+    upstream_run_id = None
+    if isinstance(df_manifest, pd.DataFrame) and 'run_id' in df_manifest.columns:
+        non_null_ids = df_manifest['run_id'].dropna()
+        if not non_null_ids.empty:
+            upstream_run_id = str(non_null_ids.iloc[0])
+
+    if kwargs.get('run_id'):
+        run_id = str(kwargs['run_id'])
+    elif upstream_run_id:
+        run_id = upstream_run_id
+    else:
+        run_id = resolve_run_id(kwargs=kwargs, prefix='master')
+
     pipeline_batch_id = str(uuid.uuid4())
     started_ts = datetime.now(timezone.utc)
 
@@ -97,25 +113,65 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
     total_processed_all_files = 0
     staged_files = []
 
-    with track_step(
-        'master_etl_pipeline',
-        run_id,
-        'export_parquet_chunks',
-        batch_id=None,
-        details={'candidate_files': len(df_manifest), 'files_to_load': len(files_to_load)},
-    ) as step:
+    step_cm = (
+        track_step(
+            pipeline_name,
+            run_id,
+            'export_parquet_chunks',
+            batch_id=None,
+            details={'candidate_files': len(df_manifest), 'files_to_load': len(files_to_load)},
+        )
+        if track_step_run
+        else nullcontext(None)
+    )
+
+    with step_cm as step:
         try:
             with conn.cursor() as cur:
                 cur.execute("""
                     INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, started_at)
-                    VALUES (%s, 'master_etl_pipeline', 'STARTED', %s)
-                """, (pipeline_batch_id, started_ts))
+                    VALUES (%s, %s, 'STARTED', %s)
+                """, (pipeline_batch_id, pipeline_name, started_ts))
 
                 # Chỉ TRUNCATE 1 lần duy nhất trước vòng lặp để hỗ trợ nạp nhiều file cùng đợt
                 if truncate_staging and files_to_load:
                     cur.execute("TRUNCATE TABLE staging.raw_yellow_trips;")
             conn.commit()
-            step.set_metrics(batch_id=pipeline_batch_id)
+            if step is not None:
+                step.set_metrics(batch_id=pipeline_batch_id)
+
+            if not files_to_load:
+                for _, row in df_manifest.iterrows():
+                    print(
+                        f"[SKIP] {row['file_name']} (SHA256: {str(row['file_sha256'])[:10]}...) "
+                        f"đã nạp đủ {int(row['total_rows']):,} dòng trước đó."
+                    )
+                finished_ts = datetime.now(timezone.utc)
+                duration_sec = round((finished_ts - started_ts).total_seconds(), 2)
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        UPDATE meta.batch_log
+                        SET batch_status = 'COMPLETED',
+                            finished_at = %s,
+                            duration_seconds = %s,
+                            processed_records = 0
+                        WHERE batch_id = %s
+                    """, (finished_ts, duration_sec, pipeline_batch_id))
+                conn.commit()
+                if step is not None:
+                    step.mark_skipped(
+                        'ALL_FILES_ALREADY_LOADED',
+                        details={'candidate_files': len(df_manifest), 'duration_seconds': duration_sec},
+                    )
+                print(f"==> [SKIP] Tất cả {len(df_manifest)} file đã nạp trước đó (Idempotent, Delta = 0).")
+                return {
+                    'run_id': run_id,
+                    'batch_id': pipeline_batch_id,
+                    'staged_files': [],
+                    'total_rows': 0,
+                    'duration_seconds': duration_sec,
+                    'skipped': True,
+                }
 
             for _, row in df_manifest.iterrows():
                 file_name = row['file_name']
@@ -246,6 +302,8 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
             finished_ts = datetime.now(timezone.utc)
             duration_sec = round((finished_ts - started_ts).total_seconds(), 2)
             with conn.cursor() as cur:
+                # Cap nhat thong ke planner ngay sau TRUNCATE + COPY de tranh Nested Loop 11-Dim trong FactTaxiTrip
+                cur.execute("ANALYZE staging.raw_yellow_trips;")
                 cur.execute("""
                     UPDATE meta.batch_log
                     SET batch_status = 'COMPLETED',
@@ -256,11 +314,12 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                 """, (finished_ts, duration_sec, total_processed_all_files, pipeline_batch_id))
             conn.commit()
 
-            step.set_metrics(
-                rows_in=total_processed_all_files,
-                rows_out=total_processed_all_files,
-                details={'staged_files': staged_files, 'duration_seconds': duration_sec},
-            )
+            if step is not None:
+                step.set_metrics(
+                    rows_in=total_processed_all_files,
+                    rows_out=total_processed_all_files,
+                    details={'staged_files': staged_files, 'duration_seconds': duration_sec},
+                )
             print(f"==> HOÀN TẤT STAGING BATCH {pipeline_batch_id}: {len(staged_files)} file, {total_processed_all_files:,} dòng trong {duration_sec}s.")
             return {
                 'run_id': run_id,
@@ -268,6 +327,7 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                 'staged_files': staged_files,
                 'total_rows': total_processed_all_files,
                 'duration_seconds': duration_sec,
+                'skipped': False,
             }
 
         except Exception as e:

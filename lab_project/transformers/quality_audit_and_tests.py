@@ -1,3 +1,4 @@
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -26,8 +27,15 @@ def quality_audit_and_tests(*args, **kwargs):
       nhả khóa watermark (không nâng LSET) và raise RuntimeError để dừng đỏ thật trên Mage.
     - Nếu PASS -> cập nhật AUDITED và đồng bộ quarantine_rows vào meta.file_manifest.
     """
-    upstream_data = args[0] if args else None
-    run_id = resolve_run_id(upstream_data=upstream_data, kwargs=kwargs, prefix='master')
+    upstream_data = args[0] if args and isinstance(args[0], dict) else {}
+    if kwargs.get('run_id'):
+        run_id = str(kwargs['run_id'])
+    elif upstream_data.get('run_id'):
+        run_id = str(upstream_data['run_id'])
+    else:
+        run_id = resolve_run_id(kwargs=kwargs, prefix='master')
+
+    batch_id = kwargs.get('load_batch_id') or upstream_data.get('batch_id')
     target_file = kwargs.get('target_file') or kwargs.get('source_file_name')
 
     root = (
@@ -41,12 +49,36 @@ def quality_audit_and_tests(*args, **kwargs):
         'master_etl_pipeline',
         run_id,
         'quality_audit_and_tests',
+        batch_id=batch_id,
         details={'target_file': target_file},
     ) as step:
+        if upstream_data.get('skipped') is True:
+            step.mark_skipped('NO_NEW_FILES_TO_AUDIT')
+            print("[SKIP] Không có tệp mới cần kiểm toán -> bỏ qua quality_audit_and_tests.")
+            return {
+                'run_id': run_id,
+                'batch_id': batch_id,
+                'skipped': True,
+                'active_files': [],
+                'test_duration_seconds': 0.0,
+                'dbt_test_passed': True,
+                'raw_rows': 0,
+                'staged_rows': 0,
+                'fact_rows': 0,
+                'quarantine_rows': 0,
+                'distinct_trips': 0,
+                'total_amount': 0.0,
+                'staged_amount': 0.0,
+                'dq_issues': 0,
+                'orphaned_fks': 0,
+            }
+
         t0 = time.time()
         print("[START] Đang chạy dbt test cho Fact và Data Tests toàn vẹn...")
         cmd = ['dbt', 'test', '--select', 'FactTaxiTrip', 'test_type:singular']
-        res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
+        env = os.environ.copy()
+        env['PGOPTIONS'] = (env.get('PGOPTIONS', '') + ' -c jit=off').strip()
+        res = subprocess.run(cmd, cwd=dbt_dir, env=env, capture_output=True, text=True, close_fds=True)
         test_duration = round(time.time() - t0, 2)
 
         if res.returncode != 0:
@@ -60,13 +92,14 @@ def quality_audit_and_tests(*args, **kwargs):
                 # Xác định danh sách file thuộc đợt chạy hiện tại
                 if target_file:
                     active_files = [str(target_file)]
-                elif isinstance(upstream_data, dict) and upstream_data.get('fact_rows_by_file'):
+                elif upstream_data.get('fact_rows_by_file'):
                     active_files = sorted(upstream_data['fact_rows_by_file'].keys())
                 else:
                     cur.execute("SELECT DISTINCT source_file_name FROM staging.raw_yellow_trips ORDER BY 1")
                     active_files = [r['source_file_name'] for r in cur.fetchall()]
 
                 if not active_files:
+                    release_watermark_run('master_etl_pipeline', run_id)
                     raise RuntimeError("HARD_GATE_FAILED: Không tìm thấy tệp nào trong staging.raw_yellow_trips để kiểm toán.")
 
                 # 1. Thống kê Fact theo đúng active_files
@@ -194,6 +227,8 @@ def quality_audit_and_tests(*args, **kwargs):
 
         audit_metrics = {
             'run_id': run_id,
+            'batch_id': batch_id,
+            'skipped': False,
             'active_files': active_files,
             'test_duration_seconds': test_duration,
             'dbt_test_passed': True,

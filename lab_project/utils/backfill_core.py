@@ -420,7 +420,14 @@ def load_single_file_bulk(conn, file_record: dict, idx: int, total_files: int) -
     # 2. Stream Parquet chunks into staging.raw_yellow_trips
     single_df = pd.DataFrame([file_record])
     single_df['action_status'] = 'PENDING'
-    export_parquet_batches_to_staging(single_df, batch_size=100000, force_reload=True, truncate_staging=True)
+    export_parquet_batches_to_staging(
+        single_df,
+        batch_size=100000,
+        force_reload=True,
+        truncate_staging=True,
+        pipeline_name=PIPELINE_NAME,
+        track_step_run=False,
+    )
 
     # Read back batch_id written by exporter and transition manifest to STAGED + ANALYZE
     with conn.cursor() as cur:

@@ -6,6 +6,7 @@ import psutil
 from lab_project.utils.step_tracker import (
     complete_watermark_run,
     get_pg_conn,
+    release_watermark_run,
     resolve_run_id,
     track_step,
 )
@@ -19,15 +20,24 @@ if 'test' not in globals():
 @data_exporter
 def record_benchmark_metrics(*args, **kwargs):
     """
-    UP04 + Task T03: Block cuối cùng của master_etl_pipeline.
+    UP04 + UP05 + Task T03: Block cuối cùng của master_etl_pipeline.
     - Chỉ chạy khi Hard Gate (quality_audit_and_tests) đã PASS 100%.
-    - Chốt trạng thái các tệp đang AUDITED -> PUBLISHED trên meta.file_manifest.
-    - Nâng LSET và nhả khóa trên meta.etl_watermark.
-    - Xuất file benchmark_1m.csv.
+    - Chốt trạng thái các tệp đang AUDITED -> PUBLISHED (hoặc COMPLETED_WITH_QUARANTINE nếu có dòng quarantine).
+    - Nâng LSET và nhả khóa trên meta.etl_watermark (chỉ khi có tệp được chốt; nếu SKIPPED thì chỉ nhả khóa).
+    - Xuất file benchmark_1m.csv (có thể tắt bằng write_benchmark=False hoặc WRITE_BENCHMARK_CSV=false).
     """
     audit_metrics = args[0] if args and isinstance(args[0], dict) else {}
-    run_id = resolve_run_id(upstream_data=audit_metrics, kwargs=kwargs, prefix='master')
+    if kwargs.get('run_id'):
+        run_id = str(kwargs['run_id'])
+    elif audit_metrics.get('run_id'):
+        run_id = str(audit_metrics['run_id'])
+    else:
+        run_id = resolve_run_id(kwargs=kwargs, prefix='master')
+
+    batch_id = kwargs.get('load_batch_id') or audit_metrics.get('batch_id')
     active_files = audit_metrics.get('active_files', [])
+    env_write = os.getenv('WRITE_BENCHMARK_CSV', 'true').strip().lower() not in ('0', 'false', 'no')
+    write_benchmark = bool(kwargs.get('write_benchmark', env_write))
 
     process = psutil.Process(os.getpid())
     ram_mb = round(process.memory_info().rss / (1024 * 1024), 2)
@@ -48,9 +58,27 @@ def record_benchmark_metrics(*args, **kwargs):
         'master_etl_pipeline',
         run_id,
         'record_benchmark_metrics',
+        batch_id=batch_id,
         details={'active_files': active_files},
     ) as step:
+        if audit_metrics.get('skipped') is True:
+            release_watermark_run('master_etl_pipeline', run_id)
+            step.mark_skipped('ALL_FILES_ALREADY_LOADED', details={'ram_mb': ram_mb})
+            print("[SKIP] Không có tệp mới cần chốt PUBLISHED -> nhả khóa watermark (giữ nguyên LSET).")
+            return {
+                'run_id': run_id,
+                'batch_id': batch_id,
+                'status': 'SKIPPED',
+                'skipped': True,
+                'published_files': [],
+                'status_by_file': {},
+                'watermark': None,
+                'benchmark_path': None,
+                'metrics': audit_metrics,
+            }
+
         published_files = []
+        status_by_file = {}
         if active_files:
             conn = get_pg_conn()
             try:
@@ -58,16 +86,21 @@ def record_benchmark_metrics(*args, **kwargs):
                     cur.execute(
                         """
                         UPDATE meta.file_manifest
-                        SET load_status = 'PUBLISHED',
+                        SET load_status = CASE
+                                WHEN COALESCE(quarantine_rows, 0) > 0 THEN 'COMPLETED_WITH_QUARANTINE'
+                                ELSE 'PUBLISHED'
+                            END,
                             last_updated_at = CURRENT_TIMESTAMP,
                             error_message = NULL
                         WHERE file_name = ANY(%s)
                           AND load_status = 'AUDITED'
-                        RETURNING file_name
+                        RETURNING file_name, load_status
                         """,
                         (active_files,),
                     )
-                    published_files = [r[0] for r in cur.fetchall()]
+                    for fname, final_st in cur.fetchall():
+                        published_files.append(fname)
+                        status_by_file[fname] = final_st
                 conn.commit()
             finally:
                 conn.close()
@@ -91,9 +124,12 @@ def record_benchmark_metrics(*args, **kwargs):
             ['process_memory_rss_mb', ram_mb, 'MB', 'Mức tiêu thụ RAM của tiến trình Mage'],
         ]
 
-        with open(benchmark_csv, 'w', newline='', encoding='utf-8') as f:
-            writer = csv.writer(f)
-            writer.writerows(rows)
+        written_path = None
+        if write_benchmark:
+            with open(benchmark_csv, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+                writer.writerows(rows)
+            written_path = str(benchmark_csv)
 
         step.set_metrics(
             rows_in=audit_metrics.get('raw_rows', 0),
@@ -101,18 +137,23 @@ def record_benchmark_metrics(*args, **kwargs):
             quarantine_rows=audit_metrics.get('quarantine_rows', 0),
             details={
                 'published_files': published_files,
+                'status_by_file': status_by_file,
                 'watermark': watermark,
                 'ram_mb': ram_mb,
             },
         )
 
-    print(f"[PUBLISHED] Đã chốt {len(published_files)} tệp ({published_files}) và cập nhật LSET = {watermark.get('lset')}")
-    print(f"[SUCCESS] Đã xuất file benchmark hiệu năng tại {benchmark_csv}")
+    print(f"[PUBLISHED] Đã chốt {len(published_files)} tệp ({status_by_file}) và cập nhật LSET = {watermark.get('lset')}")
+    if written_path:
+        print(f"[SUCCESS] Đã xuất file benchmark hiệu năng tại {written_path}")
     return {
         'run_id': run_id,
+        'batch_id': batch_id,
         'status': 'PUBLISHED',
+        'skipped': False,
         'published_files': published_files,
+        'status_by_file': status_by_file,
         'watermark': watermark,
-        'benchmark_path': str(benchmark_csv),
+        'benchmark_path': written_path,
         'metrics': audit_metrics,
     }

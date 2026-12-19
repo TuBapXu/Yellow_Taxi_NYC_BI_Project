@@ -4,7 +4,13 @@ from pathlib import Path
 import pandas as pd
 import pyarrow.parquet as pq
 import psycopg2
-from lab_project.utils.step_tracker import open_watermark_run, resolve_run_id
+from contextlib import nullcontext
+from lab_project.utils.step_tracker import (
+    open_watermark_run,
+    release_watermark_run,
+    resolve_run_id,
+    track_step,
+)
 from lab_project.utils.master_recovery import recover_stale_master_batches
 
 if 'data_loader' not in globals():
@@ -71,110 +77,149 @@ def scan_and_register_manifest(*args, **kwargs):
     - file_pattern: lọc tên file (mặc định: yellow_tripdata_*.parquet)
     - max_files: giới hạn số file nạp trong 1 lần chạy (mặc định: None -> tất cả, hoặc truyền 1 để test 1 file)
     """
-    run_id = resolve_run_id(kwargs=kwargs, prefix='master')
-    open_watermark_run('master_etl_pipeline', run_id)
-    recover_stale_master_batches(run_id, pipeline_name='master_etl_pipeline')
-    
+    enable_master_recovery = bool(kwargs.get('enable_master_recovery', True))
+    run_id = None
+    if enable_master_recovery:
+        run_id = resolve_run_id(kwargs=kwargs, prefix='master')
+        open_watermark_run('master_etl_pipeline', run_id)
+        try:
+            recover_stale_master_batches(run_id, pipeline_name='master_etl_pipeline')
+        except Exception:
+            release_watermark_run('master_etl_pipeline', run_id)
+            raise
+
     data_dir = Path(kwargs.get('data_dir', '/home/src/external_data'))
     file_pattern = kwargs.get('file_pattern', 'yellow_tripdata_*.parquet')
     max_files = kwargs.get('max_files', None)
 
-    parquet_files = sorted(data_dir.glob(file_pattern))
-    if not parquet_files:
-        # Tìm đệ quy trong các thư mục con nếu đặt trong subfolder
-        parquet_files = sorted(data_dir.rglob(file_pattern))
+    step_cm = (
+        track_step(
+            'master_etl_pipeline',
+            run_id,
+            'scan_parquet_manifest',
+            details={'data_dir': str(data_dir), 'file_pattern': file_pattern, 'max_files': max_files},
+        )
+        if enable_master_recovery
+        else nullcontext(None)
+    )
 
-    if not parquet_files:
-        raise FileNotFoundError(f"Không tìm thấy tệp Parquet nào khớp '{file_pattern}' tại {data_dir}")
-
-    if max_files is not None:
-        parquet_files = parquet_files[:int(max_files)]
-
-    manifest_rows = []
-    conn = get_pg_conn()
     try:
-        with conn.cursor() as cur:
-            for p_file in parquet_files:
-                file_name = p_file.name
-                file_size = p_file.stat().st_size
-                file_sha256 = compute_sha256(p_file)
+        with step_cm as step:
+            parquet_files = sorted(data_dir.glob(file_pattern))
+            if not parquet_files:
+                # Tìm đệ quy trong các thư mục con nếu đặt trong subfolder
+                parquet_files = sorted(data_dir.rglob(file_pattern))
 
-                try:
-                    pf = pq.ParquetFile(p_file)
-                    total_rows = pf.metadata.num_rows
-                    schema_ver = detect_schema_version(pf)
-                    err_msg = None
-                except Exception as e:
-                    total_rows = 0
-                    schema_ver = 'INVALID_SCHEMA'
-                    err_msg = str(e)
+            if not parquet_files:
+                raise FileNotFoundError(f"Không tìm thấy tệp Parquet nào khớp '{file_pattern}' tại {data_dir}")
 
-                # Kiểm tra xem file hoặc SHA-256 đã tồn tại trong meta.file_manifest chưa
-                cur.execute("""
-                    SELECT file_id, file_sha256, load_status, staged_rows
-                    FROM meta.file_manifest
-                    WHERE file_name = %s OR file_sha256 = %s
-                """, (file_name, file_sha256))
-                existing = cur.fetchone()
+            if max_files is not None:
+                parquet_files = parquet_files[:int(max_files)]
 
-                if err_msg:
-                    status = 'FAILED'
-                elif (
-                    existing
-                    and existing[1] == file_sha256
-                    and existing[2] in ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
-                    and existing[3] == total_rows
-                ):
-                    status = 'SKIP_ALREADY_LOADED'
-                else:
-                    status = 'PENDING'
+            manifest_rows = []
+            conn = get_pg_conn()
+            try:
+                with conn.cursor() as cur:
+                    for p_file in parquet_files:
+                        file_name = p_file.name
+                        file_size = p_file.stat().st_size
+                        file_sha256 = compute_sha256(p_file)
 
-                # Upsert vào bảng meta.file_manifest
-                cur.execute("""
-                    INSERT INTO meta.file_manifest (
-                        file_name, file_path, file_sha256, file_size_bytes,
-                        total_rows, source_schema_version, load_status,
-                        last_updated_at, error_message
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, %s)
-                    ON CONFLICT (file_name) DO UPDATE SET
-                        file_path = EXCLUDED.file_path,
-                        file_sha256 = EXCLUDED.file_sha256,
-                        file_size_bytes = EXCLUDED.file_size_bytes,
-                        total_rows = EXCLUDED.total_rows,
-                        source_schema_version = EXCLUDED.source_schema_version,
-                        load_status = CASE
-                            WHEN meta.file_manifest.file_sha256 = EXCLUDED.file_sha256
-                                 AND meta.file_manifest.load_status IN ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
-                                 AND meta.file_manifest.staged_rows = EXCLUDED.total_rows
-                            THEN meta.file_manifest.load_status
-                            ELSE EXCLUDED.load_status
-                        END,
-                        last_updated_at = CURRENT_TIMESTAMP,
-                        error_message = EXCLUDED.error_message
-                    RETURNING file_id;
-                """, (
-                    file_name, str(p_file), file_sha256, file_size,
-                    total_rows, schema_ver,
-                    'FAILED' if status == 'FAILED' else 'PENDING',
-                    err_msg
-                ))
-                file_id = cur.fetchone()[0]
+                        try:
+                            pf = pq.ParquetFile(p_file)
+                            total_rows = pf.metadata.num_rows
+                            schema_ver = detect_schema_version(pf)
+                            err_msg = None
+                        except Exception as e:
+                            total_rows = 0
+                            schema_ver = 'INVALID_SCHEMA'
+                            err_msg = str(e)
 
-                manifest_rows.append({
-                    'file_id': int(file_id),
-                    'file_name': file_name,
-                    'file_path': str(p_file),
-                    'file_sha256': file_sha256,
-                    'file_size_mb': round(file_size / (1024 * 1024), 2),
-                    'total_rows': total_rows,
-                    'source_schema_version': schema_ver,
-                    'action_status': status,
-                    'error_message': err_msg
-                })
-        conn.commit()
-    finally:
-        conn.close()
+                        # Kiểm tra xem file hoặc SHA-256 đã tồn tại trong meta.file_manifest chưa
+                        cur.execute("""
+                            SELECT file_id, file_sha256, load_status, staged_rows
+                            FROM meta.file_manifest
+                            WHERE file_name = %s OR file_sha256 = %s
+                        """, (file_name, file_sha256))
+                        existing = cur.fetchone()
+
+                        if err_msg:
+                            status = 'FAILED'
+                        elif (
+                            existing
+                            and existing[1] == file_sha256
+                            and existing[2] in ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
+                            and existing[3] == total_rows
+                        ):
+                            status = 'SKIP_ALREADY_LOADED'
+                        else:
+                            status = 'PENDING'
+
+                        # Upsert vào bảng meta.file_manifest
+                        cur.execute("""
+                            INSERT INTO meta.file_manifest (
+                                file_name, file_path, file_sha256, file_size_bytes,
+                                total_rows, source_schema_version, load_status,
+                                last_updated_at, error_message
+                            )
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, %s)
+                            ON CONFLICT (file_name) DO UPDATE SET
+                                file_path = EXCLUDED.file_path,
+                                file_sha256 = EXCLUDED.file_sha256,
+                                file_size_bytes = EXCLUDED.file_size_bytes,
+                                total_rows = EXCLUDED.total_rows,
+                                source_schema_version = EXCLUDED.source_schema_version,
+                                load_status = CASE
+                                    WHEN meta.file_manifest.file_sha256 = EXCLUDED.file_sha256
+                                         AND meta.file_manifest.load_status IN ('SUCCESS', 'PUBLISHED', 'COMPLETED_WITH_QUARANTINE')
+                                         AND meta.file_manifest.staged_rows = EXCLUDED.total_rows
+                                    THEN meta.file_manifest.load_status
+                                    ELSE EXCLUDED.load_status
+                                END,
+                                last_updated_at = CURRENT_TIMESTAMP,
+                                error_message = EXCLUDED.error_message
+                            RETURNING file_id;
+                        """, (
+                            file_name, str(p_file), file_sha256, file_size,
+                            total_rows, schema_ver,
+                            'FAILED' if status == 'FAILED' else 'PENDING',
+                            err_msg
+                        ))
+                        file_id = cur.fetchone()[0]
+
+                        row_dict = {
+                            'file_id': int(file_id),
+                            'file_name': file_name,
+                            'file_path': str(p_file),
+                            'file_sha256': file_sha256,
+                            'file_size_mb': round(file_size / (1024 * 1024), 2),
+                            'total_rows': total_rows,
+                            'source_schema_version': schema_ver,
+                            'action_status': status,
+                            'error_message': err_msg
+                        }
+                        if run_id is not None:
+                            row_dict['run_id'] = run_id
+                        manifest_rows.append(row_dict)
+                conn.commit()
+            finally:
+                conn.close()
+
+            if step is not None:
+                pending_count = sum(1 for r in manifest_rows if r['action_status'] == 'PENDING')
+                step.set_metrics(
+                    rows_in=len(manifest_rows),
+                    rows_out=pending_count,
+                    details={
+                        'total_files': len(manifest_rows),
+                        'pending_files': pending_count,
+                        'skipped_files': sum(1 for r in manifest_rows if r['action_status'] == 'SKIP_ALREADY_LOADED'),
+                    },
+                )
+    except Exception:
+        if enable_master_recovery and run_id:
+            release_watermark_run('master_etl_pipeline', run_id)
+        raise
 
     df_manifest = pd.DataFrame(manifest_rows)
     print(f"==> ĐÃ QUÉT {len(df_manifest)} FILE PARQUET VÀ CẬP NHẬT META.FILE_MANIFEST:")
