@@ -16,11 +16,12 @@ if 'test' not in globals():
 @transformer
 def backfill_rebuild_indexes_fks(exec_data, *args, **kwargs):
     """
-    UP03 - Block 5: Khôi phục PK, Unique Lineage, 12 B-Tree Indexes, 11 FKs & ANALYZE Fact.
+    UP03 - Block 5: Khôi phục PK, 2 B-Tree Indexes thiết yếu, 11 FKs & ANALYZE Fact.
+    (Đã tinh gọn bỏ uq_fact_source_lineage và 10 index cardinality thấp khi BI đọc qua tầng mart.)
     - Tự kiểm tra trạng thái vật lý thực tế của dds."FactTaxiTrip":
-      + Nếu bulk mode không chạy VÀ bảng đã LOGGED đủ 14 indexes + 13 constraints hợp lệ -> ghi SKIPPED (< 0.1s).
-      + Nếu bulk mode đã chạy HOẶC phát hiện thiếu constraint/index/temp index từ lần crash trước
-        -> tự động khôi phục từng bước (mỗi lệnh COMMIT riêng để đảm bảo an toàn khi Resume).
+      + Nếu bulk mode không chạy VÀ bảng đã LOGGED đủ 3 indexes + 12 constraints hợp lệ -> ghi SKIPPED (< 0.1s).
+      + Nếu bulk mode đã chạy HOẶC phát hiện thiếu/thừa constraint/index/temp index từ lần crash hoặc bản cũ
+        -> tự động khôi phục & tinh gọn từng bước (mỗi lệnh COMMIT riêng để đảm bảo an toàn khi Resume).
     """
     run_id = resolve_run_id(upstream_data=exec_data, kwargs=kwargs, prefix='backfill')
     bulk_mode_activated = bool((exec_data or {}).get('bulk_mode_activated', False))
@@ -49,7 +50,7 @@ def backfill_rebuild_indexes_fks(exec_data, *args, **kwargs):
                     {'physical_state': phys_before},
                 )
                 print(
-                    "-> [SKIP] FactTaxiTrip đã ở chế độ LOGGED với đủ 14 indexes & 11 FKs hợp lệ.",
+                    "-> [SKIP] FactTaxiTrip đã ở chế độ LOGGED với đủ 3 indexes thiết yếu & 11 FKs hợp lệ.",
                     flush=True,
                 )
                 rebuilt = False

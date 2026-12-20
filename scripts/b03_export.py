@@ -150,8 +150,10 @@ def main():
 
     cur.execute('select count(*) from dds."FactTaxiTrip"')
     fact_rows = cur.fetchone()[0]
-    scope = run(cur, '''select "SourceFileName" as file_nguon, count(*) as so_dong
-                        from dds."FactTaxiTrip" group by 1 order by 1''')
+    scope = run(cur, '''select m.file_name as file_nguon, count(*) as so_dong
+                        from dds."FactTaxiTrip" f
+                        join meta.file_manifest m on m.file_id = f."SourceFileID"
+                        group by 1 order by 1''')
     print(f'Fact: {fact_rows:,} dòng từ {len(scope)} file', flush=True)
 
     results, timings, titles = {}, {}, {}

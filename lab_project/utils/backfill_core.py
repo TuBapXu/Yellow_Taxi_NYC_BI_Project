@@ -26,17 +26,21 @@ PIPELINE_NAME = 'initial_backfill_pipeline'
 
 EXPECTED_FACT_INDEXES = [
     ('idx_fact_pickup_date', '("PickupDateKey")'),
-    ('idx_fact_dropoff_date', '("DropoffDateKey")'),
-    ('idx_fact_pickup_time', '("PickupTimeKey")'),
-    ('idx_fact_dropoff_time', '("DropoffTimeKey")'),
     ('idx_fact_pickup_zone', '("PickupZoneKey")'),
-    ('idx_fact_dropoff_zone', '("DropoffZoneKey")'),
-    ('idx_fact_vendor', '("VendorKey")'),
-    ('idx_fact_payment', '("PaymentTypeKey")'),
-    ('idx_fact_ratecode', '("RateCodeKey")'),
-    ('idx_fact_passenger_grp', '("PassengerGroupKey")'),
-    ('idx_fact_distance_band', '("DistanceBandKey")'),
-    ('idx_fact_usable_flags', '("IsAmountUsable", "IsTimeUsable", "IsDistanceUsable")'),
+]
+
+# Legacy secondary indexes trimmed when BI reads from the pre-aggregated mart layer
+LEGACY_FACT_INDEXES = [
+    'idx_fact_dropoff_date',
+    'idx_fact_pickup_time',
+    'idx_fact_dropoff_time',
+    'idx_fact_dropoff_zone',
+    'idx_fact_vendor',
+    'idx_fact_payment',
+    'idx_fact_ratecode',
+    'idx_fact_passenger_grp',
+    'idx_fact_distance_band',
+    'idx_fact_usable_flags',
 ]
 
 EXPECTED_FACT_FKS = [
@@ -82,7 +86,7 @@ def run_dbt_cmd(cmd: list[str], desc: str = '') -> tuple[float, str]:
 
 
 def inspect_fact_physical_state(conn) -> dict:
-    """Inspect live LOGGED mode, PK, Unique, 11 FKs and 14 Indexes on dds.FactTaxiTrip."""
+    """Inspect live LOGGED mode, PK, 11 FKs and 3 essential Indexes on dds.FactTaxiTrip."""
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute("SELECT relpersistence FROM pg_class WHERE oid = 'dds.\"FactTaxiTrip\"'::regclass;")
         relp = cur.fetchone()['relpersistence']
@@ -117,15 +121,17 @@ def inspect_fact_physical_state(conn) -> dict:
     fk_count = len(fk_cons)
     fk_all_valid = (fk_count == len(EXPECTED_FACT_FKS)) and all(bool(c['convalidated']) for c in fk_cons)
     has_temp_idx = 'idx_fact_temp_source_file' in idx_names
-    expected_idx_total = len(EXPECTED_FACT_INDEXES) + 2  # 12 secondary + 1 PK + 1 UNIQUE
+    legacy_present = [name for name in LEGACY_FACT_INDEXES if name in idx_names]
+    expected_idx_total = len(EXPECTED_FACT_INDEXES) + 1  # 2 essential secondary + 1 PK
 
     is_fully_restored = (
         relp == 'p'
         and pk_exists
-        and unique_lineage_exists
+        and not unique_lineage_exists
         and fk_all_valid
         and len(idx_names) == expected_idx_total
         and not has_temp_idx
+        and not legacy_present
     )
 
     return {
@@ -136,6 +142,7 @@ def inspect_fact_physical_state(conn) -> dict:
         'fk_all_valid': fk_all_valid,
         'constraint_count': len(cons),
         'index_count': len(idx_names),
+        'legacy_index_count': len(legacy_present),
         'has_temp_source_file_idx': has_temp_idx,
         'is_fully_restored': is_fully_restored,
     }
@@ -147,7 +154,7 @@ def prepare_safe_bulk_mode(conn) -> dict:
       1. Keep dds."FactTaxiTrip" LOGGED (crash-safe, avoids 60GB SET LOGGED WAL spike)
       2. Switch staging.raw_yellow_trips to UNLOGGED
       3. Drop ALL FKs (dynamic query handles both uppercase/lowercase names), PK, UNIQUE, 12 Indexes
-      4. Create lightweight temporary index idx_fact_temp_source_file on ("SourceFileName")
+      4. Create lightweight temporary index idx_fact_temp_source_file on ("SourceFileID")
     """
     print("\n[SAFE-BULK] Giữ FactTaxiTrip LOGGED & tạm gỡ PK/Unique/Indexes/FKs để nạp nhanh...", flush=True)
     t0 = time.time()
@@ -183,8 +190,11 @@ def prepare_safe_bulk_mode(conn) -> dict:
                 cur.execute(f'ALTER TABLE dds."FactTaxiTrip" DROP CONSTRAINT IF EXISTS "{found[0]}";')
                 dropped_constraints.append(found[0])
 
-        # 3. Drop secondary B-Tree indexes
+        # 3. Drop essential and any legacy secondary B-Tree indexes
         for idx_name, _ in EXPECTED_FACT_INDEXES:
+            cur.execute(f'DROP INDEX IF EXISTS dds.{idx_name};')
+            dropped_indexes.append(idx_name)
+        for idx_name in LEGACY_FACT_INDEXES:
             cur.execute(f'DROP INDEX IF EXISTS dds.{idx_name};')
             dropped_indexes.append(idx_name)
 
@@ -193,7 +203,7 @@ def prepare_safe_bulk_mode(conn) -> dict:
 
         # 5. Create lightweight temp index for fast per-file resume / delete
         cur.execute(
-            'CREATE INDEX IF NOT EXISTS idx_fact_temp_source_file ON dds."FactTaxiTrip" ("SourceFileName");'
+            'CREATE INDEX IF NOT EXISTS idx_fact_temp_source_file ON dds."FactTaxiTrip" ("SourceFileID");'
         )
     conn.commit()
 
@@ -215,13 +225,14 @@ def prepare_safe_bulk_mode(conn) -> dict:
 def restore_fact_indexes_and_fks(conn) -> dict:
     """
     Idempotent step-by-step restore (each step commits independently so resume is safe):
-      - Drop temporary SourceFileName index
+      - Drop temporary SourceFileID index
       - Ensure FactTaxiTrip is LOGGED (relpersistence='p')
-      - Restore PK, UNIQUE uq_fact_source_lineage, 12 secondary B-Tree indexes
+      - Drop legacy redundant constraint uq_fact_source_lineage & 10 low-cardinality indexes if present
+      - Restore PK, 2 essential secondary B-Tree indexes (PickupDateKey, PickupZoneKey)
       - Restore & VALIDATE all 11 FKs (also validates any pre-existing NOT VALID FK)
       - ANALYZE dds."FactTaxiTrip"
     """
-    print("\n[RESTORE] Đang khôi phục PK, Unique, 12 Indexes & 11 FKs trên dds.\"FactTaxiTrip\"...", flush=True)
+    print("\n[RESTORE] Đang khôi phục PK, 2 Indexes thiết yếu & 11 FKs trên dds.\"FactTaxiTrip\"...", flush=True)
     t0 = time.time()
     step_timings = {}
 
@@ -260,19 +271,32 @@ def restore_fact_indexes_and_fks(conn) -> dict:
         existing_cons = {r[0]: (r[1], bool(r[2])) for r in cur.fetchall()}
     conn.commit()
 
-    # 2. Restore PK & Unique Lineage
+    # 2. Drop legacy redundant unique constraint if still present & restore PK
+    if 'uq_fact_source_lineage' in existing_cons:
+        _run_step(
+            'drop_legacy_uq_source_lineage',
+            'ALTER TABLE dds."FactTaxiTrip" DROP CONSTRAINT IF EXISTS uq_fact_source_lineage;',
+        )
     if 'facttaxitrip_pkey' not in existing_cons:
         _run_step(
             'add_pk_tripkey',
             'ALTER TABLE dds."FactTaxiTrip" ADD CONSTRAINT "FactTaxiTrip_pkey" PRIMARY KEY ("TripKey");',
         )
-    if 'uq_fact_source_lineage' not in existing_cons:
-        _run_step(
-            'add_uq_source_lineage',
-            'ALTER TABLE dds."FactTaxiTrip" ADD CONSTRAINT uq_fact_source_lineage UNIQUE ("SourceFileSHA256", "SourceRowNumber");',
-        )
 
-    # 3. Restore 12 B-Tree secondary indexes
+    # 3. Drop legacy low-cardinality indexes if still present & restore essential B-Tree indexes
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT indexname FROM pg_indexes
+            WHERE schemaname = 'dds' AND tablename = 'FactTaxiTrip';
+            """
+        )
+        present_indexes = {r[0] for r in cur.fetchall()}
+    conn.commit()
+    for idx_name in LEGACY_FACT_INDEXES:
+        if idx_name in present_indexes:
+            _run_step(f'drop_legacy_{idx_name}', f'DROP INDEX IF EXISTS dds.{idx_name};')
+
     for idx_name, cols in EXPECTED_FACT_INDEXES:
         _run_step(
             f'create_index_{idx_name}',
@@ -341,9 +365,9 @@ def plan_backfill_files(conn, df_manifest: pd.DataFrame, force_reload: bool = Fa
                 """
                 SELECT COUNT(*) AS cnt
                 FROM dds."FactTaxiTrip"
-                WHERE "SourceFileName" = %s AND "SourceFileSHA256" = %s
+                WHERE "SourceFileID" = %s
                 """,
-                (fname, fsha),
+                (rec['file_id'],),
             )
             fact_cnt = int(cur.fetchone()['cnt'])
 
@@ -396,14 +420,20 @@ def load_single_file_bulk(conn, file_record: dict, idx: int, total_files: int) -
     """
     fname = file_record['file_name']
     fsha = file_record['file_sha256']
+    file_id = file_record.get('file_id')
     expected_total = int(file_record['total_rows'])
     f_t0 = time.time()
     print(f"\n--- [{idx}/{total_files}] ĐANG NẠP: {fname} ({expected_total:,} dòng) ---", flush=True)
 
     # 1. Clean staging & any previous partial rows for this file in Fact
     with conn.cursor() as cur:
+        if file_id is None:
+            cur.execute('SELECT file_id FROM meta.file_manifest WHERE file_name = %s;', (fname,))
+            fm_r = cur.fetchone()
+            file_id = int(fm_r[0]) if fm_r else None
         cur.execute('TRUNCATE TABLE staging.raw_yellow_trips;')
-        cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s;', (fname,))
+        if file_id is not None:
+            cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s;', (file_id,))
         cur.execute(
             """
             UPDATE meta.file_manifest
@@ -460,9 +490,9 @@ def load_single_file_bulk(conn, file_record: dict, idx: int, total_files: int) -
             """
             SELECT COUNT(*) AS fact_cnt
             FROM dds."FactTaxiTrip"
-            WHERE "SourceFileName" = %s AND "SourceFileSHA256" = %s
+            WHERE "SourceFileID" = %s
             """,
-            (fname, fsha),
+            (file_id,),
         )
         fact_cnt = int(cur.fetchone()['fact_cnt'])
 
@@ -549,26 +579,31 @@ def verify_handover_gate(conn, target_file_names: list[str], allow_quarantine: b
     """
     Dynamic Handover Verification Gate over target_file_names (zero hard-coded 36/108M):
       1. FactTaxiTrip is LOGGED (relpersistence = 'p')
-      2. All 14 B-Tree indexes exist and temp index is absent
-      3. 1 PK + 1 UNIQUE + 11 FKs exist and all are convalidated = true (0 Orphan FKs)
+      2. Exactly 3 essential B-Tree indexes exist (1 PK + PickupDateKey + PickupZoneKey; no temp/legacy indexes)
+      3. 1 PK + 11 FKs exist and all are convalidated = true (0 Orphan FKs; no redundant uq_fact_source_lineage)
       4. Every target file reconciles individually: Fact + Quarantine == Footer total_rows
       5. Seal manifest status -> PUBLISHED / COMPLETED_WITH_QUARANTINE
     """
     if not target_file_names:
         raise RuntimeError('Handover FAIL: Không có tệp nào trong phạm vi kiểm chứng!')
 
+    expected_idx_total = len(EXPECTED_FACT_INDEXES) + 1
     phys = inspect_fact_physical_state(conn)
     if phys['relpersistence'] != 'p':
         raise RuntimeError(f"Handover FAIL: FactTaxiTrip chưa ở chế độ LOGGED (relpersistence={phys['relpersistence']})")
     if phys['has_temp_source_file_idx']:
         raise RuntimeError('Handover FAIL: Vẫn còn tồn tại index tạm idx_fact_temp_source_file!')
-    if phys['index_count'] != 14:
-        raise RuntimeError(f"Handover FAIL: Thiếu indexes trên FactTaxiTrip ({phys['index_count']}/14)")
-    if not (phys['pk_exists'] and phys['unique_lineage_exists'] and phys['fk_all_valid']):
+    if phys['legacy_index_count'] > 0 or phys['unique_lineage_exists']:
+        raise RuntimeError(
+            f"Handover FAIL: Còn ràng buộc/index cũ chưa tinh gọn "
+            f"(uq_lineage={phys['unique_lineage_exists']}, legacy_indexes={phys['legacy_index_count']})"
+        )
+    if phys['index_count'] != expected_idx_total:
+        raise RuntimeError(f"Handover FAIL: Sai số lượng indexes trên FactTaxiTrip ({phys['index_count']}/{expected_idx_total})")
+    if not (phys['pk_exists'] and phys['fk_all_valid']):
         raise RuntimeError(
             f"Handover FAIL: Ràng buộc chưa đầy đủ/chưa validate "
-            f"(pk={phys['pk_exists']}, uq={phys['unique_lineage_exists']}, "
-            f"fks={phys['fk_count']}/11, valid={phys['fk_all_valid']})"
+            f"(pk={phys['pk_exists']}, fks={phys['fk_count']}/11, valid={phys['fk_all_valid']})"
         )
 
     total_footer = 0
@@ -598,8 +633,8 @@ def verify_handover_gate(conn, target_file_names: list[str], allow_quarantine: b
             expected = int(r['total_rows'] or 0)
 
             cur.execute(
-                'SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s AND "SourceFileSHA256" = %s;',
-                (fname, fsha),
+                'SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s;',
+                (r['file_id'],),
             )
             f_cnt = int(cur.fetchone()['cnt'])
 
@@ -628,8 +663,8 @@ def verify_handover_gate(conn, target_file_names: list[str], allow_quarantine: b
             fsha = r['file_sha256']
             expected = int(r['total_rows'])
             cur.execute(
-                'SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s AND "SourceFileSHA256" = %s;',
-                (fname, fsha),
+                'SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s;',
+                (r['file_id'],),
             )
             f_cnt = int(cur.fetchone()['cnt'])
             cur.execute(

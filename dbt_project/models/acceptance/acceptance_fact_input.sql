@@ -12,10 +12,7 @@ select f.trip_id::char(32) as "TripKey",
  coalesce(r."RateCodeKey", 0)::int as "RateCodeKey",
  coalesce(pg."PassengerGroupKey", 0)::int as "PassengerGroupKey",
  coalesce(b."DistanceBandKey", 0)::int as "DistanceBandKey",
- f.pickup_datetime as "PickupDateTime",
- f.dropoff_datetime as "DropoffDateTime",
  f.store_and_fwd_flag as "StoreAndFwdFlag",
- 1::int as "TripCount",
  f.passenger_count as "PassengerCount",
  f.trip_distance as "TripDistanceMiles",
  f.trip_duration_seconds as "TripDurationSeconds",
@@ -31,16 +28,14 @@ select f.trip_id::char(32) as "TripKey",
  f.is_time_usable as "IsTimeUsable",
  f.is_distance_usable as "IsDistanceUsable",
  f.is_amount_usable as "IsAmountUsable",
- f.has_dq_issue as "HasDQIssue",
  f.data_quality_flags as "DataQualityFlags",
  f.attribute_quality_flags as "AttributeQualityFlags",
- f.quality_rule_version as "QualityRuleVersion",
- f.source_file_name as "SourceFileName",
- f.source_file_sha256 as "SourceFileSHA256",
  f.source_row_number as "SourceRowNumber",
- f.load_batch_id as "LoadBatchID",
- f.loaded_at_utc as "LoadedAtUTC"
+ coalesce(mf.file_id, 0)::int as "SourceFileID",
+ coalesce(bl.batch_key, 0)::int as "LoadBatchKey"
 from {{ ref('stg_trips_flagged') }} f
+left join meta.file_manifest mf on mf.file_name = f.source_file_name and mf.file_sha256 = f.source_file_sha256
+left join meta.batch_log bl on bl.batch_id = f.load_batch_id
 left join {{ ref('DimDate') }} pd on pd."FullDate" = f.pickup_datetime::date
 left join {{ ref('DimDate') }} dd on dd."FullDate" = f.dropoff_datetime::date
 left join {{ ref('DimTime') }} pt on pt."TimeKey" = extract(hour from f.pickup_datetime)::int * 60 + extract(minute from f.pickup_datetime)::int + 1

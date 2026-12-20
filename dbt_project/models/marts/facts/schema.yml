@@ -2,10 +2,10 @@ version: 2
 
 models:
   - name: FactTaxiTrip
-    description: "Bảng Sự kiện trung tâm lưu trữ toàn bộ các chuyến taxi vàng NYC (Single DDS) theo kiến trúc Star Schema."
+    description: "Bảng Sự kiện trung tâm lưu trữ toàn bộ các chuyến taxi vàng NYC (Single DDS v1.3 — 33 cột tinh gọn)."
     columns:
       - name: '"TripKey"'
-        description: "Khóa chính bất biến sinh từ MD5(lower(SourceFileSHA256) || '_' || SourceRowNumber)."
+        description: "Khóa chính bất biến sinh từ MD5(lower(source_file_sha256) || '_' || source_row_number)."
         data_tests:
           - unique
           - not_null
@@ -98,11 +98,6 @@ models:
               to: ref('DimDistanceBand')
               field: '"DistanceBandKey"'
 
-      - name: '"TripCount"'
-        description: "Thước đo định lượng Additive: luôn bằng 1 để đếm sản lượng chuyến."
-        data_tests:
-          - not_null
-
       - name: '"IsTimeUsable"'
         description: "Cờ hợp lệ thời gian chuyến đi (Dropoff > Pickup, duration <= 24h, trong miền ngày)."
         data_tests:
@@ -118,37 +113,17 @@ models:
         data_tests:
           - not_null
 
-      - name: '"HasDQIssue"'
-        description: "Cờ tổng hợp chất lượng: TRUE nếu vi phạm ít nhất 1 trong 3 cờ usable trên."
-        data_tests:
-          - not_null
-
-      - name: '"QualityRuleVersion"'
-        description: "Phiên bản bộ quy tắc chất lượng dữ liệu áp dụng."
-        data_tests:
-          - not_null
-
-      - name: '"SourceFileName"'
-        description: "Tên file dữ liệu nguồn Parquet/CSV."
-        data_tests:
-          - not_null
-
-      - name: '"SourceFileSHA256"'
-        description: "Mã băm SHA-256 nội dung file nguồn."
-        data_tests:
-          - not_null
-
       - name: '"SourceRowNumber"'
         description: "Số thứ tự dòng thực tế trong file nguồn."
         data_tests:
           - not_null
 
-      - name: '"LoadBatchID"'
-        description: "Mã định danh batch điều phối nạp dữ liệu từ Mage."
+      - name: '"SourceFileID"'
+        description: "Khóa tệp nguồn tham chiếu logic về meta.file_manifest(file_id)."
         data_tests:
           - not_null
 
-      - name: '"LoadedAtUTC"'
-        description: "Thời điểm nạp dữ liệu vào DWH theo giờ chuẩn quốc tế UTC."
+      - name: '"LoadBatchKey"'
+        description: "Khóa số nguyên batch nạp tham chiếu logic về meta.batch_log(batch_key)."
         data_tests:
           - not_null

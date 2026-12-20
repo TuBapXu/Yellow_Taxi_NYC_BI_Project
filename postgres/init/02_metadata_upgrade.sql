@@ -266,16 +266,16 @@ ON CONFLICT (rule_code, rule_version, effective_from) DO NOTHING;
 INSERT INTO meta.kpi_definition (kpi_code, kpi_name, formula, filter_spec, unit, kpi_version)
 SELECT code, label, expr, filters::jsonb, unit_name, 'v1.0'
 FROM (VALUES
-    ('TRIPS_GROSS','Tổng chuyến','SUM("TripCount")','{}','chuyến'),
+    ('TRIPS_GROSS','Tổng chuyến','COUNT(*)','{}','chuyến'),
     ('REVENUE_GROSS','Doanh thu gộp','SUM("TotalAmount")','{}','USD'),
     ('REVENUE_USABLE','Doanh thu đủ điều kiện','SUM("TotalAmount")','{"IsAmountUsable":true}','USD'),
-    ('AVG_FARE','Cước trung bình mỗi chuyến','SUM("FareAmount") / NULLIF(SUM("TripCount"),0)','{"IsAmountUsable":true}','USD/chuyến'),
+    ('AVG_FARE','Cước trung bình mỗi chuyến','SUM("FareAmount") / NULLIF(COUNT(*),0)','{"IsAmountUsable":true}','USD/chuyến'),
     ('TIP_RATE','Tỷ lệ tip','SUM("TipAmount") / NULLIF(SUM("FareAmount"),0)','{"IsAmountUsable":true,"IsElectronicTipObservable":true}','%'),
-    ('AVG_DISTANCE','Quãng đường trung bình','SUM("TripDistanceMiles") / NULLIF(SUM("TripCount"),0)','{"IsDistanceUsable":true}','dặm/chuyến'),
-    ('AVG_DURATION','Thời gian trung bình','SUM("TripDurationSeconds") / 60 / NULLIF(SUM("TripCount"),0)','{"IsTimeUsable":true}','phút/chuyến'),
+    ('AVG_DISTANCE','Quãng đường trung bình','SUM("TripDistanceMiles") / NULLIF(COUNT(*),0)','{"IsDistanceUsable":true}','dặm/chuyến'),
+    ('AVG_DURATION','Thời gian trung bình','SUM("TripDurationSeconds") / 60 / NULLIF(COUNT(*),0)','{"IsTimeUsable":true}','phút/chuyến'),
     ('AVG_SPEED','Tốc độ trung bình','SUM("TripDistanceMiles") * 3600 / NULLIF(SUM("TripDurationSeconds"),0)','{"IsTimeUsable":true,"IsDistanceUsable":true}','mph'),
-    ('AVG_PASSENGERS','Số khách trung bình mỗi chuyến','SUM("PassengerCount")::numeric / NULLIF(SUM("TripCount"),0)','{"PassengerGroupKey":{"ne":0}}','khách/chuyến'),
-    ('DQ_ISSUE_RATE','Tỷ lệ dòng có lỗi DQ','(COUNT(*) FILTER (WHERE "HasDQIssue"))::numeric / NULLIF(COUNT(*),0)','{}','%')
+    ('AVG_PASSENGERS','Số khách trung bình mỗi chuyến','SUM("PassengerCount")::numeric / NULLIF(COUNT(*),0)','{"PassengerGroupKey":{"ne":0}}','khách/chuyến'),
+    ('DQ_ISSUE_RATE','Tỷ lệ dòng có lỗi DQ','(COUNT(*) FILTER (WHERE NOT ("IsTimeUsable" AND "IsDistanceUsable" AND "IsAmountUsable")))::numeric / NULLIF(COUNT(*),0)','{}','%')
 ) AS v(code,label,expr,filters,unit_name)
 ON CONFLICT (kpi_code, kpi_version) DO NOTHING;
 

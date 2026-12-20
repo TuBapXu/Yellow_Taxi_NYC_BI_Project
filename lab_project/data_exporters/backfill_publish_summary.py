@@ -38,7 +38,7 @@ def backfill_publish_summary(gate_data, *args, **kwargs):
                     """
                     SELECT
                         COUNT(*) AS warehouse_fact_rows,
-                        COUNT(DISTINCT "SourceFileName") AS warehouse_distinct_files
+                        COUNT(DISTINCT "SourceFileID") AS warehouse_distinct_files
                     FROM dds."FactTaxiTrip";
                     """
                 )
@@ -75,8 +75,8 @@ def backfill_publish_summary(gate_data, *args, **kwargs):
             'warehouse_distinct_files': int(wh_stat['warehouse_distinct_files']),
             'warehouse_fact_rows': int(wh_stat['warehouse_fact_rows']),
             'table_mode': str((gate_data or {}).get('relpersistence', 'p')),
-            'total_indexes': int((gate_data or {}).get('indexes', 14)),
-            'total_constraints': int((gate_data or {}).get('constraints', 13)),
+            'total_indexes': int((gate_data or {}).get('indexes', 3)),
+            'total_constraints': int((gate_data or {}).get('constraints', 12)),
             'fk_all_valid': bool((gate_data or {}).get('fk_all_valid', True)),
             'orphaned_fks': 0,
             'watermark': (gate_data or {}).get('watermark'),

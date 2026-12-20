@@ -183,8 +183,12 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, started_at)
-                        VALUES (%s, %s, 'STARTED', %s)
+                        INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, quality_rule_version, started_at)
+                        VALUES (
+                            %s, %s, 'STARTED',
+                            COALESCE((SELECT rule_version FROM meta.dq_rule_config WHERE is_active ORDER BY effective_from DESC LIMIT 1), 'v1.2'),
+                            %s
+                        )
                         """,
                         (pipeline_batch_id, pipeline_name, started_ts),
                     )
@@ -310,8 +314,12 @@ def export_parquet_batches_to_staging(df_manifest: pd.DataFrame, *args, **kwargs
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, started_at)
-                    VALUES (%s, %s, 'STARTED', %s)
+                    INSERT INTO meta.batch_log (batch_id, pipeline_name, batch_status, quality_rule_version, started_at)
+                    VALUES (
+                        %s, %s, 'STARTED',
+                        COALESCE((SELECT rule_version FROM meta.dq_rule_config WHERE is_active ORDER BY effective_from DESC LIMIT 1), 'v1.2'),
+                        %s
+                    )
                     """,
                     (pipeline_batch_id, pipeline_name, started_ts),
                 )

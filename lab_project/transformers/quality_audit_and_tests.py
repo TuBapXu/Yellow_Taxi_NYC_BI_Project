@@ -160,11 +160,14 @@ def quality_audit_and_tests(*args, **kwargs):
                     """
                     SELECT
                         COUNT(*) AS fact_rows,
-                        COUNT(DISTINCT "TripKey") AS distinct_trips,
-                        ROUND(COALESCE(SUM("TotalAmount"), 0), 2) AS total_amount,
-                        COUNT(*) FILTER (WHERE "HasDQIssue") AS dq_issues
-                    FROM dds."FactTaxiTrip"
-                    WHERE "SourceFileName" = ANY(%s)
+                        COUNT(DISTINCT f."TripKey") AS distinct_trips,
+                        ROUND(COALESCE(SUM(f."TotalAmount"), 0), 2) AS total_amount,
+                        COUNT(*) FILTER (
+                            WHERE NOT (f."IsTimeUsable" AND f."IsDistanceUsable" AND f."IsAmountUsable")
+                        ) AS dq_issues
+                    FROM dds."FactTaxiTrip" f
+                    JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                    WHERE m.file_name = ANY(%s)
                     """,
                     (active_files,),
                 )
@@ -209,7 +212,8 @@ def quality_audit_and_tests(*args, **kwargs):
                     """
                     SELECT COUNT(*) AS orphaned_fks
                     FROM dds."FactTaxiTrip" f
-                    WHERE f."SourceFileName" = ANY(%s)
+                    JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                    WHERE m.file_name = ANY(%s)
                       AND (
                         NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."PickupDateKey") OR
                         NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."DropoffDateKey") OR

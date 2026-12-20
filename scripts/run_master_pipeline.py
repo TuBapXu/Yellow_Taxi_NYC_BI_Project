@@ -47,7 +47,14 @@ def _cleanup_mock_rows():
     try:
         conn = get_pg_conn()
         with conn.cursor() as cur:
-            cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" LIKE \'mock%\'')
+            cur.execute(
+                """
+                DELETE FROM dds."FactTaxiTrip"
+                WHERE "SourceFileID" IN (
+                    SELECT file_id FROM meta.file_manifest WHERE file_name LIKE 'mock%'
+                )
+                """
+            )
         conn.commit()
         conn.close()
     except Exception as e:

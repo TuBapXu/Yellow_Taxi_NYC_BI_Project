@@ -1,11 +1,13 @@
--- Kiểm thử 18 bộ khóa Dimension kỳ vọng trên dữ liệu giả lập (Contract v1.2)
+-- Kiểm thử 18 bộ khóa Dimension kỳ vọng trên dữ liệu giả lập (Contract v1.3)
 {{ config(enabled=var('b01_use_mock', false) and not var('integration_acceptance', false)) }}
 
 select coalesce(e.source_row_number, a."SourceRowNumber") as source_row_number
 from {{ ref('mock_expected_flagged') }} e
 full join (
-    select * from {{ ref('FactTaxiTrip') }}
-    where "SourceFileName" = 'mock_yellow_trips.csv'
+    select f.*
+    from {{ ref('FactTaxiTrip') }} f
+    left join meta.file_manifest m on m.file_id = f."SourceFileID"
+    where coalesce(m.file_name, 'mock_yellow_trips.csv') = 'mock_yellow_trips.csv'
 ) a
     on e.source_row_number = a."SourceRowNumber"
 where e.source_row_number is null

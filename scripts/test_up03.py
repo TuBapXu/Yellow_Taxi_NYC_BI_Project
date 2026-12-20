@@ -13,7 +13,7 @@ Verifies:
       - meta.etl_watermark updated cleanly (lset set, cet/active_run_id cleared)
   B2. Idempotent Rerun (`mage run` #2): prepare_bulk / execute_bulk / rebuild -> SKIPPED, Delta = 0
   B3. Crash Recovery Auto-Heal: simulate crash after Drop Index/FK -> `mage run` #3 auto-heals
-      all 14 indexes & 13 validated constraints (`auto_healed=true`)
+      all 3 essential indexes & 12 validated constraints (`auto_healed=true`)
   B4. Hard Gate Failure Logging & Retry `attempt_no`: forced gate failure logs FAILED + releases
       watermark lock; retry on same run_id records attempt_no=2 SUCCESS
 """
@@ -162,10 +162,11 @@ def main():
     fact_stats = query_all(
         """
         SELECT
-            "SourceFileName" AS file_name,
+            m.file_name AS file_name,
             COUNT(*) AS fact_rows,
-            COUNT(*) FILTER (WHERE "DataQualityFlags" LIKE '%DATE_OUT_OF_DOMAIN%') AS ood_rows
-        FROM dds."FactTaxiTrip"
+            COUNT(*) FILTER (WHERE f."DataQualityFlags" LIKE '%DATE_OUT_OF_DOMAIN%') AS ood_rows
+        FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
         GROUP BY 1 ORDER BY 1;
         """
     )
@@ -253,7 +254,7 @@ def main():
     conn = pg_conn(TEST_DB)
     try:
         healed = inspect_fact_physical_state(conn)
-        assert healed['is_fully_restored'] and healed['index_count'] == 14 and healed['fk_count'] == 11 and healed['fk_all_valid'], healed
+        assert healed['is_fully_restored'] and healed['index_count'] == 3 and healed['fk_count'] == 11 and healed['fk_all_valid'], healed
     finally:
         conn.close()
 
@@ -262,7 +263,7 @@ def main():
         (run_id_3,),
     )[0]
     assert rebuild_row['status'] == 'SUCCESS' and rebuild_row['details'].get('auto_healed') is True, rebuild_row
-    print('B3 PASS | Crash recovery auto-healed 14 indexes + 11 validated FKs on next Mage run', flush=True)
+    print('B3 PASS | Crash recovery auto-healed 3 essential indexes + 11 validated FKs on next Mage run', flush=True)
 
     # ------------------------------------------------------------------
     # B4: Gate failure logging + watermark lock release + retry attempt_no=2

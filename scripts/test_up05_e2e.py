@@ -375,9 +375,10 @@ def scenario_e1_multifile_mage_run() -> None:
     assert by_file['yellow_tripdata_2024-01.parquet']['quarantine_rows'] == 3, by_file
 
     fact_stats = psql_json("""
-        SELECT "SourceFileName", COUNT(*) AS rows, COUNT(DISTINCT "TripKey") AS distinct_trips,
-               COUNT(*) FILTER (WHERE "DataQualityFlags" LIKE '%DATE_OUT_OF_DOMAIN%') AS date_ood_rows
-        FROM dds."FactTaxiTrip"
+        SELECT m.file_name AS "SourceFileName", COUNT(*) AS rows, COUNT(DISTINCT f."TripKey") AS distinct_trips,
+               COUNT(*) FILTER (WHERE f."DataQualityFlags" LIKE '%DATE_OUT_OF_DOMAIN%') AS date_ood_rows
+        FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
         GROUP BY 1 ORDER BY 1
     """)
     fact_map = {r['SourceFileName']: r for r in fact_stats}
@@ -724,7 +725,9 @@ def scenario_e4_docker_kill_mid_staging() -> None:
     """)
     crash_wm = get_watermark('master_etl_pipeline')
     crash_fact_2312 = int(psql_scalar("""
-        SELECT COUNT(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2023-12.parquet'
+        SELECT COUNT(*) FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        WHERE m.file_name = 'yellow_tripdata_2023-12.parquet'
     """))
 
     assert crash_manifest['load_status'] == 'PROCESSING', crash_manifest
@@ -773,10 +776,14 @@ def scenario_e4_docker_kill_mid_staging() -> None:
         ORDER BY step_run_id DESC LIMIT 1
     """)[0]
     fact_2312 = int(psql_scalar("""
-        SELECT COUNT(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2023-12.parquet'
+        SELECT COUNT(*) FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        WHERE m.file_name = 'yellow_tripdata_2023-12.parquet'
     """))
     distinct_2312 = int(psql_scalar("""
-        SELECT COUNT(DISTINCT "TripKey") FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2023-12.parquet'
+        SELECT COUNT(DISTINCT f."TripKey") FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        WHERE m.file_name = 'yellow_tripdata_2023-12.parquet'
     """))
     orphans = count_orphan_fks()
     wm_after = get_watermark('master_etl_pipeline')
@@ -827,7 +834,10 @@ def scenario_e5_docker_kill_post_fact() -> None:
 
     # Reset 2023-12 back to PENDING so we execute a clean full Fact write and kill right at FACT_LOADED
     psql_exec("""
-        DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2023-12.parquet';
+        DELETE FROM dds."FactTaxiTrip"
+        WHERE "SourceFileID" IN (
+            SELECT file_id FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2023-12.parquet'
+        );
         DELETE FROM staging.raw_yellow_trips WHERE source_file_name = 'yellow_tripdata_2023-12.parquet';
         UPDATE meta.file_manifest
         SET load_status = 'PENDING', current_batch_id = NULL, staged_rows = 0, fact_rows = 0, quarantine_rows = 0
@@ -877,7 +887,9 @@ def scenario_e5_docker_kill_post_fact() -> None:
     """)[0]
     crashed_batch_id = crash_manifest['current_batch_id']
     crash_fact_2312 = int(psql_scalar("""
-        SELECT COUNT(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2023-12.parquet'
+        SELECT COUNT(*) FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        WHERE m.file_name = 'yellow_tripdata_2023-12.parquet'
     """))
     crash_stg_2312 = int(psql_scalar("""
         SELECT COUNT(*) FROM staging.raw_yellow_trips WHERE source_file_name = 'yellow_tripdata_2023-12.parquet'
@@ -915,9 +927,11 @@ def scenario_e5_docker_kill_post_fact() -> None:
         WHERE pipeline_name = 'master_etl_pipeline' AND status = 'RUNNING'
     """))
     fact_batches_2312 = psql_json("""
-        SELECT "LoadBatchID", COUNT(*) AS rows, COUNT(DISTINCT "TripKey") AS distinct_trips
-        FROM dds."FactTaxiTrip"
-        WHERE "SourceFileName" = 'yellow_tripdata_2023-12.parquet'
+        SELECT b.batch_id AS "LoadBatchID", COUNT(*) AS rows, COUNT(DISTINCT f."TripKey") AS distinct_trips
+        FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        JOIN meta.batch_log b ON b.batch_key = f."LoadBatchKey"
+        WHERE m.file_name = 'yellow_tripdata_2023-12.parquet'
         GROUP BY 1
     """)
     rec_step = psql_json("""
@@ -995,8 +1009,9 @@ def scenario_e6_quarantine_and_hard_gate_fail() -> None:
     t0 = time.time()
     wm_before = get_watermark('master_etl_pipeline')
     fact_published_before = int(psql_scalar("""
-        SELECT COUNT(*) FROM dds."FactTaxiTrip"
-        WHERE "SourceFileName" IN (
+        SELECT COUNT(*) FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        WHERE m.file_name IN (
             'yellow_tripdata_2021-01.parquet',
             'yellow_tripdata_2024-01.parquet',
             'yellow_tripdata_2023-12.parquet'
@@ -1037,7 +1052,9 @@ conn = get_pg_conn()
 with conn.cursor() as cur:
     cur.execute(
         'DELETE FROM dds."FactTaxiTrip" WHERE "TripKey" = ('
-        '  SELECT "TripKey" FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s LIMIT 1'
+        '  SELECT f."TripKey" FROM dds."FactTaxiTrip" f'
+        '  JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"'
+        '  WHERE m.file_name = %s LIMIT 1'
         ')',
         (fname,),
     )
@@ -1070,8 +1087,9 @@ except RuntimeError as exc:
           AND block_uuid = 'quality_audit_and_tests'
     """)[0]
     fact_published_during_fail = int(psql_scalar("""
-        SELECT COUNT(*) FROM dds."FactTaxiTrip"
-        WHERE "SourceFileName" IN (
+        SELECT COUNT(*) FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        WHERE m.file_name IN (
             'yellow_tripdata_2021-01.parquet',
             'yellow_tripdata_2024-01.parquet',
             'yellow_tripdata_2023-12.parquet'
@@ -1226,9 +1244,11 @@ def scenario_e8_stage_checkpoint_resume_matrix() -> None:
         ORDER BY step_run_id DESC LIMIT 1
     """)[0]['details']
     fact_8a = psql_json("""
-        SELECT "LoadBatchID", COUNT(*) AS rows, COUNT(DISTINCT "TripKey") AS distinct_trips
-        FROM dds."FactTaxiTrip"
-        WHERE "SourceFileName" = 'yellow_tripdata_2022-01.parquet'
+        SELECT b.batch_id AS "LoadBatchID", COUNT(*) AS rows, COUNT(DISTINCT f."TripKey") AS distinct_trips
+        FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        JOIN meta.batch_log b ON b.batch_key = f."LoadBatchKey"
+        WHERE m.file_name = 'yellow_tripdata_2022-01.parquet'
         GROUP BY 1
     """)
     mf_after_8a = psql_json("""
@@ -1317,8 +1337,9 @@ print('STOPPED_AT_AUDITED:', audit['fact_rows'])
         WHERE file_name = 'yellow_tripdata_2022-02.parquet';
         DELETE FROM dds."FactTaxiTrip"
         WHERE "TripKey" = (
-            SELECT "TripKey" FROM dds."FactTaxiTrip"
-            WHERE "SourceFileName" = 'yellow_tripdata_2022-02.parquet'
+            SELECT f."TripKey" FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            WHERE m.file_name = 'yellow_tripdata_2022-02.parquet'
             LIMIT 1
         );
     """)
@@ -1339,7 +1360,7 @@ print('STOPPED_AT_AUDITED:', audit['fact_rows'])
         WHERE pipeline_name = 'master_etl_pipeline' AND block_uuid = 'recover_stale_batches'
         ORDER BY step_run_id DESC LIMIT 1
     """)[0]['details']
-    fact_cnt_8c1 = int(psql_scalar("SELECT COUNT(*) FROM dds.\"FactTaxiTrip\" WHERE \"SourceFileName\" = 'yellow_tripdata_2022-02.parquet'"))
+    fact_cnt_8c1 = int(psql_scalar("SELECT COUNT(*) FROM dds.\"FactTaxiTrip\" f JOIN meta.file_manifest m ON m.file_id = f.\"SourceFileID\" WHERE m.file_name = 'yellow_tripdata_2022-02.parquet'"))
     assert any(
         r['file_name'] == 'yellow_tripdata_2022-02.parquet' and r['action'] == 'DOWNGRADE_TO_STAGED'
         for r in rec_step_8c1.get('resumed_checkpoints', [])
@@ -1355,7 +1376,10 @@ print('STOPPED_AT_AUDITED:', audit['fact_rows'])
     log('  [E8c-2] Wiped STAGED rows (simulating lost staging) -> auto-fallback rollback to PENDING & reload...')
     psql_exec("""
         DELETE FROM staging.raw_yellow_trips WHERE source_file_name = 'yellow_tripdata_2022-02.parquet';
-        DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = 'yellow_tripdata_2022-02.parquet';
+        DELETE FROM dds."FactTaxiTrip"
+        WHERE "SourceFileID" IN (
+            SELECT file_id FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2022-02.parquet'
+        );
         UPDATE meta.file_manifest
         SET load_status = 'STAGED', staged_rows = 500, fact_rows = 0
         WHERE file_name = 'yellow_tripdata_2022-02.parquet';
@@ -1377,7 +1401,7 @@ print('STOPPED_AT_AUDITED:', audit['fact_rows'])
         WHERE pipeline_name = 'master_etl_pipeline' AND block_uuid = 'recover_stale_batches'
         ORDER BY step_run_id DESC LIMIT 1
     """)[0]['details']
-    fact_cnt_8c2 = int(psql_scalar("SELECT COUNT(*) FROM dds.\"FactTaxiTrip\" WHERE \"SourceFileName\" = 'yellow_tripdata_2022-02.parquet'"))
+    fact_cnt_8c2 = int(psql_scalar("SELECT COUNT(*) FROM dds.\"FactTaxiTrip\" f JOIN meta.file_manifest m ON m.file_id = f.\"SourceFileID\" WHERE m.file_name = 'yellow_tripdata_2022-02.parquet'"))
     orphans = count_orphan_fks()
     assert any(
         r['file_name'] == 'yellow_tripdata_2022-02.parquet' and r['action'] == 'ROLLBACK_TO_PENDING'

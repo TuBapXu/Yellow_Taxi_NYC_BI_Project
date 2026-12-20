@@ -1,7 +1,12 @@
 {{ config(enabled=var('integration_acceptance', false) and var('b01_use_mock', false)) }}
 select coalesce(e.source_row_number,a."SourceRowNumber") as source_row_number
 from {{ ref('mock_expected_flagged') }} e
-full join (select * from {{ ref('acceptance_fact_input') }} where "SourceFileName"='mock_yellow_trips.csv') a
+full join (
+    select a.*
+    from {{ ref('acceptance_fact_input') }} a
+    left join meta.file_manifest m on m.file_id = a."SourceFileID"
+    where coalesce(m.file_name, 'mock_yellow_trips.csv') = 'mock_yellow_trips.csv'
+) a
 on e.source_row_number=a."SourceRowNumber"
 where e.source_row_number is null or a."SourceRowNumber" is null
 or a."PickupDateKey" is distinct from e.pickup_date_key

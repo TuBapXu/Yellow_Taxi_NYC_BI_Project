@@ -91,6 +91,7 @@ def _verify_staging_checkpoint(cur, file_name: str, file_sha256: str, total_rows
 
 def _verify_fact_checkpoint(
     cur,
+    file_id: int,
     file_name: str,
     file_sha256: str,
     total_rows: int | None,
@@ -100,13 +101,15 @@ def _verify_fact_checkpoint(
     cur.execute(
         """
         SELECT COUNT(*) AS fact_cnt,
-               COUNT(DISTINCT "TripKey") AS distinct_trips,
-               COUNT(*) FILTER (WHERE "SourceFileSHA256" = %s) AS matching_sha_cnt,
-               MIN("LoadBatchID") AS sample_batch_id
-        FROM dds."FactTaxiTrip"
-        WHERE "SourceFileName" = %s
+               COUNT(DISTINCT f."TripKey") AS distinct_trips,
+               COUNT(*) FILTER (WHERE m.file_sha256 = %s) AS matching_sha_cnt,
+               MIN(b.batch_id) AS sample_batch_id
+        FROM dds."FactTaxiTrip" f
+        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+        LEFT JOIN meta.batch_log b ON b.batch_key = f."LoadBatchKey"
+        WHERE f."SourceFileID" = %s
         """,
-        (file_sha256, file_name),
+        (file_sha256, file_id),
     )
     fact_cnt, distinct_trips, fact_sha_cnt, sample_batch_id = cur.fetchone()
     fact_cnt = int(fact_cnt or 0)
@@ -166,7 +169,7 @@ def _rollback_file_to_pending(
     """Safely roll back ONLY this single file (never touches sibling files sharing a multi-file batch_id)."""
     cur.execute("DELETE FROM staging.raw_yellow_trips WHERE source_file_name = %s", (file_name,))
     cur.execute("DELETE FROM staging.quarantine WHERE source_file_name = %s", (file_name,))
-    cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s', (file_name,))
+    cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s', (file_id,))
 
     if batch_id:
         cur.execute(
@@ -218,7 +221,7 @@ def _downgrade_file_to_staged(
 ) -> dict:
     """Preserve intact staging.raw_yellow_trips while cleaning invalid downstream Fact/Quarantine rows."""
     cur.execute("DELETE FROM staging.quarantine WHERE source_file_name = %s", (file_name,))
-    cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s', (file_name,))
+    cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s', (file_id,))
 
     effective_batch_id = batch_id or stg_info.get('batch_id')
     cur.execute(
@@ -362,11 +365,11 @@ def recover_stale_master_batches(
                         if stg_ok:
                             # Clean any unexpected stray Fact rows if crash occurred right after Fact write
                             cur.execute(
-                                'SELECT EXISTS (SELECT 1 FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s)',
-                                (file_name,),
+                                'SELECT EXISTS (SELECT 1 FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s)',
+                                (file_id,),
                             )
                             if bool(cur.fetchone()[0]):
-                                cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s', (file_name,))
+                                cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s', (file_id,))
 
                             effective_batch_id = batch_id or stg_info.get('batch_id')
                             cur.execute(
@@ -412,7 +415,7 @@ def recover_stale_master_batches(
                     if old_status == 'FACT_LOADED':
                         stg_ok, stg_info = _verify_staging_checkpoint(cur, file_name, file_sha256, total_rows)
                         fact_ok, fact_info = _verify_fact_checkpoint(
-                            cur, file_name, file_sha256, total_rows, mf_fact_rows
+                            cur, file_id, file_name, file_sha256, total_rows, mf_fact_rows
                         )
                         if stg_ok and fact_ok and has_flagged_view:
                             effective_batch_id = batch_id or fact_info.get('batch_id') or stg_info.get('batch_id')
@@ -486,7 +489,7 @@ def recover_stale_master_batches(
 
                     if old_status == 'AUDITED':
                         fact_ok, fact_info = _verify_fact_checkpoint(
-                            cur, file_name, file_sha256, total_rows, mf_fact_rows
+                            cur, file_id, file_name, file_sha256, total_rows, mf_fact_rows
                         )
                         staged_meta_ok = int(mf_staged_rows or 0) == int(total_rows or 0)
                         if fact_ok and staged_meta_ok:

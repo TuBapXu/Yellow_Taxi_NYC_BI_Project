@@ -73,7 +73,14 @@ def run_bulk(year=None, max_files=None, force_reload=False, skip_dims=False, run
 
     # 3. Lấy thông tin các file đã nạp trong Fact để tránh nạp trùng
     with conn.cursor() as cur:
-        cur.execute('SELECT "SourceFileName", count(*) FROM dds."FactTaxiTrip" GROUP BY "SourceFileName";')
+        cur.execute(
+            """
+            SELECT m.file_name, count(*)
+            FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            GROUP BY m.file_name;
+            """
+        )
         already_in_fact = {r[0]: r[1] for r in cur.fetchall()}
 
     results = []
@@ -127,7 +134,15 @@ def run_bulk(year=None, max_files=None, force_reload=False, skip_dims=False, run
             cur.execute('SELECT count(*) FROM staging.raw_yellow_trips;')
             staged_count = cur.fetchone()[0]
 
-            cur.execute('SELECT count(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s;', (file_name,))
+            cur.execute(
+                """
+                SELECT count(*)
+                FROM dds."FactTaxiTrip" f
+                JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                WHERE m.file_name = %s;
+                """,
+                (file_name,),
+            )
             fact_count = cur.fetchone()[0]
 
             # UP02: chỉ quét dòng lỗi ép kiểu khi Fact thiếu dòng, hoặc khi file còn quarantine cũ cần làm mới.

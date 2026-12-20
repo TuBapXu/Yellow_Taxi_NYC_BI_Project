@@ -11,7 +11,7 @@ that 108,870,632 dong:
   2. Drill 2: Atomic Transaction Isolation & Zero-Downtime Verification
   3. Drill 3: Crash Recovery & Staging Auto-Resume (Simulated crash -> Zero-Taint -> Cleanup)
   4. Drill 4: Audit Hard-Gate Fail-Safe (Anomalous mismatch -> Hard Stop -> Fact Protected)
-  5. Drill 5: Full Warehouse Verification Gate (108.87M rows, 14 Indexes, 13 Constraints, 3-Year Annual Flow)
+  5. Drill 5: Full Warehouse Verification Gate (108.87M rows, 3 Essential Indexes, 12 Constraints, 3-Year Annual Flow)
 """
 
 import sys
@@ -74,11 +74,12 @@ def drill_01_idempotency(conn):
         file_sha256 = m_row['file_sha256']
         expected_rows = m_row['fact_rows']
 
-        # Dem so dong hien tai cua file 2021-01 trong Fact bang index scan
+        # Dem so dong hien tai cua file 2021-01 trong Fact qua SourceFileID
         cur.execute("""
-            SELECT count(*) as cnt, round(sum("TotalAmount"), 2) as amount
-            FROM dds."FactTaxiTrip"
-            WHERE "SourceFileSHA256" = %s
+            SELECT count(*) as cnt, round(sum(f."TotalAmount"), 2) as amount
+            FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            WHERE m.file_sha256 = %s
         """, (file_sha256,))
         before_fact = cur.fetchone()
 
@@ -104,9 +105,10 @@ def drill_01_idempotency(conn):
     # Kiem tra lai so dong sau scan
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute("""
-            SELECT count(*) as cnt, round(sum("TotalAmount"), 2) as amount
-            FROM dds."FactTaxiTrip"
-            WHERE "SourceFileSHA256" = %s
+            SELECT count(*) as cnt, round(sum(f."TotalAmount"), 2) as amount
+            FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            WHERE m.file_sha256 = %s
         """, (file_sha256,))
         after_fact = cur.fetchone()
 
@@ -240,9 +242,10 @@ def drill_03_crash_recovery_auto_resume(conn):
     # Kiem tra su anh huong den Fact
     with conn.cursor() as cur:
         cur.execute("""
-            SELECT count(*) 
-            FROM dds."FactTaxiTrip" 
-            WHERE "SourceFileName" = %s OR "SourceFileSHA256" = %s;
+            SELECT count(*)
+            FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            WHERE m.file_name = %s OR m.file_sha256 = %s;
         """, (mock_file, mock_sha))
         fact_taint_count = cur.fetchone()[0]
 
@@ -352,7 +355,12 @@ def drill_04_audit_gate_failsafe(conn):
 
     # Xac nhan kho Fact khong bi ghi de
     with conn.cursor() as cur:
-        cur.execute("SELECT count(*) FROM dds.\"FactTaxiTrip\" WHERE \"SourceFileName\" LIKE 'fail_safe_%';")
+        cur.execute("""
+            SELECT count(*)
+            FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            WHERE m.file_name LIKE 'fail_safe_%';
+        """)
         leak_count = cur.fetchone()[0]
 
     print(f"      -> So dong bat hop le ghi vao Fact: {leak_count} dong")
@@ -375,7 +383,7 @@ def drill_05_warehouse_handover_verification(conn):
       - Nghiem thu toan bo kho 108.87M dong:
         + relpersistence = 'p' (LOGGED ben vung)
         + PK, Unique Lineage, 11 FKs hop le (0 Orphaned FKs)
-        + 14 Indexes day du
+        + 3 Indexes thiet yeu day du
         + 36/36 files meta.file_manifest thanh cong
         + Phan bo so chuyen theo 3 nam (2021, 2022, 2023)
     """
@@ -468,7 +476,7 @@ def drill_05_warehouse_handover_verification(conn):
 
     # Assertions
     assert store_info['relpersistence'] == 'p', "Loi: Fact chua phai LOGGED!"
-    assert idx_count == 14, f"Loi: Thieu index (hien co {idx_count}/14)"
+    assert idx_count == 3, f"Loi: Thieu index thiet yeu (hien co {idx_count}/3)"
     assert mani_info['total_files'] == 36 and mani_info['success_files'] == 36, "Loi: Chua du 36 file SUCCESS"
     assert mani_info['sum_fact'] == 108870632, f"Loi: Sai tong so dong Fact {mani_info['sum_fact']}"
     assert quar_cnt == 0, f"Loi: Co dong trong quarantine {quar_cnt}"

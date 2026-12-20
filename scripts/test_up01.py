@@ -72,11 +72,11 @@ def verify_seeds():
             filters.append(f'"{field}"' + (' IS TRUE' if val is True else ' <> 0'))
         condition = ' AND '.join(filters) or 'true'
         queries.append(f"""SELECT {k['formula']} FROM (VALUES
-            (1,25.00,20.00,5.00,4.0,900.0,3,1,true,true,true,true,false),
-            (1,-2.00,-2.00,0.00,0.0,0.0,0,0,false,false,false,false,true)
-            ) AS trips("TripCount","TotalAmount","FareAmount","TipAmount","TripDistanceMiles",
+            (25.00,20.00,5.00,4.0,900.0,3,1,true,true,true,true),
+            (-2.00,-2.00,0.00,0.0,0.0,0,0,false,false,false,false)
+            ) AS trips("TotalAmount","FareAmount","TipAmount","TripDistanceMiles",
                        "TripDurationSeconds","PassengerCount","PassengerGroupKey","IsAmountUsable",
-                       "IsTimeUsable","IsDistanceUsable","IsElectronicTipObservable","HasDQIssue")
+                       "IsTimeUsable","IsDistanceUsable","IsElectronicTipObservable")
             WHERE {condition};""")
     values = [float(v) for v in sql('\n'.join(queries)).splitlines()]
     check(values == [expected[code] for code in sorted(expected)], values)

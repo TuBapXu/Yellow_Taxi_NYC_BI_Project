@@ -69,7 +69,12 @@ def _sync_manifest_fact_rows(target_file=None, target_files=None, load_batch_id=
 
             for fname in files:
                 cur.execute(
-                    'SELECT COUNT(*) FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s',
+                    """
+                    SELECT COUNT(*)
+                    FROM dds."FactTaxiTrip" f
+                    JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                    WHERE m.file_name = %s
+                    """,
                     (fname,)
                 )
                 cnt = int(cur.fetchone()[0])

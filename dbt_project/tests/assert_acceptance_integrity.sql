@@ -21,8 +21,9 @@ select 'orphan_PassengerGroupKey' as failure, count(*) as bad_rows from {{ ref('
 union all
 select 'orphan_DistanceBandKey' as failure, count(*) as bad_rows from {{ ref('acceptance_fact_input') }} a left join {{ ref('DimDistanceBand') }} d on a."DistanceBandKey"=d."DistanceBandKey" where d."DistanceBandKey" is null having count(*) > 0
 union all
-select 'trip_id', count(*) from {{ ref('acceptance_fact_input') }}
-where "TripKey" is distinct from md5(lower("SourceFileSHA256") || '_' || "SourceRowNumber"::text)
+select 'trip_id', count(*) from {{ ref('acceptance_fact_input') }} a
+join {{ ref('stg_trips_flagged') }} f on a."TripKey"=f.trip_id
+where a."TripKey" is distinct from md5(lower(f.source_file_sha256) || '_' || a."SourceRowNumber"::text)
 having count(*) > 0
 union all
 select 'duplicate_trip', count(*) - count(distinct "TripKey") from {{ ref('acceptance_fact_input') }}
@@ -42,8 +43,8 @@ is distinct from (select row(count(*),sum(total_amount)) from {{ ref('stg_trips_
 union all
 select 'dq_passthrough', count(*) from {{ ref('acceptance_fact_input') }} a
 join {{ ref('stg_trips_flagged') }} f on a."TripKey"=f.trip_id
-where row(a."IsTimeUsable",a."IsDistanceUsable",a."IsAmountUsable",a."HasDQIssue",
- a."DataQualityFlags",a."AttributeQualityFlags",a."QualityRuleVersion")
-is distinct from row(f.is_time_usable,f.is_distance_usable,f.is_amount_usable,f.has_dq_issue,
- f.data_quality_flags,f.attribute_quality_flags,f.quality_rule_version)
+where row(a."IsTimeUsable",a."IsDistanceUsable",a."IsAmountUsable",
+ a."DataQualityFlags",a."AttributeQualityFlags")
+is distinct from row(f.is_time_usable,f.is_distance_usable,f.is_amount_usable,
+ f.data_quality_flags,f.attribute_quality_flags)
 having count(*) > 0

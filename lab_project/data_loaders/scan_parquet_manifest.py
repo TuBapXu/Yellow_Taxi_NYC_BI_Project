@@ -225,7 +225,7 @@ def scan_and_register_manifest(*args, **kwargs):
                             ):
                                 cur.execute("DELETE FROM staging.raw_yellow_trips WHERE source_file_name = %s", (file_name,))
                                 cur.execute("DELETE FROM staging.quarantine WHERE source_file_name = %s", (file_name,))
-                                cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s', (file_name,))
+                                cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s', (existing[0],))
                                 checkpoint_invalidated = True
                                 invalidated_checkpoints.append({
                                     'file_name': file_name,
