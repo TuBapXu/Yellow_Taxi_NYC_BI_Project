@@ -1,17 +1,15 @@
 # ==============================================================================
-# GITIGNORE CHO DỰ ÁN KHO DỮ LIỆU NYC YELLOW TAXI (NHÓM 09)
-# Đảm bảo an toàn bảo mật, loại bỏ dữ liệu thô lớn và file tạm sinh tự động
+# GITIGNORE — NYC YELLOW TAXI DATA WAREHOUSE & BI PLATFORM (NHÓM 09)
+# Bảo mật thông tin kết nối, loại bỏ dữ liệu thô lớn và các tệp sinh lúc chạy
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # 1. BẢO MẬT & THÔNG TIN KẾT NỐI (SECRETS & LOCAL ENV)
 # ------------------------------------------------------------------------------
-# Tuyệt đối không commit file chứa mật khẩu thật
 .env
 .env.*
 !.env.example
 
-# SSH tunnels và khóa mã hóa
 **/.ssh_tunnel/
 *.pem
 *.key
@@ -19,16 +17,25 @@
 *.pfx
 
 # ------------------------------------------------------------------------------
-# 2. RUNTIME CỦA MAGE.AI & NHẬT KÝ THỰC THI (MAGE RUNTIME & LOGS)
+# 2. RUNTIME MAGE.AI, NHẬT KÝ & TỆP SINH TỰ ĐỘNG KHI CHẠY PIPELINE
 # ------------------------------------------------------------------------------
-# Thư mục lưu trạng thái và cache của Mage
 mage_data/
+lab_project/.file_versions/
+/pipelines
 **/.cache/
 *.log
 **/logs/
 
+# Đầu ra runtime bị ghi đè sau mỗi lần chạy pipeline
+benchmark_1m.csv
+reports/backfill_handover_summary.json
+reports/up01/private/
+reports/up05/logs/
+reports/verification_docx/
+reports/UP01_TO_UP05_CHANGELOG.md
+
 # ------------------------------------------------------------------------------
-# 3. PYTHON COMPILATION & MÔI TRƯỜNG ẢO
+# 3. PYTHON & MÔI TRƯỜNG ẢO
 # ------------------------------------------------------------------------------
 **/__pycache__/
 *.py[cod]
@@ -37,24 +44,21 @@ mage_data/
 .coverage
 htmlcov/
 
-# Virtual Environments
 .venv/
 venv/
 env/
 ENV/
 
 # ------------------------------------------------------------------------------
-# 4. DBT ARTIFACTS (BUILD OUTPUTS)
+# 4. DBT BUILD ARTIFACTS
 # ------------------------------------------------------------------------------
-# dbt target và packages tự sinh khi dbt run/compile
 **/target/
 **/dbt_packages/
 **/dbt_modules/
 
 # ------------------------------------------------------------------------------
-# 5. DỮ LIỆU LỚN & DATABASE NỘI BỘ (RAW BIG DATA & LOCAL DB)
+# 5. DỮ LIỆU THÔ LỚN & DATABASE CỤC BỘ
 # ------------------------------------------------------------------------------
-# Loại bỏ các tệp dữ liệu thô lớn (Parquet, Shapefile, ZIP, v.v.)
 *.parquet
 *.zip
 *.tar.gz
@@ -64,13 +68,12 @@ ENV/
 *.prj
 *.cpg
 
-# Thư mục data lớn (giữ lại fixture nhỏ trong data/mock/ để kiểm thử)
+# Bỏ qua dữ liệu lớn, chỉ giữ fixture mẫu nhỏ trong data/mock/
 Data/*
 data/*
 !data/mock/
 !data/mock/**
 
-# Local database volumes & dumps
 pgdata/
 *.db
 *.db-shm
@@ -80,14 +83,13 @@ pgdata/
 *.sql.gz
 
 # ------------------------------------------------------------------------------
-# 6. IDE, EDITOR & OS ARTIFACTS
+# 6. IDE, HỆ ĐIỀU HÀNH & TỆP TẠM CỤC BỘ
 # ------------------------------------------------------------------------------
 .vscode/
 .idea/
 *.sublime-project
 *.sublime-workspace
 
-# Hệ điều hành (Windows / macOS)
 .DS_Store
 .DS_Store?
 ._*
@@ -97,39 +99,29 @@ ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
 
-# Tệp khóa tạm thời của Microsoft Office (Word, Excel)
 ~$*
 *.tmp
-
-# Không push tài liệu nội bộ
-docs/*
-# Ngoai le: contract staging B01 dung chung cho ca nhom
-!docs/data_contract_v1.md
 **/.user.yml
-
-docs/TASK_T01*
-
-# File xuat ra tu Claude (zip, pdf gui nhom) - khong dua len Git
 Claude outputs/
-
-# File chay nhanh tren may ca nhan - khong dua len Git
 RUN_*.bat
 
-# Bao cao nghiem thu tich hop dung chung
-!docs/INTEGRATION_ACCEPTANCE.md
-# B04 (nbinh): ban thao bao cao phan Staging & DQ + doi soat tai chinh (san pham ban giao theo Ke hoach GD2)
+# ------------------------------------------------------------------------------
+# 7. TÀI LIỆU NỘI BỘ / BẢN XUẤT TẠM TRONG docs/
+# Chỉ theo dõi các tài liệu kỹ thuật chính thức và dbt docs
+# ------------------------------------------------------------------------------
+docs/*
 !docs/B04_BAO_CAO_STAGING_DQ.md
-!docs/TASK_T02_T03_RUNBOOK.md
-!docs/TASK_T04_RUNBOOK.md
-!docs/TASK_T04_RUNBOOK.html
-!docs/TASK_T04_RUNBOOK.pdf
 !docs/BENCHMARK_1M.md
 !docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md
+!docs/DATA_CONTRACT_AND_MOCK_GUIDE.md
+!docs/INTEGRATION_ACCEPTANCE.md
+!docs/OPTIMIZATION_CHANGES_RUNBOOK.md
+!docs/TASK_T02_T03_RUNBOOK.md
+!docs/TASK_T04_RUNBOOK.md
 !docs/TEAM_QUICKSTART_RUN_PIPELINE.md
-
-# Linux symlinks and internal Mage versioning
-/pipelines
-lab_project/.file_versions/
-!docs/dbt_docs/**
+!docs/data_contract_v1.md
+!docs/dim_coverage_report.md
+!docs/manifest_36_months.csv
 !docs/dbt_docs/
 !docs/dbt_docs/*
+!docs/dbt_docs/**

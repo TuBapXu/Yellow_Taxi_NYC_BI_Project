@@ -1,7 +1,0 @@
-Mage 0.9.79 | master_etl_pipeline | monthly_incremental_sync | id=3 | active | 0 0 5 * *
-UTC 2027-01-05T00:00:00+00:00 | VN 2027-01-05T07:00:00+07:00
-UTC 2027-02-05T00:00:00+00:00 | VN 2027-02-05T07:00:00+07:00
-Mage 0.9.79 | master_etl_pipeline | monthly_incremental_sync | id=3 | active | 0 0 5 * *
-UTC 2027-01-05T00:00:00+00:00 | VN 2027-01-05T07:00:00+07:00
-UTC 2027-02-05T00:00:00+00:00 | VN 2027-02-05T07:00:00+07:00
-U7 PASS | unchanged other schedules and run history | idempotent

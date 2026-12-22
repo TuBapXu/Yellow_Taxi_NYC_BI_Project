@@ -1,6 +1,0 @@
-U1 PASS | fresh 01 + 02 + 02 | seeds 2/26/10/1
-U6 PASS | failure before commit rolled back tables, constraints and preserved old rows
-U2 PASS | 10 legacy/target states, batch and SUCCESS with fact_rows=0 retained
-U4 PASS | 26 codes vs both dbt sources, 4 thresholds, 3 date windows, 10 KPI calculations
-U5 PASS | 13 invalid cases rejected, retries and two files in one run accepted
-U3 PASS | edited LSET, 90-mile threshold and test KPI threshold 0.03 preserved | schema drift rejected

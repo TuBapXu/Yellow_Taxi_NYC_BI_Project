@@ -1,180 +1,187 @@
-# NYC Yellow Taxi BI — Nhóm 09
+# NYC Yellow Taxi — Kho Dữ Liệu & Nền Tảng BI (2021–2023)
 
-Đồ án môn **CSC12107 — Hệ thống thông tin phục vụ trí tuệ kinh doanh**, xây dựng kho dữ liệu và nền tảng phân tích lộ trình NYC Yellow Taxi giai đoạn **2021–2023**.
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16_+_PostGIS_3.4-336791?style=flat-square&logo=postgresql&logoColor=white)
+![dbt Core](https://img.shields.io/badge/dbt_Core-1.8.0-FF694B?style=flat-square&logo=dbt&logoColor=white)
+![Mage AI](https://img.shields.io/badge/Mage_AI-Orchestration-6B4FBB?style=flat-square)
+![PyArrow](https://img.shields.io/badge/PyArrow-16.1.0-007396?style=flat-square)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power_BI-Ready_(265_MB_Mart)-F2C811?style=flat-square&logo=powerbi&logoColor=black)
 
-Hệ thống đã triển khai ingestion Parquet, chuẩn hóa hai schema nguồn, kiểm soát chất lượng, tám bảng chiều và Fact 40 cột trên PostgreSQL/PostGIS. Mage điều phối, dbt thực hiện biến đổi và kiểm thử; kết quả SQL phục vụ bước xây dựng dashboard Power BI.
+> **Hệ thống Kho Dữ Liệu (Data Warehouse) và Đường ống ETL hoàn chỉnh cho dữ liệu hành trình NYC Yellow Taxi giai đoạn 2021–2023 (`108.870.632` chuyến xe, 36 tháng)** — đồ án môn **CSC12107: Hệ thống thông tin phục vụ trí tuệ kinh doanh (FIT – HCMUS, Nhóm 09)**.
 
-**Cập nhật ngày 19/11/2026:** đã nạp và đối soát 36 tháng lịch sử. Tháng 01/2024 đã nạp thử; chính sách DQ và kiểm soát vận hành incremental còn cần hoàn thiện. Repo không còn là demo `hello_mage`.
+Dự án xây dựng nền tảng dữ liệu đầu-cuối (end-to-end) tự chủ hoàn toàn trên Docker, bao phủ từ thu nạp tệp Parquet đa cấu trúc, quản trị siêu dữ liệu & vân tay `SHA-256`, kiểm soát chất lượng dữ liệu động 2 tầng, mô hình hóa Lược đồ hình sao (Star Schema + PostGIS), đến tầng tổng hợp báo cáo `BI Mart` siêu gọn phục vụ trực quan hóa Power BI mượt mà ngay trên máy tính cá nhân.
 
-**UP01 ngày 13/12/2026.** [Hướng dẫn nâng cấp và kết quả kiểm thử](reports/up01/README.md) mô tả bốn bảng metadata, 26 mã DQ, 10 KPI và lịch Master ngày 5. Với volume cũ, chạy riêng `postgres/init/02_metadata_upgrade.sql`. Các block Mage và dbt hiện tại vẫn dùng logic cũ cho tới UP02–UP04.
+---
 
-## 1. Kết quả và phạm vi nghiệm thu
+## 1. Kết Quả Nghiệm Thu & Thành Quả Tối Ưu Kỹ Thuật
 
-| Chỉ tiêu | Lịch sử 01/2021–12/2023 |
-| --- | ---: |
-| File nguồn | 36 Parquet |
-| Số dòng Fact | 108.870.632 |
-| Tổng `TotalAmount` | 2.558.482.028,00 USD |
-| Tổng tiền với `IsAmountUsable = true` | 2.571.195.047,14 USD |
-| Dòng có `HasDQIssue = true` | 2.509.685 |
-| Quarantine trong dữ liệu thật đã đối soát | 0 |
-| Cấu trúc Fact | 40 cột; 1 PK; 1 UNIQUE lineage; 11 FK |
-| Index Fact tại lần kiểm tra | 14 index hợp lệ |
+### 1.1. Quy mô dữ liệu thật đã nạp và đối soát (36/36 tháng: 01/2021 – 12/2023)
 
-Bằng chứng: [đối soát B04](reports/b04/reconciliation_summary.md), [chi tiết theo file](reports/b04/reconciliation_by_file.csv), [kết quả B03](reports/b03/run_summary.md).
+Toàn bộ dữ liệu thật được nghiệm thu qua 2 đợt chạy thực tế: **Đợt 1 — Nạp lần đầu 34 tháng** (`mage_run_1`: `102.154.350` dòng) và **Đợt 2 — Nạp gia tăng 2 tháng cuối 2023** (`mage_run_2`: tháng 11, `mage_run_3`: tháng 12, bổ sung `6.716.282` dòng), đối chiếu chính xác tuyệt đối 3 chiều (**Tệp gốc trên đĩa = Sổ quản lý `meta` = Bảng chi tiết `Fact` = 7/7 bảng tổng hợp `Mart`**):
 
-- B04 đối soát nguồn–Fact cho **36 file**, gồm số dòng, chín cột tiền và số NULL; đối soát qua raw/staging trên **hai mẫu 2021-01 và 2023-12**.
-- B03 có **13/13 tự kiểm chéo PASS**. [Kiểm chứng độc lập từ Parquet](reports/b03/crosscheck_parquet.md) chỉ có phạm vi hai mẫu, không phải mọi KPI trên toàn lịch sử.
-- [Nghiệm thu tích hợp 17/11](docs/INTEGRATION_ACCEPTANCE.md): mock 68 dòng → 60 hợp lệ + 8 rejects, 62 PASS + 1 WARN kỳ vọng; hai tháng mẫu có 4.283.724 dòng hợp lệ, bộ test chung 60/60 PASS. Đầu ra là projection `qa.acceptance_fact_input`, **chưa phải nghiệm thu rerun/publish T02 hoặc toàn Master**.
-- Lượt kiểm tra 19/11 ghi nhận thêm **2.964.624 dòng 01/2024**, tổng Fact **111.835.256 dòng**. Artifact dbt gần nhất tại thời điểm kiểm tra có **47/47 PASS**; không thay thế nghiệm thu nghiệp vụ tháng mới. Artifact/runtime cục bộ không được đóng gói đầy đủ trong Git.
+| Chỉ tiêu nghiệm thu toàn kho (2021–2023) | Giá trị đo thực tế | Trạng thái đối soát |
+| --- | ---: | :---: |
+| Số tệp nguồn Parquet đã công bố (`PUBLISHED`) | **36 / 36 tệp** (`1,61 GB` nén gốc) | Khớp 100% |
+| Tổng số chuyến xe trong `dds."FactTaxiTrip"` | **108.870.632 chuyến** (`0` dòng thất thoát) | Khớp 100% |
+| Bản ghi bị cách ly lỗi ép kiểu (`staging.quarantine`) | **0 dòng** *(26 quy tắc DQ; 4 nhóm lỗi cast)* | Khớp 100% |
+| Bản ghi gắn cờ bất thường nghiệp vụ (`HasDQIssue`) | **2.509.685 chuyến** (`2,31%` — sạch `97,69%`) | Đã tách cờ KPI |
+| Tổng doanh thu nguồn (`SUM(TotalAmount)`) | **2.558.482.028,00 USD** | Lệch `0,00 USD` |
+| Tổng doanh thu hợp lệ (`IsAmountUsable = true`) | **2.571.195.047,14 USD** *(loại tiền âm/hoàn tiền)* | Lệch `0,00 USD` |
+| Cấu trúc vật lý bảng chi tiết `dds."FactTaxiTrip"` | **33 cột · khóa `BIGINT` · 3 chỉ mục · 12 ràng buộc** | `0` khóa ngoại mồ côi |
+| Dung lượng lưu trữ `dds."FactTaxiTrip"` (36 tháng) | **22 GB** (`18 GB` bảng + `3.837 MB` chỉ mục) | Gọn hơn ~3× bản cũ |
+| Tầng tổng hợp báo cáo `mart` (`5` chiều + `7` bảng `A1–A7`) | **265 MB** *(nhẹ hơn **85×** so với Fact)* | 7/7 bảng khớp 100% |
+| Mô hình & Kiểm thử tự động `dbt` | **26 models · 176 data tests · 8 seeds** | Đạt 100% |
 
-Quarantine bằng 0 không có nghĩa không còn lỗi nghiệp vụ. Tổng tiền nguồn và tổng tiền đủ điều kiện có bộ lọc khác nhau; số liệu lịch sử và toàn kho phải ghi riêng.
+### 1.2. So sánh hiệu năng trước và sau tối ưu hóa kiến trúc
 
-## 2. Kiến trúc dữ liệu và contract
+| Hạng mục kỹ thuật | Phiên bản ban đầu (v1.2) | Phiên bản hoàn thiện (v2.0) | Mức cải thiện |
+| --- | --- | --- | --- |
+| **Dung lượng bảng Fact (36 tháng)** | `~63 GB` (40 cột, 14 chỉ mục, khóa MD5 `CHAR(32)`) | **`22 GB`** (33 cột, 3 chỉ mục, khóa `BIGINT` tăng dần) | **Giảm 65% (~3× gọn hơn)** |
+| **Chỉ mục khóa chính (`TripKey`)** | `~6,2 GB` (chèn ngẫu nhiên B-Tree) | **`2.402 MB`** (`YYYYMM × 10⁹ + row_num` nối cuối) | **Giảm >60% dung lượng** |
+| **Cổng nghiệm thu Full Load (34 tệp)** | `94,63 phút` (68 lượt quét rời theo từng tệp) | **`81,8 giây`** (`1,36 phút`, gộp 1 lượt `GROUP BY`) | **Nhanh hơn ~70×** |
+| **Nạp gia tăng hàng tháng (~3,37M dòng)** | `~150–180 phút` (chèn MD5 + full scan) | **`42,3 phút`** (Fact `10,5p`, kiểm toán `3,0p`, Mart `22,5p`) | **Nhanh hơn 3,5–4×** |
+| **Tầng đệm lưu trữ thô (`staging`)** | `~35–40 GB` nếu tích lũy 36 tháng chuỗi thô | **Vùng đệm tạm (`975 MB`) + Kho 36 Parquet chỉ đọc (`1,61 GB`)** | **Tiết kiệm >30 GB đĩa** |
+| **Dữ liệu nhập vào Power BI** | Quét trực tiếp `22 GB` / `108,87M` dòng | **Tầng `mart` cộng được chỉ `265 MB` (`A1–A7`)** | **Nhẹ hơn 85×** |
 
-```text
-Parquet + taxi zone lookup/shapefile
-          │
-          ├── SHA256, footer, schema → meta.file_manifest / meta.batch_log
-          ▼
-staging.raw_yellow_trips             19 trường nguồn dạng chuỗi + 5 lineage
-          ▼
-stg_yellow_trips_typed              Ép kiểu an toàn
-          ├── stg_yellow_trips_rejects → quarantine qua bước nạp tương ứng
-          ▼
-stg_yellow_trips → stg_trips_flagged Chuẩn hóa + DQ
-          ▼
-8 dimensions → dds.FactTaxiTrip     1 dòng / bản ghi chuyến nguồn
-          ▼
-dbt tests + B03/B04 → đầu vào Power BI
+---
+
+## 2. Kiến Trúc Tổng Thể & Luồng Dữ Liệu
+
+```mermaid
+flowchart TD
+    SRC["Nguồn dữ liệu gốc (Read-Only Archive)<br/>36 tệp Parquet (1,61 GB) + Taxi Zone Shapefile & CSV"]
+
+    META["Tầng Quản trị (meta)<br/>file_manifest (SHA-256) · batch_log · etl_watermark<br/>dq_rule_config (26 rules) · kpi_definition (10 KPIs) · pipeline_step_run"]
+
+    STG["Tầng Đệm & Làm sạch (staging)<br/>raw_yellow_trips (Vùng đệm tạm theo lô 100k)<br/>stg_yellow_trips_typed → quarantine (lỗi ép kiểu)<br/>stg_yellow_trips → stg_trips_flagged (3 cờ DQ)"]
+
+    DDS["Tầng Kho Lõi — Single DDS (dds)<br/>8 Bảng chiều Incremental (DimDate, DimTime, DimZone PostGIS...)<br/>FactTaxiTrip (33 cột · TripKey BIGINT · 108,87M dòng · 22 GB)"]
+
+    MART["Tầng Báo cáo Tổng hợp (mart — 265 MB)<br/>5 Bảng/View Chiều (dim_date, dim_month, dim_hour, dim_zone, dim_route)<br/>7 Bảng Tổng hợp Cộng được (A1–A7: daily, hourly, zone, rhythm, profile, route, payment)"]
+
+    PBI["Power BI Desktop / Service<br/>Import toàn bộ tầng mart vào RAM · Đọc trực tiếp PostGIS"]
+
+    SRC -->|Quét SHA-256 & hợp nhất 2 schema| META
+    SRC -->|Đọc theo chunk 100.000 dòng| STG
+    META -.->|Cấp quy tắc DQ động & theo dõi tiến độ| STG
+    STG -->|Nạp Bulk / Hybrid Incremental APPEND & ROW_MERGE| DDS
+    DDS -->|Cổng cứng đối soát & kiểm thử dbt| META
+    DDS -->|Tổng hợp gia tăng theo dải PK BIGINT| MART
+    MART --> PBI
 ```
 
-- **meta:** manifest, nhật ký batch, watermark, cấu hình DQ, định nghĩa KPI và nhật ký block. **staging:** raw, views biến đổi và quarantine. Raw là vùng đệm theo file, không giữ đồng thời 36 tháng.
-- **dds:** `DimDate`, `DimTime`, `DimZone`, `DimVendor`, `DimPaymentType`, `DimRateCode`, `DimPassengerGroup`, `DimDistanceBand`, `FactTaxiTrip`.
-- **Fact:** 1 PK + 11 FK + 3 thuộc tính giữ lại + 13 measures + 7 trường DQ + 5 lineage. `TripKey CHAR(32)` sinh từ MD5 của SHA256 file và số dòng nguồn; UNIQUE trên `(SourceFileSHA256, SourceRowNumber)`.
-- **GIS:** 265 mã lookup + Unknown = 266 dòng DimZone; 263 hình học, SRID 4326, index GiST.
+### Các thiết kế kỹ thuật trọng tâm
 
-[Data Contract v1.2](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) quy định schema, mapping, khóa và DQ:
+1. **Khóa chính `BIGINT` tăng dần tất định (`YYYYMM × 10⁹ + source_row_number`):**
+   - Ví dụ dòng 1 tháng 01/2021 mang khóa `202101000000001`, dòng cuối tháng 12/2023 mang khóa `202312003376567`.
+   - Loại bỏ hoàn toàn hiện tượng phân mảnh cây B-Tree khi chèn ngẫu nhiên chuỗi băm MD5 và cho phép mọi truy vấn lọc/đối soát theo tháng sử dụng **PK Range Index Scan** thay vì quét toàn bảng hơn 108 triệu dòng.
+2. **Chiến lược Nạp gia tăng Lai (`fact_hybrid_merge`):**
+   - Tự động phân nhánh theo `SourceFileID` và `SHA-256`: **tháng mới** thực hiện `APPEND` thuần nối cuối cực nhanh; **tệp cũ có chỉnh sửa nội dung** tự động chuyển sang `ROW_MERGE` trong đúng dải khóa chính của tệp đó — chỉ `UPDATE` dòng thay đổi, `INSERT` dòng mới hoặc `DELETE` dòng bị gỡ, giữ nguyên `LoadBatchKey` gốc của các dòng không đổi.
+3. **Quản trị chất lượng dữ liệu 2 tầng (26 quy tắc động từ `meta.dq_rule_config`):**
+   - **Cách ly lỗi kỹ thuật (`staging.quarantine`):** Chỉ tách 4 nhóm lỗi không thể ép kiểu vật lý (`TYPE_CAST_ERROR`, `OVERFLOW_ERROR`, `NON_FINITE_NUMBER`, `UNPARSABLE_TIMESTAMP`) kèm nguyên trạng JSONB `raw_payload`.
+   - **Gắn cờ lỗi nghiệp vụ:** Toàn bộ dòng bất thường nghiệp vụ (tiền âm/hoàn tiền, cự ly `≤ 0`, giờ đón/trả nghịch đảo, mã vùng/hãng ngoài danh mục...) được giữ lại trong `FactTaxiTrip` để bảo toàn đối soát nguồn 100%, đồng thời đánh dấu qua 3 cờ (`IsTimeUsable`, `IsDistanceUsable`, `IsAmountUsable`) và ánh xạ về khóa mặc định `0` (`Unknown`).
+4. **Kiến trúc Vùng đệm tạm kết hợp Kho nguồn bất biến (`Transient Staging Buffer`):**
+   - Bảng `staging.raw_yellow_trips` chỉ lưu đợt nạp gần nhất (`~975 MB`/tháng thay vì `~35–40 GB` nếu tích lũy 36 tháng), trong khi 36 tệp Parquet gốc chỉ đọc (`1,61 GB`) gắn chặt `SourceFileID`, `SourceRowNumber` và `SHA-256` đảm bảo khả năng đối soát ngược và tái nạp chính xác 100% bất cứ lúc nào.
+5. **Chịu lỗi cấp Chặng (`Stage-Level Checkpoint Resume`) & Cổng cứng (`Hard Gate`):**
+   - Khi sự cố tắt đột ngột giữa chừng (đã kiểm chứng thực tế bằng kịch bản `docker kill` trong bộ test E2E `UP05`), phiên kế tiếp tự động nhận diện chặng gần nhất (`STAGED` / `FACT_LOADED` / `AUDITED`) và chạy tiếp thay vì nạp lại từ đầu.
+   - `Hard Gate` chỉ cho phép chốt trạng thái `PUBLISHED` và nâng mốc `LSET` khi `Nguồn == Fact + Quarantine` bằng đúng 0 sai lệch và toàn bộ bài kiểm thử đạt.
+6. **Không gian địa lý PostGIS & Tầng BI Mart chuẩn cộng được (`A1–A7`):**
+   - `dds."DimZone"` quản lý 266 vùng (265 vùng chuẩn + `Unknown`), 263 đa giác hình học chuẩn `SRID 4326` có chỉ mục không gian `GiST`.
+   - 7 bảng tổng hợp trong `mart` (`agg_trip_daily`, `agg_trip_hourly`, `agg_zone_activity`, `agg_rhythm`, `agg_trip_profile`, `agg_route_monthly`, `agg_payment_monthly`) lưu sẵn tử số và mẫu số cộng được cho mọi KPI (doanh thu, sản lượng, vận tốc trung bình, tỷ lệ tip theo thẻ, hoạt động đón–trả 2 chiều).
 
-- Loader hợp nhất `airport_fee` (01/2021–01/2023) và `Airport_fee` (02/2023–12/2023) về một cột raw. B01 ép kiểu; B02 giữ dòng hợp lệ về kiểu và gắn cờ nghiệp vụ.
-- Bảy trường DQ gồm ba cờ usable, `HasDQIssue`, `DataQualityFlags`, `AttributeQualityFlags`, `QualityRuleVersion`. Cảnh báo thuộc tính không tự thay đổi ba cờ usable.
-- Seed vendor/rate dùng chung cho DQ và dimension. Dữ liệu thật dùng `VERIFIED`; mock thêm `FIXTURE`. RateCode 99 thật → FK 0 và `UNMAPPED_RATE_CODE`; fixture → FK 99.
-- DimDate hiện phủ 31/12/2020–31/12/2030, có 3.654 dòng kể cả Unknown. **Miền DQ lịch sử vẫn là 31/12/2020–01/01/2024**; mở rộng dimension không tự mở rộng miền DQ.
+---
 
-## 3. Luồng thực thi và việc còn lại
+## 3. Hai Luồng Điều Phối Chính Trên Mage AI
 
-| Luồng | Vai trò và trạng thái |
-| --- | --- |
-| [Script S03](scripts/run_s03_batch_36m.py) | Đã dùng nạp lịch sử theo file; Fact LOGGED, raw UNLOGGED; tạm gỡ và khôi phục constraints/indexes |
-| [Master Mage](lab_project/pipelines/master_etl_pipeline/metadata.yaml) | 7 block; đã chạy thử ingestion → staging/dimensions → Fact → audit → benchmark |
-| [Initial Backfill Mage](lab_project/pipelines/initial_backfill_pipeline/metadata.yaml) | Khung 5 block; nhánh cần nạp trong backfill_execute_bulk chưa gọi vòng nạp thật |
+Cả hai pipeline được cấu hình sẵn trigger chuẩn và tự động đồng bộ vào Mage ngay khi khởi động container nhờ [scripts/sync_mage_triggers.py](scripts/sync_mage_triggers.py):
 
-Master có hai nhánh đầu vào `check_or_ingest_zones` và `scan_parquet_manifest → export_parquet_chunks`, hội tụ tại `dbt_staging_and_dims`, sau đó chạy `dbt_fact_incremental → quality_audit_and_tests → record_benchmark_metrics`.
+| Pipeline | Mục đích & Cấu trúc | Trigger mặc định | Thời gian thực đo |
+| --- | --- | --- | --- |
+| **`initial_backfill_pipeline`** | **Nạp lịch sử lần đầu (Full Load) — 8 blocks:** Chuẩn bị môi trường → Quét kế hoạch tệp → Gỡ chỉ mục tạm → Nạp hàng loạt từng lô 100k dòng → Dựng lại PK/Index & xác thực 11 FK → Cổng nghiệm thu bàn giao (`81,8s`) → Dựng BI Mart (`A1–A7`) → Chốt `PUBLISHED` & xuất báo cáo | `initial_backfill_once` (chạy 1 lần cho 34 tháng đầu `2021-01..2023-10`) | **6 giờ 13 phút** (`102.154.350` dòng) |
+| **`master_etl_pipeline`** | **Nạp gia tăng định kỳ (Incremental) — 9 blocks:** Kiểm tra bản đồ & dọn khóa treo → Quét `SHA-256` manifest → Nạp chunk vào staging → Cập nhật 8 bảng chiều Incremental → Lọc `quarantine` → Nạp `FactTaxiTrip` (`APPEND`/`ROW_MERGE`) → Kiểm toán chất lượng & Hard Gate (`3,0 phút`) → Cập nhật gia tăng BI Mart → Chốt `PUBLISHED` & `LSET` | `monthly_incremental_sync` (cron `0 0 5 * *` — 00:00 UTC ngày 5 hàng tháng; mặc định `inactive` chờ kích hoạt) | **42,3 phút / tháng** (`~3,37 triệu` dòng) |
 
-Fact mặc định dùng **delete+insert theo TripKey**, không thay toàn bộ tháng theo ngày đón. S03 bật `s03_fast_append` riêng.
+---
 
-### Các giới hạn đã xác định
-
-1. **DQ 01/2024:** tại lần kiểm tra, 2.884.020 dòng có `DATE_OUT_OF_DOMAIN` do dùng miền ngày lịch sử. Chưa coi tháng này đạt nghiệm thu DQ nghiệp vụ.
-2. **Manifest:** ingestion có thể ghi SUCCESS trước khi Fact/audit hoàn tất; 01/2024 có `fact_rows=0` trong manifest dù đã có dữ liệu trong Fact.
-3. **Nhiều file mới:** loader TRUNCATE raw trước mỗi file, trong khi Master chạy Fact sau ingestion. Cần xử lý trọn chu trình theo file; chưa dùng Master quét nhiều file mới như luồng đã nghiệm thu.
-4. **Hard gate:** block audit ghi kết quả dbt nhưng chưa raise khi tests thất bại. Trạng thái xanh trên Mage không đủ chứng minh kiểm toán đạt.
-5. **Phục hồi:** T04 có năm mô phỏng PASS, chưa chứng minh đầy đủ kill/restart ETL, tự phục hồi và đọc Fact đồng thời. S03 skip theo số dòng không thay thế đối soát nội dung/hash; DELETE file cũ và nạp lại không nằm trong một transaction publish duy nhất.
-6. **Lập lịch:** UP01 giữ nguyên hai trigger `@once` và đổi `monthly_incremental_sync` sang `0 0 5 * *` (00:00 UTC ngày 5). Đã kiểm tra hai kỳ tiếp theo bằng Mage. Chưa nghiệm thu chạy thực tế nhiều kỳ.
-
-Hoàn thiện trên database thử nghiệm trước, giữ nguyên baseline 36 tháng. Một số runbook cũ có kết luận rộng hơn phạm vi kiểm thử: đọc cùng thời điểm, selector, log và các giới hạn ở đây.
-
-## 4. Cấu trúc repo
+## 4. Cấu Trúc Thư Mục Dự Án
 
 ```text
-compose.yaml / Dockerfile      PostgreSQL/PostGIS, Mage, dbt và thư viện Python
-.env.example                  Mẫu biến môi trường
-postgres/                     DDL khởi tạo và SQL kiểm tra
-lab_project/                  Blocks và DAG Mage
-dbt_project/                  Models, macros, seeds, tests, profiles
-data/mock/                    Fixture nhỏ theo contract
-scripts/                      Orchestration, acceptance và audit
-sql/                          Truy vấn B03/B04 và benchmark spatial
-docs/                         Contract, runbook, nghiệm thu, dbt docs
-reports/b03/ / reports/b04/    Kết quả SQL và đối soát đã lưu
-logs/ / mage_data/             Runtime cục bộ, bỏ qua bởi Git
+Yellow_Taxi_NYC_BI_Project/
+├── compose.yaml                         # Hạ tầng Docker: PostgreSQL 16 + PostGIS 3.4 & Mage AI + dbt 1.8
+├── Dockerfile                           # Đóng gói dbt-core/dbt-postgres 1.8.0, PyArrow 16.1.0, GeoPandas
+├── .env.example                         # Mẫu biến môi trường kết nối (không commit mật khẩu thật)
+├── postgres/
+│   ├── init/                            # 7 script DDL tuần tự (01_init → 07_bigint_tripkey.sql)
+│   └── verify_*.sql                     # Script kiểm chứng hạ tầng & metadata
+├── lab_project/                         # Mã nguồn Mage AI Orchestration
+│   ├── pipelines/                       # 2 DAG chính: initial_backfill_pipeline & master_etl_pipeline
+│   ├── data_loaders/                    # Quét manifest SHA-256, kiểm tra & nạp bản đồ PostGIS
+│   ├── transformers/                    # Chạy dbt Staging/Dims, Quarantine, Fact Hybrid, Audit & BI Mart
+│   ├── data_exporters/                  # Đọc chunk Parquet vào staging, chốt công bố & ghi benchmark
+│   └── utils/                           # Lõi bulk loader, mart builder, checkpoint recovery & step tracker
+├── dbt_project/                         # Dự án biến đổi & kiểm thử dữ liệu dbt Core 1.8
+│   ├── models/
+│   │   ├── staging/                     # Ép kiểu an toàn, tách rejects, gắn 3 cờ DQ động (26 rules)
+│   │   └── marts/                       # 8 Dims Incremental, FactTaxiTrip v1.3, 12 đối tượng BI Mart
+│   ├── macros/                          # fact_hybrid_merge, mart_macros, safe_cast, dq_rules, postgis
+│   ├── seeds/                           # Bảng ánh xạ Vendor/RateCode & bộ dữ liệu kiểm thử biên
+│   └── tests/                           # 176 bài kiểm thử cấu trúc, toàn vẹn khóa ngoại & đối soát 3 chiều
+├── scripts/                             # Tự động đồng bộ trigger, kiểm thử E2E (UP01–UP05), đối soát B03/B04
+├── sql/                                 # Truy vấn nghiệp vụ B03, rà soát DQ B04 & benchmark không gian S04
+├── data/mock/                           # Tập dữ liệu giả lập nhỏ phục vụ kiểm thử tự động
+├── docs/                                # Hợp đồng dữ liệu, hướng dẫn vận hành, changelog & dbt_docs mới nhất
+└── reports/                             # Bằng chứng đối soát B03/B04 và nghiệm thu nâng cấp UP01–UP05
 ```
 
-## 5. Chuẩn bị môi trường
+---
 
-Yêu cầu Docker Desktop/Compose, dung lượng cho dữ liệu và index, cùng Parquet/lookup/shapefile nguồn. Repo không chứa database hoặc 36 Parquet để khôi phục toàn kho chỉ bằng clone.
+## 5. Hướng Dẫn Khởi Chạy Nhanh (Quick Start)
 
-- PostgreSQL/PostGIS: image `postgis/postgis:16-3.4`.
-- Mage: image nền `mageai/mageai:latest` — chưa khóa phiên bản Mage.
-- Dockerfile pin dbt-core/dbt-postgres 1.8.0, PyArrow 16.1.0 và các thư viện liên quan.
-- Bind mount mặc định: **../../Data → /home/src/external_data:ro**. Kiểm tra đường dẫn theo vị trí clone. Scanner hỗ trợ quét thư mục con; shapefile cần đủ các file thành phần đi kèm.
+> Chi tiết từng bước chạy đồng bộ cả nhóm xem thêm tại [docs/TEAM_QUICKSTART_RUN_PIPELINE.md](docs/TEAM_QUICKSTART_RUN_PIPELINE.md).
 
-Tại thư mục chứa README:
+### Yêu cầu môi trường
+- **Docker Desktop / Docker Compose** (khuyến nghị RAM ≥ 8 GB, dung lượng đĩa trống ≥ 35 GB cho toàn bộ 36 tháng).
+- Thư mục dữ liệu gốc đặt tại `../../Data` (chứa 36 tệp `yellow_tripdata_YYYY-MM.parquet`, `taxi_zone_lookup.csv` và bộ Shapefile `taxi_zones.*`), được gắn chỉ đọc (`:ro`) vào `/home/src/external_data`.
+
+### Khởi động hệ thống
 
 ```powershell
+# 1. Tạo tệp biến môi trường cục bộ từ mẫu (đổi mật khẩu nếu cần)
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-```
 
-Điền thông tin kết nối và thay mật khẩu mẫu trong `.env`; không commit file này. Trước khi khởi động môi trường có dữ liệu, kiểm tra triggers: Mage có thể kích hoạt lịch đang bật.
-
-```powershell
+# 2. Kiểm tra cấu hình và dựng toàn bộ hạ tầng (PostgreSQL/PostGIS + Mage/dbt)
 docker compose config --quiet
 docker compose up -d --build
+
+# 3. Kiểm tra trạng thái container và dữ liệu nguồn đã gắn thành công
 docker compose ps
-docker compose port postgres 5432
 docker compose exec -T mage ls -lh /home/src/external_data
 ```
 
-- Mage UI mặc định: [localhost:6789](http://localhost:6789).
-- Trong Compose, Mage dùng **postgres:5432**. Công cụ host dùng localhost và cổng xuất bởi `docker compose port postgres 5432`; cổng host có thể khác 5432 theo cấu hình máy.
-- Volume database tên `yellow_taxi_pgdata`. SQL trong `postgres/init` chỉ tự chạy khi khởi tạo dữ liệu PostgreSQL mới; sửa DDL hoặc `.env` không tự cập nhật database đã tồn tại.
-- `docker compose down` giữ volume. Không dùng `down -v` khi cần giữ kho dữ liệu.
+- **Giao diện điều phối Mage AI:** [http://localhost:6789](http://localhost:6789) — các trigger chuẩn (`initial_backfill_once` và `monthly_incremental_sync`) được tự động đồng bộ sau khi khởi động ~15 giây.
+- **Kết nối PostgreSQL / Power BI từ máy host:** `localhost:<cổng từ docker compose port postgres 5432>`, cơ sở dữ liệu `DW_DB`.
+- **Lưu ý bảo toàn dữ liệu:** Dừng container bằng `docker compose down` (giữ nguyên volume `yellow_taxi_pgdata`); chỉ dùng `docker compose down -v` khi muốn xóa trắng toàn bộ kho để dựng lại từ đầu.
 
-## 6. Kiểm thử và vận hành
+---
 
-Ưu tiên đọc [nghiệm thu tích hợp](docs/INTEGRATION_ACCEPTANCE.md), [B03](reports/b03/README.md), [B04](docs/B04_BAO_CAO_STAGING_DQ.md) trước khi chạy lại. Dùng database nghiệm thu riêng với tên `taxi_acceptance_*` chưa tồn tại và xem giới hạn projection trong hướng dẫn. Không chạy mock/full-refresh trên database phục vụ báo cáo.
+## 6. Kiểm Thử Tự Động & Tài Liệu Kỹ Thuật
 
-| Script | Phạm vi |
+| Hạng mục | Tài liệu / Đường dẫn |
 | --- | --- |
-| `scripts/run_t03_master.ps1 -TargetFile <file.parquet>` | Master cho một file; ghi vào database cấu hình, cần đọc giới hạn incremental |
-| `scripts/run_s03_36months.ps1` | Bulk lịch sử; có DDL, TRUNCATE, DELETE và nạp Fact, không chạy chỉ để xem trạng thái |
-| `scripts/prepare_acceptance.py` / `run_integration_acceptance.py` | Chuẩn bị DB riêng, kiểm thử projection/mock/sample; xem phạm vi và kết quả lịch sử trong runbook |
-| `scripts/run_b03.ps1` | Truy vấn nghiệp vụ/audit và xuất kết quả |
-| `scripts/b04_reconciliation.py` / `b04_dq_review.py` | Đối soát, rà soát DQ; kiểm tra phạm vi file và tác động I/O trước khi chạy |
-| `scripts/run_t04_drills.ps1` | Diễn tập có chèn/dọn dữ liệu giả; không phải status chỉ đọc hoặc auto-recovery production |
+| **Hướng dẫn chạy chuẩn cho nhóm (1 trang)** | [docs/TEAM_QUICKSTART_RUN_PIPELINE.md](docs/TEAM_QUICKSTART_RUN_PIPELINE.md) |
+| **Lịch sử nâng cấp BI Mart, `BIGINT` & Hybrid Incremental** | [docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md](docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md) |
+| **Từ điển dữ liệu & Sơ đồ dòng chảy dbt tương tác** | [docs/dbt_docs/index.html](docs/dbt_docs/index.html) *(26 models, 176 data tests — cập nhật từ kho 36 tháng)* |
+| **Hợp đồng dữ liệu (Data Contract) & Kiểm thử Mock** | [docs/DATA_CONTRACT_AND_MOCK_GUIDE.md](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) · [docs/data_contract_v1.md](docs/data_contract_v1.md) |
+| **Báo cáo Staging, DQ & Đối soát tài chính 36 tháng** | [docs/B04_BAO_CAO_STAGING_DQ.md](docs/B04_BAO_CAO_STAGING_DQ.md) · [reports/b04/reconciliation_summary.md](reports/b04/reconciliation_summary.md) |
+| **Truy vấn nghiệp vụ BI & Kiểm chứng độc lập Parquet** | [reports/b03/run_summary.md](reports/b03/run_summary.md) · [reports/b03/crosscheck_parquet.md](reports/b03/crosscheck_parquet.md) |
+| **Kiểm thử E2E & Diễn tập chịu lỗi (`UP01–UP05`)** | [reports/up05/README.md](reports/up05/README.md) · [scripts/test_up05_e2e.py](scripts/test_up05_e2e.py) |
+| **Độ phủ bảng chiều & Benchmark không gian PostGIS** | [docs/dim_coverage_report.md](docs/dim_coverage_report.md) · [sql/s04_spatial_benchmark.sql](sql/s04_spatial_benchmark.sql) |
 
-Không chạy đồng thời ingestion/bulk/master trên cùng raw và Fact. Đối chiếu log, manifest, Fact và artifact tests sau mỗi lượt; không chỉ dựa vào UI. `dbt_project/target/run_results.json` có thể bị lượt sau ghi đè: lưu bằng chứng theo database/run/thời điểm.
+---
 
-### Quy ước KPI cho bước BI
+## 7. Đội Ngũ Thực Hiện & Đóng Góp (Nhóm 09 — FIT HCMUS)
 
-- **Sản lượng:** COUNT hoặc SUM(TripCount), không loại chuyến chỉ vì DQ.
-- **Tổng tiền nguồn:** SUM(TotalAmount); **tổng tiền đủ điều kiện:** lọc IsAmountUsable.
-- **Vận tốc tổng hợp:** `3600 × SUM(TripDistanceMiles) / SUM(TripDurationSeconds)`, lọc time/distance usable và bảo vệ mẫu số 0.
-- **Tỷ lệ tip:** tỷ số tổng tip/tổng fare trên thanh toán thẻ, fare > 0 và amount usable; ghi rõ bộ lọc.
-- Tách tháng file nguồn khỏi tháng của ngày đón. Dashboard Power BI là công việc tiếp theo.
-
-## 7. Tài liệu và bằng chứng
-
-| Nội dung | Tài liệu |
+| Thành viên | Vai trò & Phạm vi phụ trách |
 | --- | --- |
-| Contract dùng trong triển khai | [Data Contract v1.2](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) |
-| Mock và hai file mẫu | [Integration acceptance](docs/INTEGRATION_ACCEPTANCE.md) |
-| Fact và Master | [T02–T03 runbook](docs/TASK_T02_T03_RUNBOOK.md) |
-| Benchmark 01/2021 | [Benchmark 1 tháng](docs/BENCHMARK_1M.md) |
-| Manifest 36 tháng | [Manifest](docs/manifest_36_months.csv) |
-| SQL nghiệp vụ và kiểm chứng độc lập | [B03 run summary](reports/b03/run_summary.md), [Parquet crosscheck](reports/b03/crosscheck_parquet.md) |
-| DQ và tài chính | [B04 report](docs/B04_BAO_CAO_STAGING_DQ.md), [reconciliation](reports/b04/reconciliation_summary.md) |
-| Diễn tập vận hành | [T04 runbook](docs/TASK_T04_RUNBOOK.md) — đọc kèm giới hạn mô phỏng |
-| Truy vấn spatial | [S04 benchmark SQL](sql/s04_spatial_benchmark.sql) |
-
-Logs, dbt targets, dữ liệu thật và runtime Mage bị `.gitignore` loại. Báo cáo kết quả có trong Git không có nghĩa mọi artifact lớn cũng được cung cấp; đường dẫn trong tài liệu cũ có thể thuộc workspace gốc.
-
-## 8. Phân công và đóng góp
-
-| Thành viên | Phạm vi |
-| --- | --- |
-| Phạm Lê Thanh Tú — TTU | T01 hạ tầng/DDL; T02 Fact; T03 Master; T04 vận hành/diễn tập |
-| Nguyễn Ngọc Bình — NBINH | B01 staging/quarantine; B02 DQ/mapping; B03 SQL/audit; B04 đối soát/báo cáo |
-| Kiều Đỗ Song Tinh — STINH | S01 ingestion/manifest; S02 dimensions; S03 bulk lịch sử; S04 GIS/dbt docs |
-
-Commit mã, cấu hình mẫu, tài liệu và fixture nhỏ. Không commit mật khẩu thật, `.env`, database, Parquet hoặc runtime. Khi đổi contract/rule, ghi phiên bản, phạm vi ảnh hưởng và bằng chứng kiểm thử; không đồng nhất mapping fixture với danh mục sản xuất đã xác minh.
+| **Phạm Lê Thanh Tú (TTU)** | **Nhóm trưởng** — Hạ tầng Docker/PostgreSQL/PostGIS (`T01`), thiết kế `FactTaxiTrip` (`T02`), điều phối `master_etl_pipeline` & `initial_backfill_pipeline` (`T03/UP03`), diễn tập chịu lỗi & kiểm thử E2E (`T04/UP05`), tối ưu `BIGINT TripKey`, chiến lược lai `fact_hybrid_merge` và tích hợp tầng `BI Mart` |
+| **Nguyễn Ngọc Bình (NBINH)** | Data Contract & chuẩn hóa Staging/Quarantine (`B01`), khung chất lượng dữ liệu 26 quy tắc động (`B02/UP02`), thiết kế kiến trúc tổng hợp `BI Mart` (`A1–A7`), bộ truy vấn nghiệp vụ/audit (`B03`) và đối soát tài chính 36 tháng (`B04`) |
+| **Kiều Đỗ Song Tinh (STINH)** | Thu nạp Parquet & quản trị sổ tệp `SHA-256` (`S01`), xây dựng 8 bảng chiều (`S02`), lõi nạp lịch sử khối lượng lớn (`S03`), dữ liệu không gian PostGIS & tài liệu `dbt docs` (`S04`), cơ chế phục hồi lỗi `master_recovery` (`UP04`) |
