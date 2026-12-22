@@ -1,9 +1,12 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='"DistanceBandKey"',
+    merge_exclude_columns=['DistanceBandKey'],
     alias='DimDistanceBand',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"DistanceBandKey\");",
+        "{{ ensure_dim_pk('DistanceBandKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_DistanceBandKey_fkey', 'DistanceBandKey', 'DimDistanceBand', 'DistanceBandKey') }}"
     ]
 ) }}

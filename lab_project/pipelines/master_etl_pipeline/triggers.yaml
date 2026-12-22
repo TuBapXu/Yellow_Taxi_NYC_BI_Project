@@ -1,23 +1,17 @@
 triggers:
-- description: Trigger nap thu nghiem 1 file thang 01/2024 (yellow_tripdata_2024-01.parquet)
+- description: Trigger nap gia tang hang thang (lich 00:00 UTC ngay 5 hang thang; sua file_pattern va bam Run once de nap tung thang)
   envs: []
-  last_enabled_at: 2026-11-19 03:29:09.268205+00:00
-  name: run_2024_01_incremental
-  pipeline_uuid: master_etl_pipeline
-  schedule_interval: '@once'
-  schedule_type: time
-  settings: {}
-  sla: null
-  start_time: '2026-11-19 03:22:07'
-  status: active
-  token: null
-  variables:
-    file_pattern: yellow_tripdata_2024-01.parquet
-- description: Trigger tu dong quet va nap thang moi vao ngay 5 hang thang
+  last_enabled_at: null
   name: monthly_incremental_sync
   pipeline_uuid: master_etl_pipeline
-  schedule_interval: '0 0 5 * *'
+  schedule_interval: 0 0 5 * *
   schedule_type: time
-  start_time: '2026-11-19 03:22:07'
-  status: active
-  variables: {}
+  settings: null
+  sla: null
+  start_time: 2026-12-22 00:00:00+00:00
+  status: inactive
+  token: null
+  variables:
+    batch_size: 100000
+    data_dir: /home/src/external_data/Yellow_Taxi_Trip/2023
+    file_pattern: yellow_tripdata_2023-11.parquet

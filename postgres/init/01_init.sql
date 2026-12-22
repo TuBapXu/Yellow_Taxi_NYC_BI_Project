@@ -22,6 +22,9 @@ CREATE SCHEMA IF NOT EXISTS dds;
 -- meta: Quản lý siêu dữ liệu, manifest file chống nạp trùng và nhật ký batch
 CREATE SCHEMA IF NOT EXISTS meta;
 
+-- mart: Tầng tổng hợp trước (pre-aggregation) phục vụ trực tiếp Power BI
+CREATE SCHEMA IF NOT EXISTS mart;
+
 -- ============================================================================
 -- 3. SCHEMA META: BẢNG MANIFEST VÀ NHẬT KÝ VẬN HÀNH (METADATA & AUDIT)
 -- ============================================================================
@@ -47,11 +50,13 @@ CREATE TABLE IF NOT EXISTS meta.file_manifest (
 );
 
 -- 3.2. Bảng Batch Log: Ghi nhận vết thực thi từng lượt chạy của Mage Orchestrator
--- Hỗ trợ TTU (Task T03) và NBINH (Task B04) đối soát vận hành
+-- Hỗ trợ TTU (Task T03) và NBINH (Task B04) đối soát vận hành (v1.3: thêm batch_key & quality_rule_version)
 CREATE TABLE IF NOT EXISTS meta.batch_log (
     batch_id VARCHAR(64) PRIMARY KEY,                   -- UUID phiên nạp do Mage cấp
-    pipeline_name VARCHAR(100) NOT NULL,                -- Tên pipeline (ingest_raw_trips, master_etl_pipeline)
+    batch_key SERIAL NOT NULL UNIQUE,                   -- Khóa số nguyên gọn cho FactTaxiTrip.LoadBatchKey
+    pipeline_name VARCHAR(100) NOT NULL,                -- Tên pipeline (initial_backfill_pipeline, master_etl_pipeline)
     batch_status VARCHAR(32) NOT NULL DEFAULT 'STARTED',-- STARTED, COMPLETED, COMPLETED_WITH_QUARANTINE, FAILED
+    quality_rule_version VARCHAR(32) NOT NULL DEFAULT 'v1.2', -- Phiên bản bộ rule DQ áp dụng cho batch
     started_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     finished_at TIMESTAMP WITH TIME ZONE,
     duration_seconds NUMERIC(10, 2),
@@ -242,14 +247,14 @@ VALUES (0, 'INVALID', 'Bất thường / Âm', NULL, NULL, 'miles', 6, 'v1.0')
 ON CONFLICT ("DistanceBandKey") DO NOTHING;
 
 -- ============================================================================
--- 7. SCHEMA DDS: BẢNG SỰ KIỆN TRUNG TÂM `dds."FactTaxiTrip"` (SINGLE DDS)
--- Đầy đủ 11 Khóa ngoại, 13 Measures, 7 trường DQ, 5 trường Lineage
+-- 7. SCHEMA DDS: BẢNG SỰ KIỆN TRUNG TÂM `dds."FactTaxiTrip"` (SINGLE DDS v1.3)
+-- Đã tinh gọn: 33 cột (1 PK, 11 FK, 1 thuộc tính, 12 Measures, 5 trường DQ, 3 trường Lineage)
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS dds."FactTaxiTrip" (
-    -- 7.1. Khóa chính bất biến (Primary Key)
-    -- Sinh từ: MD5(source_file_sha256 || '_' || source_row_number)
-    "TripKey" CHAR(32) PRIMARY KEY,
+    -- 7.1. Khóa chính tăng dần bất biến (Primary Key - BIGINT 8 byte)
+    -- Sinh từ: YYYYMM * 10^9 + source_row_number (vd: 202312000000001; fallback hash dương nếu tên file không có YYYY-MM)
+    "TripKey" BIGINT PRIMARY KEY,
 
     -- 7.2. Hệ thống 11 Khóa ngoại Role-playing (Bắt buộc NOT NULL, Mặc định = 0)
     "PickupDateKey" INT NOT NULL DEFAULT 0 REFERENCES dds."DimDate"("DateKey"),
@@ -264,13 +269,10 @@ CREATE TABLE IF NOT EXISTS dds."FactTaxiTrip" (
     "PassengerGroupKey" INT NOT NULL DEFAULT 0 REFERENCES dds."DimPassengerGroup"("PassengerGroupKey"),
     "DistanceBandKey" INT NOT NULL DEFAULT 0 REFERENCES dds."DimDistanceBand"("DistanceBandKey"),
 
-    -- 7.3. Thuộc tính nguồn giữ lại phục vụ kiểm toán và tính toán vi mô
-    "PickupDateTime" TIMESTAMP WITHOUT TIME ZONE,
-    "DropoffDateTime" TIMESTAMP WITHOUT TIME ZONE,
+    -- 7.3. Thuộc tính nguồn giữ lại theo quyết định nhóm (lưu tạm đồng hồ taxi)
     "StoreAndFwdFlag" VARCHAR(1),
 
-    -- 7.4. Hệ thống 13 Thước đo định lượng (Base Measures)
-    "TripCount" INT NOT NULL DEFAULT 1,             -- Thước đo Additive: Đếm sản lượng chuyến
+    -- 7.4. Hệ thống 12 Thước đo định lượng (Base Measures; số chuyến dùng COUNT(*))
     "PassengerCount" INT,                           -- Thước đo Additive có điều kiện: Số lượng khách
     "TripDistanceMiles" NUMERIC(18, 6),             -- Quãng đường di chuyển (dặm)
     "TripDurationSeconds" NUMERIC(20, 6),           -- Thời lượng chuyến đi (giây lẻ)
@@ -284,45 +286,27 @@ CREATE TABLE IF NOT EXISTS dds."FactTaxiTrip" (
     "AirportFee" NUMERIC(18, 2),                    -- Phí đón tại sân bay (JFK, LGA) (USD)
     "TotalAmount" NUMERIC(18, 2),                   -- Tổng số tiền giao dịch ghi nhận (USD)
 
-    -- 7.5. Khung cờ chất lượng dữ liệu (Data Quality Framework - Triết lý Preserve & Flag)
+    -- 7.5. Khung cờ chất lượng dữ liệu (5 trường; HasDQIssue suy ra từ 3 cờ usable; rule_version lưu ở meta.batch_log)
     "IsTimeUsable" BOOLEAN NOT NULL DEFAULT FALSE,       -- Cờ hợp lệ thời gian (Dropoff > Pickup, <= 24h, trong miền ngày)
     "IsDistanceUsable" BOOLEAN NOT NULL DEFAULT FALSE,   -- Cờ hợp lệ cự ly (0 < Distance <= 100 miles)
     "IsAmountUsable" BOOLEAN NOT NULL DEFAULT FALSE,     -- Cờ hợp lệ tài chính (Total > 0, Fare >= 0, <= 5000$, đúng cấu thành)
-    "HasDQIssue" BOOLEAN NOT NULL DEFAULT TRUE,          -- Cờ tổng hợp lỗi: NOT (IsTimeUsable AND IsDistanceUsable AND IsAmountUsable)
     "DataQualityFlags" TEXT,                             -- Chuỗi mã lỗi usable không lặp (vd: 'NEGATIVE_FARE;ZERO_DISTANCE')
     "AttributeQualityFlags" TEXT,                        -- Cảnh báo thuộc tính khuyết (vd: 'MISSING_PASSENGER_COUNT')
-    "QualityRuleVersion" VARCHAR(32) NOT NULL DEFAULT 'v1.2', -- Phiên bản rule chất lượng áp dụng
 
-    -- 7.6. Thuộc tính truy vết nguồn gốc (Data Lineage & Chống nạp trùng)
-    "SourceFileName" VARCHAR(255) NOT NULL,              -- Tên tệp nguồn
-    "SourceFileSHA256" CHAR(64) NOT NULL,               -- Mã băm nội dung tệp nguồn
+    -- 7.6. Thuộc tính truy vết nguồn gốc gọn nhẹ (nối logic về meta.file_manifest & meta.batch_log)
     "SourceRowNumber" BIGINT NOT NULL,                   -- Số thứ tự dòng thực tế trong tệp nguồn
-    "LoadBatchID" VARCHAR(64) NOT NULL,                  -- UUID phiên nạp do Mage cấp
-    "LoadedAtUTC" TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC'),
-
-    -- Ràng buộc duy nhất theo nguồn gốc để ngăn chặn trùng lặp bản ghi
-    CONSTRAINT uq_fact_source_lineage UNIQUE ("SourceFileSHA256", "SourceRowNumber")
+    "SourceFileID" INT NOT NULL DEFAULT 0,               -- Tham chiếu logic meta.file_manifest(file_id)
+    "LoadBatchKey" INT NOT NULL DEFAULT 0                -- Tham chiếu logic meta.batch_log(batch_key)
 );
 
 -- ============================================================================
--- 8. HỆ THỐNG CHỈ MỤC TỐI ƯU HÓA HIỆU NĂNG (INDEXING STRATEGY)
+-- 8. HỆ THỐNG CHỈ MỤC TỐI ƯU HÓA HIỆU NĂNG (INDEXING STRATEGY - BẢN TINH GỌN)
 -- ============================================================================
 
--- 8.1. B-Tree Indexes trên toàn bộ 11 Khóa ngoại Fact (Tăng tốc độ JOIN tức thì)
+-- 8.1. Giữ 2 B-Tree Index chọn lọc cao trên FactTaxiTrip (cùng 1 PK TripKey = 3 indexes).
+-- Đã bỏ 10 index cardinality thấp / ít dùng vì tầng BI sẽ đọc qua bảng tổng hợp mart.
 CREATE INDEX IF NOT EXISTS idx_fact_pickup_date ON dds."FactTaxiTrip" ("PickupDateKey");
-CREATE INDEX IF NOT EXISTS idx_fact_dropoff_date ON dds."FactTaxiTrip" ("DropoffDateKey");
-CREATE INDEX IF NOT EXISTS idx_fact_pickup_time ON dds."FactTaxiTrip" ("PickupTimeKey");
-CREATE INDEX IF NOT EXISTS idx_fact_dropoff_time ON dds."FactTaxiTrip" ("DropoffTimeKey");
 CREATE INDEX IF NOT EXISTS idx_fact_pickup_zone ON dds."FactTaxiTrip" ("PickupZoneKey");
-CREATE INDEX IF NOT EXISTS idx_fact_dropoff_zone ON dds."FactTaxiTrip" ("DropoffZoneKey");
-CREATE INDEX IF NOT EXISTS idx_fact_vendor ON dds."FactTaxiTrip" ("VendorKey");
-CREATE INDEX IF NOT EXISTS idx_fact_payment ON dds."FactTaxiTrip" ("PaymentTypeKey");
-CREATE INDEX IF NOT EXISTS idx_fact_ratecode ON dds."FactTaxiTrip" ("RateCodeKey");
-CREATE INDEX IF NOT EXISTS idx_fact_passenger_grp ON dds."FactTaxiTrip" ("PassengerGroupKey");
-CREATE INDEX IF NOT EXISTS idx_fact_distance_band ON dds."FactTaxiTrip" ("DistanceBandKey");
 
--- 8.2. Composite Index trên bộ 3 cờ Usability (Tăng tốc độ truy vấn lọc dữ liệu sạch khi tính KPIs)
-CREATE INDEX IF NOT EXISTS idx_fact_usable_flags ON dds."FactTaxiTrip" ("IsAmountUsable", "IsTimeUsable", "IsDistanceUsable");
-
--- 8.3. GiST Spatial Index trên DimZone (Tối ưu hóa các phép toán không gian PostGIS)
+-- 8.2. GiST Spatial Index trên DimZone (Tối ưu hóa các phép toán không gian PostGIS)
 CREATE INDEX IF NOT EXISTS idx_dimzone_geometry ON dds."DimZone" USING GIST ("ZoneGeometry");

@@ -99,7 +99,10 @@ def read_source():
 def read_fact(cur):
     sums = ', '.join(f'(sum("{fc}") * 100)::bigint as "fact_{s}", count(*) - count("{fc}") as "fact_null_{s}"'
                      for s, fc, _ in MONEY)
-    cur.execute(f'select "SourceFileName", count(*), {sums} from dds."FactTaxiTrip" group by 1')
+    cur.execute(f'''select m.file_name, count(*), {sums}
+                    from dds."FactTaxiTrip" f
+                    join meta.file_manifest m on m.file_id = f."SourceFileID"
+                    group by 1''')
     cols = ['file_nguon', 'so_dong_fact'] + [x for s, _, _ in MONEY for x in (f'fact_{s}', f'fact_null_{s}')]
     return pd.DataFrame(cur.fetchall(), columns=cols)
 

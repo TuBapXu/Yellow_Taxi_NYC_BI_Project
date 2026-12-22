@@ -68,15 +68,21 @@ def verify_seeds():
         check(k['warning_value'] is None and k['warning_operator'] is None, k['kpi_code'])
         filters = []
         for field, val in k['filter_spec'].items():
-            check(val is True or val == {'ne':0}, k['kpi_code'])
-            filters.append(f'"{field}"' + (' IS TRUE' if val is True else ' <> 0'))
+            if val is True:
+                filters.append(f'"{field}" IS TRUE')
+            elif val == {'ne': 0}:
+                filters.append(f'"{field}" <> 0')
+            elif isinstance(val, dict) and list(val.keys()) == ['gt']:
+                filters.append(f'"{field}" > {val["gt"]}')
+            else:
+                raise AssertionError(f"Unsupported filter_spec for {k['kpi_code']}: {field}={val}")
         condition = ' AND '.join(filters) or 'true'
         queries.append(f"""SELECT {k['formula']} FROM (VALUES
-            (1,25.00,20.00,5.00,4.0,900.0,3,1,true,true,true,true,false),
-            (1,-2.00,-2.00,0.00,0.0,0.0,0,0,false,false,false,false,true)
-            ) AS trips("TripCount","TotalAmount","FareAmount","TipAmount","TripDistanceMiles",
+            (25.00,20.00,5.00,4.0,900.0,3,1,true,true,true,true),
+            (-2.00,-2.00,0.00,0.0,0.0,0,0,false,false,false,false)
+            ) AS trips("TotalAmount","FareAmount","TipAmount","TripDistanceMiles",
                        "TripDurationSeconds","PassengerCount","PassengerGroupKey","IsAmountUsable",
-                       "IsTimeUsable","IsDistanceUsable","IsElectronicTipObservable","HasDQIssue")
+                       "IsTimeUsable","IsDistanceUsable","IsElectronicTipObservable")
             WHERE {condition};""")
     values = [float(v) for v in sql('\n'.join(queries)).splitlines()]
     check(values == [expected[code] for code in sorted(expected)], values)

@@ -44,12 +44,15 @@ def query(sql):
         cur.execute(sql)
         return [dict(row) for row in cur.fetchall()]
 report = dict(database=name,phase=phase,dbt_tests=counts)
-report['projection'] = query("""select "SourceFileName" as source_file, count(*) as rows,
- sum("TotalAmount") as total_amount, count(*) filter(where "HasDQIssue") as dq_issues,
- count(*) filter(where "VendorKey"=0) as vendor_key_zero,
- count(*) filter(where "RateCodeKey"=0) as rate_key_zero,
- count(*) filter(where "RateCodeKey"=99) as rate_key_99
- from qa.acceptance_fact_input group by 1 order by 1""")
+report['projection'] = query("""select coalesce(m.file_name, 'mock_yellow_trips.csv') as source_file, count(*) as rows,
+ sum(a."TotalAmount") as total_amount,
+ count(*) filter(where not (a."IsTimeUsable" and a."IsDistanceUsable" and a."IsAmountUsable")) as dq_issues,
+ count(*) filter(where a."VendorKey"=0) as vendor_key_zero,
+ count(*) filter(where a."RateCodeKey"=0) as rate_key_zero,
+ count(*) filter(where a."RateCodeKey"=99) as rate_key_99
+ from qa.acceptance_fact_input a
+ left join meta.file_manifest m on m.file_id = a."SourceFileID"
+ group by 1 order by 1""")
 report['staging'] = query('select source_file_name,count(*) as rows,sum(total_amount) as total_amount from staging.stg_yellow_trips group by 1 order by 1')
 report['rejects'] = query('select count(*) as rows from staging.stg_yellow_trips_rejects')[0]['rows']
 report['rate99_flags'] = query("""select count(*) as rate99_rows,

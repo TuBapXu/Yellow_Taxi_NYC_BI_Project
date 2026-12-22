@@ -21,8 +21,8 @@ def backfill_handover_gate(rebuild_data, *args, **kwargs):
     UP03 - Block 6: Handover Verification Gate động (KHÔNG hard-code 36 file / 108.870.632 dòng).
     Kiểm tra 5 tiêu chí trên tập tệp mục tiêu của phiên chạy:
       1. relpersistence = 'p' (LOGGED)
-      2. Đủ 14 B-Tree Indexes (và không còn index tạm)
-      3. Đủ 13 Constraints hợp lệ (1 PK, 1 Unique Lineage, 11 FKs convalidated=true -> 0 Orphan FKs)
+      2. Đủ 3 B-Tree Indexes thiết yếu (1 PK + PickupDateKey + PickupZoneKey; không còn index tạm/cũ)
+      3. Đủ 12 Constraints hợp lệ (1 PK, 11 FKs convalidated=true -> 0 Orphan FKs)
       4. Từng file đối soát khớp 100%: Fact + Quarantine == Footer total_rows
       5. Niêm phong trạng thái file -> PUBLISHED / COMPLETED_WITH_QUARANTINE và chốt LSET trên meta.etl_watermark
     """
@@ -31,7 +31,7 @@ def backfill_handover_gate(rebuild_data, *args, **kwargs):
     allow_quarantine = bool(kwargs.get('allow_quarantine', True))
 
     print(
-        f"[BACKFILL 6/7: HANDOVER GATE] run_id={run_id} | Kiểm chứng {len(all_file_names)} tệp...",
+        f"[BACKFILL 6/8: HANDOVER GATE] run_id={run_id} | Kiểm chứng {len(all_file_names)} tệp...",
         flush=True,
     )
     t0 = time.time()

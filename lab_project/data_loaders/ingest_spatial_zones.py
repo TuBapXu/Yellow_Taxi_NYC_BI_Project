@@ -36,12 +36,19 @@ def load_and_ingest_zones(*args, **kwargs):
     Task S01 (stinh): Nạp Zone Lookup CSV (265 mã) và Shapefile (263 đa giác) vào tầng staging.
     Hỗ trợ tự động tìm file trong /home/src/external_data.
     """
-    data_dir = Path(kwargs.get('data_dir', '/home/src/external_data'))
+    primary_dir = Path(kwargs.get('zones_dir') or kwargs.get('data_dir') or '/home/src/external_data')
+    fallback_dir = Path('/home/src/external_data')
+    search_dirs = [primary_dir] if primary_dir == fallback_dir else [primary_dir, fallback_dir]
 
-    # 1. Tìm file CSV Lookup
-    csv_candidates = list(data_dir.glob('*zone*lookup*.csv'))
+    # 1. Tìm file CSV Lookup (hỗ trợ khi data_dir trỏ tới thư mục con chỉ chứa Parquet)
+    csv_candidates = []
+    for d in search_dirs:
+        if d.exists():
+            csv_candidates = list(d.glob('*zone*lookup*.csv')) or list(d.rglob('*zone*lookup*.csv'))
+            if csv_candidates:
+                break
     if not csv_candidates:
-        raise FileNotFoundError(f"Không tìm thấy file taxi_zone_lookup.csv trong {data_dir}")
+        raise FileNotFoundError(f"Không tìm thấy file taxi_zone_lookup.csv trong {[str(d) for d in search_dirs]}")
     csv_path = csv_candidates[0]
     csv_sha256 = compute_sha256(csv_path)
 
@@ -56,9 +63,14 @@ def load_and_ingest_zones(*args, **kwargs):
     })
 
     # 2. Tìm file Shapefile (.shp hoặc .zip)
-    shp_candidates = list(data_dir.glob('**/taxi_zones.shp')) + list(data_dir.glob('*taxi_zones*.zip'))
+    shp_candidates = []
+    for d in search_dirs:
+        if d.exists():
+            shp_candidates = list(d.glob('**/taxi_zones.shp')) + list(d.glob('*taxi_zones*.zip'))
+            if shp_candidates:
+                break
     if not shp_candidates:
-        raise FileNotFoundError(f"Không tìm thấy taxi_zones.shp hoặc taxi_zones.zip trong {data_dir}")
+        raise FileNotFoundError(f"Không tìm thấy taxi_zones.shp hoặc taxi_zones.zip trong {[str(d) for d in search_dirs]}")
     shp_path = shp_candidates[0]
     shp_sha256 = compute_sha256(shp_path)
 

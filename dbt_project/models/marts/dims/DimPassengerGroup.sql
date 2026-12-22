@@ -1,9 +1,12 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='"PassengerGroupKey"',
+    merge_exclude_columns=['PassengerGroupKey'],
     alias='DimPassengerGroup',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"PassengerGroupKey\");",
+        "{{ ensure_dim_pk('PassengerGroupKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_PassengerGroupKey_fkey', 'PassengerGroupKey', 'DimPassengerGroup', 'PassengerGroupKey') }}"
     ]
 ) }}

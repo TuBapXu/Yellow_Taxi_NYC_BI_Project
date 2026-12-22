@@ -1,0 +1,1262 @@
+{
+  "started_at_utc": "2026-12-20T11:21:27.246447+00:00",
+  "test_db": "dw_up05_e2e_test",
+  "scenarios": {
+    "E1_multifile_mage_run": {
+      "status": "PASS",
+      "duration_seconds": 209.97,
+      "log_file": "reports/up05/logs/e1_multifile_mage_run.log",
+      "run_id": "master_20261220T112201Z_a4dcb4",
+      "staging_relpersistence": "p",
+      "manifest": [
+        {
+          "fact_rows": 2000,
+          "file_name": "yellow_tripdata_2021-01.parquet",
+          "total_rows": 2000,
+          "load_status": "PUBLISHED",
+          "staged_rows": 2000,
+          "quarantine_rows": 0,
+          "source_schema_version": "v1_2021_2022"
+        },
+        {
+          "fact_rows": 2000,
+          "file_name": "yellow_tripdata_2024-01.parquet",
+          "total_rows": 2003,
+          "load_status": "COMPLETED_WITH_QUARANTINE",
+          "staged_rows": 2003,
+          "quarantine_rows": 3,
+          "source_schema_version": "v2_2023"
+        }
+      ],
+      "fact_by_file": [
+        {
+          "rows": 2000,
+          "date_ood_rows": 0,
+          "SourceFileName": "yellow_tripdata_2021-01.parquet",
+          "distinct_trips": 2000
+        },
+        {
+          "rows": 2000,
+          "date_ood_rows": 0,
+          "SourceFileName": "yellow_tripdata_2024-01.parquet",
+          "distinct_trips": 2000
+        }
+      ],
+      "quarantine_rows": [
+        {
+          "source_file_name": "yellow_tripdata_2024-01.parquet",
+          "quarantine_reason": "TYPE_CAST_ERROR",
+          "source_row_number": 2001
+        },
+        {
+          "source_file_name": "yellow_tripdata_2024-01.parquet",
+          "quarantine_reason": "TYPE_CAST_ERROR",
+          "source_row_number": 2002
+        },
+        {
+          "source_file_name": "yellow_tripdata_2024-01.parquet",
+          "quarantine_reason": "TYPE_CAST_ERROR",
+          "source_row_number": 2003
+        }
+      ],
+      "orphaned_fks": 0,
+      "watermark": {
+        "cet": null,
+        "lset": "2026-12-20T11:25:01.880468+00:00",
+        "updated_at": "2026-12-20T11:25:01.880469+00:00",
+        "active_run_id": null,
+        "pipeline_name": "master_etl_pipeline",
+        "last_success_run_id": "master_20261220T112201Z_a4dcb4"
+      },
+      "monitor_steps": [
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": 0,
+          "rows_out": 0,
+          "block_uuid": "recover_stale_batches",
+          "quarantine_rows": null,
+          "duration_seconds": 0.23
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": 2,
+          "rows_out": 2,
+          "block_uuid": "scan_parquet_manifest",
+          "quarantine_rows": null,
+          "duration_seconds": 0.11
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": 4003,
+          "rows_out": 4003,
+          "block_uuid": "export_parquet_chunks",
+          "quarantine_rows": null,
+          "duration_seconds": 3.82
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": null,
+          "block_uuid": "dbt_staging_and_dims",
+          "quarantine_rows": null,
+          "duration_seconds": 34.24
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": 3,
+          "block_uuid": "load_quarantine",
+          "quarantine_rows": 3,
+          "duration_seconds": 14.24
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": 4000,
+          "block_uuid": "dbt_fact_incremental",
+          "quarantine_rows": null,
+          "duration_seconds": 26.12
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": 4003,
+          "rows_out": 4000,
+          "block_uuid": "quality_audit_and_tests",
+          "quarantine_rows": 3,
+          "duration_seconds": 26.39
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": 4000,
+          "rows_out": 318,
+          "block_uuid": "dbt_build_bi_marts",
+          "quarantine_rows": null,
+          "duration_seconds": 52.8
+        },
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "status": "SUCCESS",
+          "rows_in": 4003,
+          "rows_out": 4000,
+          "block_uuid": "record_benchmark_metrics",
+          "quarantine_rows": 3,
+          "duration_seconds": 0.08
+        }
+      ]
+    },
+    "E2_idempotent_rerun": {
+      "status": "PASS",
+      "duration_seconds": 39.11,
+      "log_file": "reports/up05/logs/e2_idempotent_rerun.log",
+      "fact_delta": 0,
+      "quarantine_delta": 0,
+      "lset_unchanged": true,
+      "watermark_after": {
+        "cet": null,
+        "lset": "2026-12-20T11:25:01.880468+00:00",
+        "updated_at": "2026-12-20T11:25:39.03156+00:00",
+        "active_run_id": null,
+        "pipeline_name": "master_etl_pipeline",
+        "last_success_run_id": "master_20261220T112201Z_a4dcb4"
+      },
+      "rerun_summary": {
+        "run_id": "master_20261220T112535Z_edab0f",
+        "run_status": "SUCCESS",
+        "block_steps": 9,
+        "failed_steps": 0,
+        "skipped_steps": 7,
+        "success_steps": 2
+      },
+      "quarantine_rerun_tail": [
+        "\u001b[0m11:25:49  Registered adapter: postgres=1.8.0",
+        "\u001b[0m11:25:53  Found 26 models, 176 data tests, 8 seeds, 3 sources, 453 macros",
+        "\u001b[0m11:25:53  ==> quarantine: yellow_tripdata_2021-01.parquet = 0 dong",
+        "\u001b[0m11:25:53  ==> quarantine: yellow_tripdata_2024-01.parquet = 3 dong"
+      ]
+    },
+    "E3_dynamic_dq_and_kpi": {
+      "status": "PASS",
+      "duration_seconds": 11.74,
+      "date_window_2021_01": {
+        "domain_end": "2024-01-01",
+        "domain_start": "2020-12-31",
+        "rule_version": "v1.2"
+      },
+      "date_window_2024_01": {
+        "domain_end": "2024-02-01",
+        "domain_start": "2023-12-31",
+        "rule_version": "v1.2"
+      },
+      "dq_distance_outlier_transition": {
+        "baseline_100mi": {
+          "outlier_rows": 0,
+          "unusable_distance_rows": 76
+        },
+        "tightened_1mi": {
+          "outlier_rows": 3126,
+          "unusable_distance_rows": 3202
+        },
+        "disabled": {
+          "outlier_rows": 0,
+          "unusable_distance_rows": 76
+        },
+        "restored_100mi": {
+          "outlier_rows": 0,
+          "unusable_distance_rows": 76
+        }
+      },
+      "kpi_evaluations": {
+        "AVG_DISTANCE": {
+          "name": "Quãng đường trung bình",
+          "unit": "dặm/chuyến",
+          "value": 3.055133
+        },
+        "AVG_DURATION": {
+          "name": "Thời gian trung bình",
+          "unit": "phút/chuyến",
+          "value": 16.031862
+        },
+        "AVG_FARE": {
+          "name": "Cước trung bình mỗi chuyến",
+          "unit": "USD/chuyến",
+          "value": 15.34156
+        },
+        "AVG_PASSENGERS": {
+          "name": "Số khách trung bình mỗi chuyến",
+          "unit": "khách/chuyến",
+          "value": 1.61519
+        },
+        "AVG_SPEED": {
+          "name": "Tốc độ trung bình",
+          "unit": "mph",
+          "value": 11.374892
+        },
+        "DQ_ISSUE_RATE": {
+          "name": "Tỷ lệ dòng có lỗi DQ",
+          "unit": "%",
+          "value": 0.026
+        },
+        "REVENUE_GROSS": {
+          "name": "Doanh thu gộp",
+          "unit": "USD",
+          "value": 87905.06
+        },
+        "REVENUE_USABLE": {
+          "name": "Doanh thu đủ điều kiện",
+          "unit": "USD",
+          "value": 88628.51
+        },
+        "TIP_RATE": {
+          "name": "Tỷ lệ tip",
+          "unit": "%",
+          "value": 0.235749
+        },
+        "TRIPS_GROSS": {
+          "name": "Tổng chuyến",
+          "unit": "chuyến",
+          "value": 4000.0
+        }
+      },
+      "kpi_warning_toggle": {
+        "threshold_0_001_alert": true,
+        "threshold_0_99_alert": false
+      }
+    },
+    "E4_docker_kill_mid_staging": {
+      "status": "PASS",
+      "duration_seconds": 237.0,
+      "log_file": "reports/up05/logs/e4_docker_kill_mid_staging.log",
+      "kill_exit_code": 137,
+      "crash_state": {
+        "manifest": {
+          "fact_rows": 0,
+          "file_name": "yellow_tripdata_2023-12.parquet",
+          "load_status": "PROCESSING",
+          "staged_rows": 0,
+          "current_batch_id": "09b517fe-fe17-4d99-a8d9-e8ce1d34947f"
+        },
+        "batch_log": {
+          "batch_id": "09b517fe-fe17-4d99-a8d9-e8ce1d34947f",
+          "batch_status": "STARTED",
+          "processed_records": 0
+        },
+        "stuck_running_steps": [
+          {
+            "run_id": "master_1_20261220T112616Z_218e6c",
+            "status": "RUNNING",
+            "block_uuid": "export_parquet_chunks",
+            "finished_at": null,
+            "step_run_id": 22
+          }
+        ],
+        "fact_rows_2023_12": 0
+      },
+      "recovery_state": {
+        "recover_step": {
+          "run_id": "master_20261220T112639Z_bae075",
+          "status": "SUCCESS",
+          "details": {
+            "recovery_mode": "resume",
+            "recovered_files": [
+              {
+                "action": "ROLLBACK_TO_PENDING",
+                "reason": "Auto-rolled back unfinished PROCESSING file (batch=09b517fe-fe17-4d99-a8d9-e8ce1d34947f) to PENDING",
+                "file_id": 5,
+                "file_name": "yellow_tripdata_2023-12.parquet",
+                "new_status": "PENDING",
+                "previous_status": "PROCESSING",
+                "rolled_back_batch_id": "09b517fe-fe17-4d99-a8d9-e8ce1d34947f"
+              }
+            ],
+            "resumed_checkpoints": [],
+            "closed_running_steps": 1,
+            "closed_started_batches": 0,
+            "terminated_zombie_backends": []
+          },
+          "rows_out": 1
+        },
+        "old_batch_after": {
+          "batch_id": "09b517fe-fe17-4d99-a8d9-e8ce1d34947f",
+          "batch_status": "FAILED",
+          "error_message": "Recovered after crash: Auto-rolled back unfinished PROCESSING file (batch=09b517fe-fe17-4d99-a8d9-e8ce1d34947f) to PENDING"
+        },
+        "old_step_after": {
+          "status": "FAILED",
+          "step_run_id": 22,
+          "error_message": "Aborted: recovered after process crash / power loss (Stage-Level Resume)"
+        },
+        "manifest_after": {
+          "fact_rows": 120000,
+          "file_name": "yellow_tripdata_2023-12.parquet",
+          "load_status": "PUBLISHED",
+          "staged_rows": 120000,
+          "quarantine_rows": 0,
+          "current_batch_id": "69ccfa17-5bb1-41d0-8471-e507044a9ecf"
+        },
+        "fact_rows_2023_12": 120000,
+        "duplicates": 0,
+        "orphaned_fks": 0,
+        "watermark_after": {
+          "cet": null,
+          "lset": "2026-12-20T11:26:40.057467+00:00",
+          "updated_at": "2026-12-20T11:29:52.48816+00:00",
+          "active_run_id": null,
+          "pipeline_name": "master_etl_pipeline",
+          "last_success_run_id": "master_20261220T112639Z_bae075"
+        }
+      }
+    },
+    "E5_docker_kill_post_fact": {
+      "status": "PASS",
+      "duration_seconds": 250.77,
+      "log_file": "reports/up05/logs/e5_docker_kill_post_fact.log",
+      "kill_exit_code": 137,
+      "crash_state": {
+        "manifest": {
+          "fact_rows": 120000,
+          "file_name": "yellow_tripdata_2023-12.parquet",
+          "load_status": "FACT_LOADED",
+          "staged_rows": 120000,
+          "current_batch_id": "a84fe50d-cf62-4bc5-a4da-b62e7c6af66c"
+        },
+        "committed_fact_rows_2023_12": 120000,
+        "committed_staging_rows_2023_12": 120000,
+        "stuck_running_steps": [
+          {
+            "run_id": "master_1_20261220T113014Z_bdf386",
+            "status": "RUNNING",
+            "block_uuid": "quality_audit_and_tests",
+            "step_run_id": 38
+          }
+        ]
+      },
+      "recovery_state": {
+        "recover_step": {
+          "run_id": "master_scan_20261220T113152Z_a72515",
+          "status": "SUCCESS",
+          "details": {
+            "recovery_mode": "resume",
+            "recovered_files": [],
+            "resumed_checkpoints": [
+              {
+                "action": "RESUME_FROM_FACT_LOADED",
+                "reason": "Verified intact Fact+Staging checkpoint (fact=120,000, quarantine=0)",
+                "file_id": 5,
+                "batch_id": "a84fe50d-cf62-4bc5-a4da-b62e7c6af66c",
+                "file_name": "yellow_tripdata_2023-12.parquet",
+                "verification": {
+                  "fact": {
+                    "batch_id": "a84fe50d-cf62-4bc5-a4da-b62e7c6af66c",
+                    "fact_rows": 120000,
+                    "expected_rows": 120000,
+                    "distinct_trips": 120000,
+                    "quarantine_rows": 0,
+                    "manifest_fact_rows": 120000,
+                    "matching_fact_sha_rows": 120000,
+                    "matching_quar_sha_rows": 0
+                  },
+                  "staging": {
+                    "batch_id": "a84fe50d-cf62-4bc5-a4da-b62e7c6af66c",
+                    "staging_rows": 120000,
+                    "expected_rows": 120000,
+                    "matching_sha_rows": 120000
+                  },
+                  "flagged_view": true
+                },
+                "previous_status": "FACT_LOADED",
+                "checkpoint_status": "FACT_LOADED"
+              }
+            ],
+            "closed_running_steps": 1,
+            "closed_started_batches": 0,
+            "terminated_zombie_backends": []
+          },
+          "rows_out": 1
+        },
+        "resumed_run_steps": [
+          {
+            "status": "SKIPPED",
+            "block_uuid": "export_parquet_chunks",
+            "skip_reason": "RESUMED_FROM_FACT_LOADED",
+            "duration_seconds": 0.75
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "dbt_staging_and_dims",
+            "skip_reason": "RESUMED_PAST_STAGING_AND_DIMS",
+            "duration_seconds": 0.02
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "load_quarantine",
+            "skip_reason": "RESUMED_PAST_QUARANTINE",
+            "duration_seconds": 0.02
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "dbt_fact_incremental",
+            "skip_reason": "RESUMED_FROM_FACT_LOADED",
+            "duration_seconds": 0.03
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "quality_audit_and_tests",
+            "skip_reason": null,
+            "duration_seconds": 71.46
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "dbt_build_bi_marts",
+            "skip_reason": null,
+            "duration_seconds": 62.39
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "record_benchmark_metrics",
+            "skip_reason": null,
+            "duration_seconds": 0.08
+          }
+        ],
+        "manifest_after": {
+          "fact_rows": 120000,
+          "file_name": "yellow_tripdata_2023-12.parquet",
+          "load_status": "PUBLISHED",
+          "staged_rows": 120000,
+          "current_batch_id": "a84fe50d-cf62-4bc5-a4da-b62e7c6af66c"
+        },
+        "fact_batches_after": [
+          {
+            "rows": 120000,
+            "LoadBatchID": "a84fe50d-cf62-4bc5-a4da-b62e7c6af66c",
+            "distinct_trips": 120000
+          }
+        ],
+        "preserved_original_batch_id": true,
+        "orphaned_fks": 0,
+        "watermark_after": {
+          "cet": null,
+          "lset": "2026-12-20T11:31:54.020173+00:00",
+          "updated_at": "2026-12-20T11:34:09.103089+00:00",
+          "active_run_id": null,
+          "pipeline_name": "master_etl_pipeline",
+          "last_success_run_id": "master_1_20261220T113154Z_c4ded9"
+        }
+      }
+    },
+    "E6_quarantine_and_hard_gate_fail": {
+      "status": "PASS",
+      "duration_seconds": 304.7,
+      "log_file": "reports/up05/logs/e6_hard_gate_fail_and_recovery.log",
+      "hard_gate_failure": {
+        "manifest": {
+          "fact_rows": 1000,
+          "file_name": "yellow_tripdata_2023-11.parquet",
+          "load_status": "FAILED",
+          "staged_rows": 1002,
+          "error_message": "HARD_GATE_FAILED: dbt test failed (exit=1); fact_rows(999) != staged_rows(1000); raw_rows(1002) != fact_rows(999) + quarantine_rows(2)",
+          "quarantine_rows": 2
+        },
+        "step": {
+          "run_id": "up05_hard_gate_fail_probe",
+          "status": "FAILED",
+          "block_uuid": "quality_audit_and_tests",
+          "error_message": "HARD_GATE_FAILED: dbt test failed (exit=1); fact_rows(999) != staged_rows(1000); raw_rows(1002) != fact_rows(999) + quarantine_rows(2)"
+        },
+        "lset_unchanged": true,
+        "watermark_released": true,
+        "existing_fact_protected": true
+      },
+      "recovery_after_fail": {
+        "manifest": {
+          "fact_rows": 1000,
+          "file_name": "yellow_tripdata_2023-11.parquet",
+          "load_status": "COMPLETED_WITH_QUARANTINE",
+          "staged_rows": 1002,
+          "quarantine_rows": 2
+        },
+        "quarantine_2023_11": 2,
+        "total_fact_rows": 125000,
+        "total_quarantine_rows": 5,
+        "orphaned_fks": 0,
+        "watermark": {
+          "cet": null,
+          "lset": "2026-12-20T11:36:45.06515+00:00",
+          "updated_at": "2026-12-20T11:39:08.882908+00:00",
+          "active_run_id": null,
+          "pipeline_name": "master_etl_pipeline",
+          "last_success_run_id": "master_20261220T113644Z_c45492"
+        }
+      }
+    },
+    "E8_stage_checkpoint_resume_matrix": {
+      "status": "PASS",
+      "duration_seconds": 862.81,
+      "log_file": "reports/up05/logs/e8_stage_checkpoint_resume_matrix.log",
+      "E8a_staged_docker_kill_resume": {
+        "kill_exit_code": 137,
+        "preserved_batch_id": "beec2a63-bcc7-409c-b7b5-89216182e4f3",
+        "steps": [
+          {
+            "status": "SUCCESS",
+            "block_uuid": "recover_stale_batches",
+            "skip_reason": null,
+            "duration_seconds": 0.6
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "scan_parquet_manifest",
+            "skip_reason": null,
+            "duration_seconds": 0.13
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "export_parquet_chunks",
+            "skip_reason": "RESUMED_FROM_STAGED",
+            "duration_seconds": 0.81
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "dbt_staging_and_dims",
+            "skip_reason": null,
+            "duration_seconds": 21.1
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "load_quarantine",
+            "skip_reason": null,
+            "duration_seconds": 14.18
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "dbt_fact_incremental",
+            "skip_reason": null,
+            "duration_seconds": 31.43
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "quality_audit_and_tests",
+            "skip_reason": null,
+            "duration_seconds": 28.86
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "dbt_build_bi_marts",
+            "skip_reason": null,
+            "duration_seconds": 44.37
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "record_benchmark_metrics",
+            "skip_reason": null,
+            "duration_seconds": 0.07
+          }
+        ],
+        "fact_batches": [
+          {
+            "rows": 40000,
+            "LoadBatchID": "beec2a63-bcc7-409c-b7b5-89216182e4f3",
+            "distinct_trips": 40000
+          }
+        ]
+      },
+      "E8b_audited_resume": {
+        "steps": [
+          {
+            "status": "SUCCESS",
+            "block_uuid": "recover_stale_batches",
+            "skip_reason": null,
+            "duration_seconds": 0.69
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "scan_parquet_manifest",
+            "skip_reason": null,
+            "duration_seconds": 0.14
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "export_parquet_chunks",
+            "skip_reason": "RESUMED_FROM_AUDITED",
+            "duration_seconds": 0.04
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "dbt_staging_and_dims",
+            "skip_reason": "RESUMED_PAST_STAGING_AND_DIMS",
+            "duration_seconds": 0.04
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "load_quarantine",
+            "skip_reason": "RESUMED_PAST_QUARANTINE",
+            "duration_seconds": 0.04
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "dbt_fact_incremental",
+            "skip_reason": "RESUMED_FROM_AUDITED",
+            "duration_seconds": 0.04
+          },
+          {
+            "status": "SKIPPED",
+            "block_uuid": "quality_audit_and_tests",
+            "skip_reason": "RESUMED_FROM_AUDITED",
+            "duration_seconds": 0.09
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "dbt_build_bi_marts",
+            "skip_reason": null,
+            "duration_seconds": 67.63
+          },
+          {
+            "status": "SUCCESS",
+            "block_uuid": "record_benchmark_metrics",
+            "skip_reason": null,
+            "duration_seconds": 0.26
+          }
+        ],
+        "manifest_after": {
+          "fact_rows": 500,
+          "load_status": "PUBLISHED"
+        }
+      },
+      "E8c_self_healing_fallbacks": {
+        "downgrade_fact_to_staged": {
+          "steps": [
+            {
+              "status": "SUCCESS",
+              "block_uuid": "recover_stale_batches",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "scan_parquet_manifest",
+              "skip_reason": null
+            },
+            {
+              "status": "SKIPPED",
+              "block_uuid": "export_parquet_chunks",
+              "skip_reason": "RESUMED_FROM_STAGED"
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "dbt_staging_and_dims",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "load_quarantine",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "dbt_fact_incremental",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "quality_audit_and_tests",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "dbt_build_bi_marts",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "record_benchmark_metrics",
+              "skip_reason": null
+            }
+          ],
+          "fact_rows": 500
+        },
+        "fallback_wiped_staged_to_pending": {
+          "steps": [
+            {
+              "status": "SUCCESS",
+              "block_uuid": "recover_stale_batches",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "scan_parquet_manifest",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "export_parquet_chunks",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "dbt_staging_and_dims",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "load_quarantine",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "dbt_fact_incremental",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "quality_audit_and_tests",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "dbt_build_bi_marts",
+              "skip_reason": null
+            },
+            {
+              "status": "SUCCESS",
+              "block_uuid": "record_benchmark_metrics",
+              "skip_reason": null
+            }
+          ],
+          "fact_rows": 500
+        }
+      },
+      "orphaned_fks": 0
+    },
+    "E7_monitor_views_and_full_load": {
+      "status": "PASS",
+      "duration_seconds": 1.06,
+      "master_run_summaries": [
+        {
+          "run_id": "master_20261220T112201Z_a4dcb4",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 9,
+          "total_attempts": 9,
+          "total_rows_out": 4003,
+          "total_quarantine_rows": 3,
+          "total_duration_seconds": 180.29
+        },
+        {
+          "run_id": "master_20261220T112535Z_edab0f",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 7,
+          "success_steps": 2,
+          "total_attempts": 9,
+          "total_rows_out": 0,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 3.39
+        },
+        {
+          "run_id": "master_scan_20261220T112616Z_9e057e",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 2,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 2,
+          "total_attempts": 2,
+          "total_rows_out": 1,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 0.32
+        },
+        {
+          "run_id": "master_1_20261220T112616Z_218e6c",
+          "file_steps": 0,
+          "run_status": "FAILED",
+          "block_steps": 1,
+          "failed_steps": 1,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 0,
+          "total_attempts": 1,
+          "total_rows_out": 0,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 23.45
+        },
+        {
+          "run_id": "master_20261220T112639Z_bae075",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 9,
+          "total_attempts": 9,
+          "total_rows_out": 120000,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 192.4
+        },
+        {
+          "run_id": "master_scan_20261220T113013Z_ef1d2e",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 2,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 2,
+          "total_attempts": 2,
+          "total_rows_out": 1,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 0.23
+        },
+        {
+          "run_id": "master_1_20261220T113014Z_bdf386",
+          "file_steps": 0,
+          "run_status": "FAILED",
+          "block_steps": 5,
+          "failed_steps": 1,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 4,
+          "total_attempts": 5,
+          "total_rows_out": 120000,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 98.35
+        },
+        {
+          "run_id": "master_scan_20261220T113152Z_a72515",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 2,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 2,
+          "total_attempts": 2,
+          "total_rows_out": 1,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 1.25
+        },
+        {
+          "run_id": "master_1_20261220T113154Z_c4ded9",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 7,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 4,
+          "success_steps": 3,
+          "total_attempts": 7,
+          "total_rows_out": 120000,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 135.08
+        },
+        {
+          "run_id": "up05_hard_gate_fail_probe",
+          "file_steps": 0,
+          "run_status": "FAILED",
+          "block_steps": 7,
+          "failed_steps": 1,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 6,
+          "total_attempts": 7,
+          "total_rows_out": 1002,
+          "total_quarantine_rows": 2,
+          "total_duration_seconds": 112.25
+        },
+        {
+          "run_id": "master_20261220T113644Z_c45492",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 9,
+          "total_attempts": 9,
+          "total_rows_out": 1002,
+          "total_quarantine_rows": 2,
+          "total_duration_seconds": 143.65
+        },
+        {
+          "run_id": "master_scan_20261220T113927Z_6028df",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 2,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 2,
+          "total_attempts": 2,
+          "total_rows_out": 1,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 0.19
+        },
+        {
+          "run_id": "master_1_20261220T113927Z_f2005b",
+          "file_steps": 0,
+          "run_status": "FAILED",
+          "block_steps": 2,
+          "failed_steps": 1,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 1,
+          "total_attempts": 2,
+          "total_rows_out": 40000,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 23.16
+        },
+        {
+          "run_id": "master_20261220T113950Z_3b4886",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 1,
+          "success_steps": 8,
+          "total_attempts": 9,
+          "total_rows_out": 40000,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 144.86
+        },
+        {
+          "run_id": "up05_audited_crash_probe",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 7,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 7,
+          "total_attempts": 7,
+          "total_rows_out": 500,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 122.8
+        },
+        {
+          "run_id": "master_20261220T114457Z_32c643",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 5,
+          "success_steps": 4,
+          "total_attempts": 9,
+          "total_rows_out": 1259,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 74.15
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 1,
+          "success_steps": 8,
+          "total_attempts": 9,
+          "total_rows_out": 1259,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 175.98
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "file_steps": 0,
+          "run_status": "SUCCESS",
+          "block_steps": 9,
+          "failed_steps": 0,
+          "pipeline_name": "master_etl_pipeline",
+          "running_steps": 0,
+          "skipped_steps": 0,
+          "success_steps": 9,
+          "total_attempts": 9,
+          "total_rows_out": 1259,
+          "total_quarantine_rows": 0,
+          "total_duration_seconds": 179.37
+        }
+      ],
+      "monitor_recent_20": [
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 500,
+          "block_uuid": "record_benchmark_metrics",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 0.1
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 1259,
+          "block_uuid": "dbt_build_bi_marts",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 79.53
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 500,
+          "block_uuid": "quality_audit_and_tests",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 27.71
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": 500,
+          "block_uuid": "dbt_fact_incremental",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 25.4
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": 0,
+          "block_uuid": "load_quarantine",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 15.76
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": null,
+          "block_uuid": "dbt_staging_and_dims",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 25.34
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 500,
+          "block_uuid": "export_parquet_chunks",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 0.7
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": 1,
+          "rows_out": 1,
+          "block_uuid": "scan_parquet_manifest",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 0.12
+        },
+        {
+          "run_id": "master_20261220T115026Z_ba1d0b",
+          "status": "SUCCESS",
+          "rows_in": 1,
+          "rows_out": 1,
+          "block_uuid": "recover_stale_batches",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 0.6
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 500,
+          "block_uuid": "record_benchmark_metrics",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 0.1
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 1259,
+          "block_uuid": "dbt_build_bi_marts",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 63.6
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 500,
+          "block_uuid": "quality_audit_and_tests",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 28.79
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": 500,
+          "block_uuid": "dbt_fact_incremental",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 24.98
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": 0,
+          "block_uuid": "load_quarantine",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 22.54
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": null,
+          "rows_out": null,
+          "block_uuid": "dbt_staging_and_dims",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 30.17
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SKIPPED",
+          "rows_in": null,
+          "rows_out": null,
+          "block_uuid": "export_parquet_chunks",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 0.07
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": 1,
+          "rows_out": 1,
+          "block_uuid": "scan_parquet_manifest",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 0.14
+        },
+        {
+          "run_id": "master_20261220T114650Z_384656",
+          "status": "SUCCESS",
+          "rows_in": 1,
+          "rows_out": 1,
+          "block_uuid": "recover_stale_batches",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 0.71
+        },
+        {
+          "run_id": "master_20261220T114457Z_32c643",
+          "status": "SUCCESS",
+          "rows_in": 500,
+          "rows_out": 500,
+          "block_uuid": "record_benchmark_metrics",
+          "error_preview": "",
+          "quarantine_rows": 0,
+          "duration_seconds": 0.26
+        },
+        {
+          "run_id": "master_20261220T114457Z_32c643",
+          "status": "SUCCESS",
+          "rows_in": 0,
+          "rows_out": 1259,
+          "block_uuid": "dbt_build_bi_marts",
+          "error_preview": "",
+          "quarantine_rows": null,
+          "duration_seconds": 67.63
+        }
+      ],
+      "stuck_running_steps": 0,
+      "up03_full_load_regression": {
+        "skipped": true
+      }
+    }
+  },
+  "overall_status": "PASS",
+  "finished_at_utc": "2026-12-20T11:53:45.256651+00:00",
+  "total_duration_seconds": 1938.01
+}

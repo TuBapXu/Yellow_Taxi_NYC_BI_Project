@@ -1,20 +1,23 @@
+{% set use_row_delete = var('b01_use_mock', false) or var('fact_full_reload', false) %}
 {{ config(
     materialized='incremental',
     alias='FactTaxiTrip',
     quoting={'identifier': true},
-    unique_key=None if var('s03_fast_append', false) else '"TripKey"',
-    incremental_strategy='append' if var('s03_fast_append', false) else 'delete+insert',
+    unique_key='"TripKey"' if use_row_delete else None,
+    incremental_strategy='delete+insert' if use_row_delete else 'append',
     pre_hook=[
         "SET LOCAL synchronous_commit = off;",
-        "SET LOCAL work_mem = '256MB';"
+        "SET LOCAL work_mem = '256MB';",
+        "SET LOCAL jit = off;",
+        "{{ fact_cleanup_before_insert() }}"
     ]
 ) }}
 
 {#
-  TASK T02 (TTU) & S03 (STINH) - MÔ HÌNH FACT TRUNG TÂM dds."FactTaxiTrip" (SINGLE DDS)
+  TASK T02 (TTU) & S03 (STINH) - MÔ HÌNH FACT TRUNG TÂM dds."FactTaxiTrip" (SINGLE DDS v1.3)
   - Grain: 1 dòng / 1 giao dịch chuyến xe riêng lẻ kết thúc thành công
   - 11 Role-playing Foreign Keys với quy ước khóa mặc định Key = 0 (Zero Orphaned FKs)
-  - 40 Cột chuẩn hóa 100% theo Data Contract v1.2 & DDL PostgreSQL 16
+  - 33 Cột tinh gọn theo Data Contract v1.3 (giữ StoreAndFwdFlag; chuẩn hóa SourceFileID & LoadBatchKey)
   - Hỗ trợ s03_fast_append=true khi chạy Bulk Load 36 tháng và delete+insert mặc định
 #}
 
@@ -23,13 +26,31 @@ with flagged_trips as (
     from {{ ref('stg_trips_flagged') }} f
     {% if is_incremental() and not var('b01_use_mock', false) and not var('fact_full_reload', false) %}
         {% if var('source_file_name', none) is not none %}
-            where f.source_file_name = '{{ var("source_file_name") }}'
+            where f.source_file_name = '{{ var("source_file_name") | replace("'", "''") }}'
+        {% elif var('source_file_names', none) is not none %}
+            where f.source_file_name in (
+                {% for fname in var('source_file_names') %}
+                    '{{ fname | replace("'", "''") }}'{% if not loop.last %}, {% endif %}
+                {% endfor %}
+            )
         {% elif var('load_batch_id', none) is not none %}
             where f.load_batch_id = '{{ var("load_batch_id") }}'
         {% else %}
-            where f.loaded_at_utc >= (select coalesce(max("LoadedAtUTC"), '1970-01-01'::timestamp) from {{ this }})
+            where f.loaded_at_utc >= (
+                select coalesce(max(bl.started_at at time zone 'UTC'), '1970-01-01'::timestamp)
+                from {{ this }} t
+                join meta.batch_log bl on bl.batch_key = t."LoadBatchKey"
+            )
         {% endif %}
     {% endif %}
+),
+
+file_manifest as (
+    select file_id, file_name, file_sha256 from meta.file_manifest
+),
+
+batch_log as (
+    select batch_key, batch_id from meta.batch_log
 ),
 
 dim_date_pickup as (
@@ -77,8 +98,8 @@ dim_distance_band as (
 )
 
 select
-    -- 1. Khóa chính bất biến (Primary Key)
-    f.trip_id::char(32)                                                     as "TripKey",
+    -- 1. Khóa chính tăng dần bất biến (Primary Key - BIGINT: YYYYMM * 10^9 + source_row_number)
+    f.trip_id::bigint                                                       as "TripKey",
 
     -- 2. Hệ thống 11 Khóa ngoại Role-playing (Bắt buộc NOT NULL, Mặc định = 0)
     coalesce(pd."DateKey", 0)::int                                         as "PickupDateKey",
@@ -93,13 +114,10 @@ select
     coalesce(pg."PassengerGroupKey", 0)::int                               as "PassengerGroupKey",
     coalesce(b."DistanceBandKey", 0)::int                                  as "DistanceBandKey",
 
-    -- 3. Thuộc tính nguồn giữ lại phục vụ kiểm toán
-    f.pickup_datetime                                                      as "PickupDateTime",
-    f.dropoff_datetime                                                     as "DropoffDateTime",
+    -- 3. Thuộc tính nguồn giữ lại theo quyết định nhóm (lưu tạm đồng hồ taxi)
     f.store_and_fwd_flag                                                   as "StoreAndFwdFlag",
 
-    -- 4. Hệ thống 13 Thước đo định lượng (Base Measures)
-    1::int                                                                 as "TripCount",
+    -- 4. Hệ thống 12 Thước đo định lượng (Base Measures; số chuyến dùng COUNT(*))
     f.passenger_count                                                      as "PassengerCount",
     f.trip_distance                                                        as "TripDistanceMiles",
     f.trip_duration_seconds                                                as "TripDurationSeconds",
@@ -113,23 +131,24 @@ select
     f.airport_fee                                                          as "AirportFee",
     f.total_amount                                                         as "TotalAmount",
 
-    -- 5. Khung cờ chất lượng dữ liệu (Data Quality Framework - Preserve & Flag)
+    -- 5. Khung cờ chất lượng dữ liệu (5 trường; HasDQIssue suy ra từ 3 cờ usable; rule_version lưu ở meta.batch_log)
     f.is_time_usable                                                       as "IsTimeUsable",
     f.is_distance_usable                                                   as "IsDistanceUsable",
     f.is_amount_usable                                                     as "IsAmountUsable",
-    f.has_dq_issue                                                         as "HasDQIssue",
     f.data_quality_flags                                                   as "DataQualityFlags",
     f.attribute_quality_flags                                              as "AttributeQualityFlags",
-    f.quality_rule_version                                                 as "QualityRuleVersion",
 
-    -- 6. Thuộc tính truy vết nguồn gốc (Data Lineage & Chống trùng lặp)
-    f.source_file_name                                                     as "SourceFileName",
-    f.source_file_sha256                                                   as "SourceFileSHA256",
+    -- 6. Thuộc tính truy vết nguồn gốc gọn nhẹ (nối logic về meta.file_manifest & meta.batch_log)
     f.source_row_number                                                    as "SourceRowNumber",
-    f.load_batch_id                                                        as "LoadBatchID",
-    f.loaded_at_utc                                                        as "LoadedAtUTC"
+    coalesce(mf.file_id, 0)::int                                           as "SourceFileID",
+    coalesce(bl.batch_key, 0)::int                                         as "LoadBatchKey"
 
 from flagged_trips f
+left join file_manifest mf
+    on mf.file_name = f.source_file_name
+   and mf.file_sha256 = f.source_file_sha256
+left join batch_log bl
+    on bl.batch_id = f.load_batch_id
 left join dim_date_pickup pd
     on pd."FullDate" = f.pickup_datetime::date
 left join dim_date_dropoff dd

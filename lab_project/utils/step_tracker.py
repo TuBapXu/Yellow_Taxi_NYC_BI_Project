@@ -11,12 +11,30 @@ meta.etl_watermark while honoring all UP01 constraints:
 """
 import json
 import os
+import re
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from uuid import uuid4
 
 import psycopg2
 from psycopg2.extras import Json
+
+_TRIPKEY_YM_RE = re.compile(r'(?:19|20)[0-9]{2}[-_](?:0[1-9]|1[0-2])')
+
+
+def tripkey_bounds_for_dated_file(file_name: str | None) -> tuple[int, int] | None:
+    """
+    Trả về khoảng [lo, hi) của khóa chính TripKey BIGINT (YYYYMM * 10^9)
+    khớp chính xác với stg_yellow_trips_typed.sql cho mọi tệp mang nhãn YYYY-MM.
+    Trả về None với tệp mock không mang nhãn thời gian để tự fallback về lọc SourceFileID.
+    """
+    if not file_name:
+        return None
+    m = _TRIPKEY_YM_RE.search(str(file_name))
+    if not m:
+        return None
+    ym = int(m.group(0).replace('-', '').replace('_', ''))
+    return ym * 1_000_000_000, (ym + 1) * 1_000_000_000
 
 
 def get_pg_conn():

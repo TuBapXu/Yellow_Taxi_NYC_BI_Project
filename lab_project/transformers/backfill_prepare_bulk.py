@@ -12,7 +12,7 @@ if 'test' not in globals():
 @transformer
 def backfill_prepare_bulk(plan_data, *args, **kwargs):
     """
-    UP03 - Block 3: Kích hoạt Safe-LOGGED Bulk Mode (tạm gỡ PK, Unique, 12 Indexes & 11 FKs).
+    UP03 - Block 3: Kích hoạt Safe-LOGGED Bulk Mode (tạm gỡ PK, 2 Indexes thiết yếu & 11 FKs).
     - Nếu toàn bộ tệp trong plan đã nạp đủ (to_load rỗng) hoặc skip_index_drop=True:
       tự động ghi SKIPPED vào meta.pipeline_step_run, không gỡ index/FK vô ích.
     - Luôn giữ dds."FactTaxiTrip" ở chế độ LOGGED (Crash-Safe), chỉ staging là UNLOGGED.
@@ -22,7 +22,7 @@ def backfill_prepare_bulk(plan_data, *args, **kwargs):
     skip_index_drop = bool(kwargs.get('skip_index_drop', False))
 
     print(
-        f"[BACKFILL 3/7: DROP INDEX/FK] run_id={run_id} | to_load={len(to_load)} | "
+        f"[BACKFILL 3/8: DROP INDEX/FK] run_id={run_id} | to_load={len(to_load)} | "
         f"skip_index_drop={skip_index_drop}",
         flush=True,
     )

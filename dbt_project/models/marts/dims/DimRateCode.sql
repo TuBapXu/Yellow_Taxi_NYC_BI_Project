@@ -1,9 +1,12 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='"RateCodeKey"',
+    merge_exclude_columns=['RateCodeKey'],
     alias='DimRateCode',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"RateCodeKey\");",
+        "{{ ensure_dim_pk('RateCodeKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_RateCodeKey_fkey', 'RateCodeKey', 'DimRateCode', 'RateCodeKey') }}"
     ]
 ) }}

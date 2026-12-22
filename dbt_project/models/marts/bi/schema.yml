@@ -1,0 +1,119 @@
+version: 2
+
+models:
+  - name: dim_month
+    description: "Chiều tháng dùng chung lọc toàn bộ các bảng mart A1..A7."
+    columns:
+      - name: month_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_date
+    description: "Chiều ngày (mở rộng từ dds.DimDate kèm month_key)."
+    columns:
+      - name: '"DateKey"'
+        data_tests:
+          - unique
+          - not_null
+      - name: month_key
+        data_tests:
+          - not_null
+
+  - name: dim_hour
+    description: "Chiều giờ thu gọn (-1..23) dùng cho A2, A3, A4."
+    columns:
+      - name: hour_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_zone
+    description: "Chiều khu vực Power BI (bỏ geometry, có area_km2, centroid_lon/lat theo chuẩn MR05)."
+    columns:
+      - name: '"ZoneKey"'
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_route
+    description: "Chiều tuyến đón -> trả với khóa ổn định pickup_zone_key * 1000 + dropoff_zone_key."
+    columns:
+      - name: route_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: agg_trip_daily
+    description: "A1: Tổng hợp ngày đón x khu vực đón x hãng (đã tách payment_type_key sang A7)."
+    columns:
+      - name: pickup_date_key
+        data_tests: [not_null]
+      - name: pickup_zone_key
+        data_tests: [not_null]
+      - name: vendor_key
+        data_tests: [not_null]
+      - name: trip_count
+        data_tests: [not_null]
+
+  - name: agg_trip_hourly
+    description: "A2: Tổng hợp tháng đón x giờ đón x khu vực đón x hãng."
+    columns:
+      - name: month_key
+        data_tests: [not_null]
+      - name: pickup_hour_key
+        data_tests: [not_null]
+      - name: trip_count
+        data_tests: [not_null]
+
+  - name: agg_zone_activity
+    description: "A3: Lượt đón/trả theo vai trò x tháng x giờ x khu vực."
+    columns:
+      - name: role
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['PICKUP', 'DROPOFF']
+      - name: trip_count
+        data_tests: [not_null]
+
+  - name: agg_rhythm
+    description: "A4: Nhịp độ hoạt động theo vai trò x ngày x giờ."
+    columns:
+      - name: role
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['PICKUP', 'DROPOFF']
+      - name: trip_count
+        data_tests: [not_null]
+
+  - name: agg_trip_profile
+    description: "A5: Hồ sơ hành vi theo tháng x biểu phí x nhóm khách x dải cự ly x thanh toán."
+    columns:
+      - name: month_key
+        data_tests: [not_null]
+      - name: trip_count
+        data_tests: [not_null]
+
+  - name: agg_route_monthly
+    description: "A6: Tổng hợp tuyến đón -> trả theo tháng."
+    columns:
+      - name: month_key
+        data_tests: [not_null]
+      - name: route_key
+        data_tests: [not_null]
+      - name: trip_count
+        data_tests: [not_null]
+
+  - name: agg_payment_monthly
+    description: "A7: Tổng hợp phương thức thanh toán tách khỏi A1 (tháng đón x khu vực đón x thanh toán)."
+    columns:
+      - name: month_key
+        data_tests: [not_null]
+      - name: pickup_zone_key
+        data_tests: [not_null]
+      - name: payment_type_key
+        data_tests: [not_null]
+      - name: trip_count
+        data_tests: [not_null]

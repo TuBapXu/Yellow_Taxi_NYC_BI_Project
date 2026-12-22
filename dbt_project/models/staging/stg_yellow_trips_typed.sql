@@ -21,8 +21,18 @@ with src as (
 
 typed as (
     select
-        -- Khóa giao dịch: MD5(sha256 || '_' || số dòng) - hex chữ thường, CHAR(32)
-        md5(src.source_file_sha256::text || '_' || src.source_row_number::text)::char(32) as trip_id,
+        -- Khóa giao dịch tăng dần tất định (BIGINT): YYYYMM * 10^9 + số dòng trong tệp (vd: 202312000000001)
+        -- Fallback hash dương [300000..999999] * 10^9 + số dòng cho tệp mock không mang nhãn YYYY-MM
+        case
+            when src.source_file_name ~ '(19|20)[0-9]{2}[-_](0[1-9]|1[0-2])' then
+                (regexp_replace(
+                    substring(src.source_file_name from '((?:19|20)[0-9]{2}[-_](?:0[1-9]|1[0-2]))'),
+                    '[-_]', '', 'g'
+                )::bigint * 1000000000::bigint + src.source_row_number::bigint)
+            else
+                ((('x' || substr(md5(src.source_file_sha256::text), 1, 7))::bit(28)::int::bigint % 700000 + 300000)
+                 * 1000000000::bigint + src.source_row_number::bigint)
+        end::bigint as trip_id,
 
         {{ safe_int('src.vendor_id') }}                        as vendor_id,
         {{ safe_timestamp('src.tpep_pickup_datetime') }}       as pickup_datetime,

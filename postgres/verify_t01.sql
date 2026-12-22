@@ -9,7 +9,7 @@ UNION ALL
 SELECT '4. So luong Foreign Keys tren Fact', COUNT(*)::text
 FROM information_schema.table_constraints WHERE table_schema = 'dds' AND table_name = 'FactTaxiTrip' AND constraint_type = 'FOREIGN KEY'
 UNION ALL
-SELECT '5. So luong Cot cua FactTaxiTrip (ky vong: 40)', COUNT(*)::text
+SELECT '5. So luong Cot cua FactTaxiTrip (ky vong: 33)', COUNT(*)::text
 FROM information_schema.columns WHERE table_schema = 'dds' AND table_name = 'FactTaxiTrip'
 UNION ALL
 SELECT '6. So luong Dimension co dong Key = 0', (

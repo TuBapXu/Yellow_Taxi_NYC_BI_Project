@@ -31,7 +31,7 @@ def backfill_scan_plan(prep_data, *args, **kwargs):
     force_reload = bool(kwargs.get('force_reload', False))
 
     print(
-        f"[BACKFILL 2/7: SCAN & PLAN] run_id={run_id} | dir={data_dir} | "
+        f"[BACKFILL 2/8: SCAN & PLAN] run_id={run_id} | dir={data_dir} | "
         f"pattern={file_pattern} | max_files={max_files} | force_reload={force_reload}",
         flush=True,
     )
@@ -52,6 +52,7 @@ def backfill_scan_plan(prep_data, *args, **kwargs):
             data_dir=data_dir,
             file_pattern=file_pattern,
             max_files=max_files,
+            enable_master_recovery=False,
         )
         total_files = len(df_manifest)
         total_footer_rows = int(df_manifest['total_rows'].sum()) if total_files else 0

@@ -49,8 +49,8 @@ def prepare_ultra_fast_bulk_mode(conn):
     Tối ưu hóa tốc độ nạp 108M dòng (Safe-LOGGED Bulk Mode):
     1. Chỉ chuyển bảng tạm staging.raw_yellow_trips sang UNLOGGED; GIỮ NGUYÊN dds."FactTaxiTrip" ở chế độ LOGGED
        (Crash-Safe từng file, không bao giờ gây đỉnh ghi đĩa ~60GB khi SET LOGGED ở cuối).
-    2. Tạm gỡ 11 FKs, 2 Unique Constraints (PK TripKey MD5 + uq_fact_source_lineage) và 12 Indexes phụ.
-    3. Chỉ giữ lại 1 index nhẹ trên (SourceFileName) để kiểm tra Resume và xóa nhanh theo file.
+    2. Tạm gỡ 11 FKs, PK TripKey (và uq_fact_source_lineage cũ nếu còn), 2 Indexes thiết yếu (và 10 indexes cũ nếu còn).
+    3. Chỉ giữ lại 1 index nhẹ trên (SourceFileID) để kiểm tra Resume và xóa nhanh theo file.
     """
     print("\n[SAFE-BULK] Giữ FactTaxiTrip LOGGED (Crash-Safe) & tạm gỡ PK/Indexes/FKs để nạp nhanh an toàn...", flush=True)
     sql = """
@@ -88,8 +88,8 @@ def prepare_ultra_fast_bulk_mode(conn):
     -- 4. Chỉ đặt UNLOGGED cho bảng tạm staging; giữ FactTaxiTrip LOGGED để an toàn khi crash
     ALTER TABLE staging.raw_yellow_trips SET UNLOGGED;
 
-    -- 5. Tạo 1 index siêu nhẹ trên SourceFileName để đối soát tức thì từng tháng
-    CREATE INDEX IF NOT EXISTS idx_fact_temp_source_file ON dds."FactTaxiTrip" ("SourceFileName");
+    -- 5. Tạo 1 index siêu nhẹ trên SourceFileID để đối soát tức thì từng tháng
+    CREATE INDEX IF NOT EXISTS idx_fact_temp_source_file ON dds."FactTaxiTrip" ("SourceFileID");
 
     -- 6. Gỡ MỌI FK còn lại trên Fact bất kể tên. Macro restore_fact_fk (post_hook của 8 Dims) tạo FK tên
     --    chữ thường (facttaxitrip_*_fkey) nên các lệnh DROP tên có ngoặc kép ở bước 1 không khớp -> FK vẫn còn.
@@ -112,10 +112,11 @@ def restore_fact_indexes_and_fks(conn):
     """
     Khôi phục an toàn từng bước (mỗi lệnh COMMIT riêng lẻ, tự bỏ qua bước đã tồn tại khi Resume):
     - Đảm bảo LOGGED (chỉ chạy nếu đang UNLOGGED)
-    - Primary Key, Unique Constraint, 12 B-Tree Indexes và 11 Foreign Keys (NOT VALID -> VALIDATE)
+    - Primary Key, 2 B-Tree Indexes thiết yếu và 11 Foreign Keys (NOT VALID -> VALIDATE)
+    - Tự động dọn uq_fact_source_lineage và 10 indexes cardinality thấp cũ nếu còn tồn tại
     - Dùng maintenance_work_mem=512MB & 2 workers để tránh OOM trong Docker WSL2.
     """
-    print("\n[RESTORE] Đang khôi phục từng bước PK, Unique, 12 Indexes & 11 FKs trên dds.\"FactTaxiTrip\"...", flush=True)
+    print("\n[RESTORE] Đang khôi phục từng bước PK, 2 Indexes thiết yếu & 11 FKs trên dds.\"FactTaxiTrip\"...", flush=True)
     t0 = time.time()
 
     def _run_step(label, stmt):
@@ -127,7 +128,7 @@ def restore_fact_indexes_and_fks(conn):
         conn.commit()
         print(f"  [RESTORE-OK] {label} ({round(time.time() - st, 2)}s)", flush=True)
 
-    _run_step("Drop temp SourceFileName index", 'DROP INDEX IF EXISTS dds.idx_fact_temp_source_file;')
+    _run_step("Drop temp SourceFileID index", 'DROP INDEX IF EXISTS dds.idx_fact_temp_source_file;')
 
     # 1. Chỉ chuyển LOGGED nếu hiện tại đang UNLOGGED
     with conn.cursor() as cur:
@@ -145,26 +146,31 @@ def restore_fact_indexes_and_fks(conn):
         existing_cons = {r[0] for r in cur.fetchall()}
     conn.commit()
 
-    # 2. Khôi phục PK và Unique Lineage
+    # 2. Gỡ ràng buộc trùng thừa cũ nếu còn tồn tại và khôi phục PK TripKey
+    if 'uq_fact_source_lineage' in existing_cons:
+        _run_step('DROP legacy uq_fact_source_lineage', 'ALTER TABLE dds."FactTaxiTrip" DROP CONSTRAINT IF EXISTS uq_fact_source_lineage;')
     if 'facttaxitrip_pkey' not in existing_cons:
         _run_step('ADD PRIMARY KEY ("TripKey")', 'ALTER TABLE dds."FactTaxiTrip" ADD CONSTRAINT "FactTaxiTrip_pkey" PRIMARY KEY ("TripKey");')
-    if 'uq_fact_source_lineage' not in existing_cons:
-        _run_step('ADD UNIQUE (SourceFileSHA256, SourceRowNumber)', 'ALTER TABLE dds."FactTaxiTrip" ADD CONSTRAINT uq_fact_source_lineage UNIQUE ("SourceFileSHA256", "SourceRowNumber");')
 
-    # 3. Tạo lại 12 B-Tree Indexes (mỗi index 1 transaction riêng biệt)
+    # 3. Dọn các B-Tree index cũ ít dùng (tầng BI đọc qua mart) & tạo 2 index thiết yếu
+    legacy_indexes = [
+        "idx_fact_dropoff_date",
+        "idx_fact_pickup_time",
+        "idx_fact_dropoff_time",
+        "idx_fact_dropoff_zone",
+        "idx_fact_vendor",
+        "idx_fact_payment",
+        "idx_fact_ratecode",
+        "idx_fact_passenger_grp",
+        "idx_fact_distance_band",
+        "idx_fact_usable_flags",
+    ]
+    for idx_name in legacy_indexes:
+        _run_step(f"DROP legacy index {idx_name}", f"DROP INDEX IF EXISTS dds.{idx_name};")
+
     indexes = [
         ("idx_fact_pickup_date", '("PickupDateKey")'),
-        ("idx_fact_dropoff_date", '("DropoffDateKey")'),
-        ("idx_fact_pickup_time", '("PickupTimeKey")'),
-        ("idx_fact_dropoff_time", '("DropoffTimeKey")'),
         ("idx_fact_pickup_zone", '("PickupZoneKey")'),
-        ("idx_fact_dropoff_zone", '("DropoffZoneKey")'),
-        ("idx_fact_vendor", '("VendorKey")'),
-        ("idx_fact_payment", '("PaymentTypeKey")'),
-        ("idx_fact_ratecode", '("RateCodeKey")'),
-        ("idx_fact_passenger_grp", '("PassengerGroupKey")'),
-        ("idx_fact_distance_band", '("DistanceBandKey")'),
-        ("idx_fact_usable_flags", '("IsAmountUsable", "IsTimeUsable", "IsDistanceUsable")'),
     ]
     for idx_name, cols in indexes:
         _run_step(f"CREATE INDEX {idx_name}", f'CREATE INDEX IF NOT EXISTS {idx_name} ON dds."FactTaxiTrip" {cols};')
@@ -192,7 +198,7 @@ def restore_fact_indexes_and_fks(conn):
             )
 
     _run_step('ANALYZE dds."FactTaxiTrip"', 'ANALYZE dds."FactTaxiTrip";')
-    print(f"[RESTORE] Hoàn tất toàn bộ PK, 12 Indexes & 11 FKs trong {round(time.time() - t0, 2)}s.", flush=True)
+    print(f"[RESTORE] Hoàn tất toàn bộ PK, 2 Indexes thiết yếu & 11 FKs trong {round(time.time() - t0, 2)}s.", flush=True)
 
 
 def generate_s03_reports(conn):
@@ -214,10 +220,10 @@ def generate_s03_reports(conn):
         cur.execute("""
             SELECT
                 COUNT(*) AS total_fact_rows,
-                COUNT(DISTINCT "SourceFileName") AS distinct_files,
+                COUNT(DISTINCT "SourceFileID") AS distinct_files,
                 ROUND(COALESCE(SUM("TotalAmount"), 0), 2) AS gross_total_amount,
                 ROUND(COALESCE(SUM("TotalAmount") FILTER (WHERE "IsAmountUsable"), 0), 2) AS usable_total_amount,
-                COUNT(*) FILTER (WHERE "HasDQIssue") AS dq_issue_rows,
+                COUNT(*) FILTER (WHERE NOT ("IsTimeUsable" AND "IsDistanceUsable" AND "IsAmountUsable")) AS dq_issue_rows,
                 COUNT(*) FILTER (WHERE "PickupDateKey" = 0) AS pu_date_key0,
                 COUNT(*) FILTER (WHERE "DropoffDateKey" = 0) AS do_date_key0,
                 COUNT(*) FILTER (WHERE "PickupTimeKey" = 0) AS pu_time_key0,
@@ -281,7 +287,7 @@ def generate_s03_reports(conn):
 | Tổng số bản ghi trong `dds."FactTaxiTrip"` | **{int(stat['total_fact_rows']):,}** dòng | Khớp 100% Staged hợp lệ | **ĐẠT** |
 | Tổng tiền nguồn (`SUM(TotalAmount)`) | **${float(stat['gross_total_amount']):,.2f}** | Khớp 100% Staging | **ĐẠT** |
 | Tổng tiền đủ điều kiện (`IsAmountUsable = TRUE`) | **${float(stat['usable_total_amount']):,.2f}** | Lọc sạch cực trị & số âm | **ĐẠT** |
-| Số dòng gắn cờ chất lượng (`HasDQIssue = TRUE`) | **{int(stat['dq_issue_rows']):,}** ({pct(stat['dq_issue_rows'])}) | Giữ lại 100% theo Preserve & Flag | **ĐẠT** |
+| Số dòng gắn cờ chất lượng (`NOT (IsTimeUsable & IsDistanceUsable & IsAmountUsable)`) | **{int(stat['dq_issue_rows']):,}** ({pct(stat['dq_issue_rows'])}) | Giữ lại 100% theo Preserve & Flag | **ĐẠT** |
 | Số lượng Khóa ngoại mồ côi (**Orphaned FKs**) | **{orphaned_fks}** (0.0000%) | Bắt buộc = 0 trên cả 11 FKs | **PASS 100%** |
 
 ---
@@ -339,8 +345,10 @@ def plan_files(conn, df_manifest):
             expected_total = int(row['total_rows'])
 
             cur.execute("""
-                SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip"
-                WHERE "SourceFileName" = %s
+                SELECT COUNT(*) AS cnt
+                FROM dds."FactTaxiTrip" f
+                JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                WHERE m.file_name = %s
             """, (fname,))
             fact_cnt = int(cur.fetchone()['cnt'])
 
@@ -378,7 +386,13 @@ def process_file(conn, row, idx, total_files):
     # 1. Làm sạch bảng staging và xóa dòng dở dang (nếu có) của file này trong Fact
     with conn.cursor() as cur:
         cur.execute("TRUNCATE TABLE staging.raw_yellow_trips;")
-        cur.execute('DELETE FROM dds."FactTaxiTrip" WHERE "SourceFileName" = %s;', (fname,))
+        cur.execute(
+            """
+            DELETE FROM dds."FactTaxiTrip"
+            WHERE "SourceFileID" IN (SELECT file_id FROM meta.file_manifest WHERE file_name = %s);
+            """,
+            (fname,),
+        )
     conn.commit()
 
     # 2. Nạp file hiện tại vào staging.raw_yellow_trips
@@ -404,8 +418,9 @@ def process_file(conn, row, idx, total_files):
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute("""
             SELECT COUNT(*) AS fact_cnt
-            FROM dds."FactTaxiTrip"
-            WHERE "SourceFileName" = %s
+            FROM dds."FactTaxiTrip" f
+            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+            WHERE m.file_name = %s
         """, (fname,))
         fact_cnt = int(cur.fetchone()['fact_cnt'])
         quar_cnt = 0

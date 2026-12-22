@@ -1,9 +1,12 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='"ZoneKey"',
+    merge_exclude_columns=['ZoneKey'],
     alias='DimZone',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"ZoneKey\");",
+        "{{ ensure_dim_pk('ZoneKey') }}",
         "CREATE INDEX IF NOT EXISTS idx_dimzone_geometry ON {{ this }} USING GIST (\"ZoneGeometry\");",
         "{{ restore_fact_fk('FactTaxiTrip_PickupZoneKey_fkey', 'PickupZoneKey', 'DimZone', 'ZoneKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_DropoffZoneKey_fkey', 'DropoffZoneKey', 'DimZone', 'ZoneKey') }}"
