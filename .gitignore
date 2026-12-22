@@ -112,6 +112,7 @@ RUN_*.bat
 docs/*
 !docs/B04_BAO_CAO_STAGING_DQ.md
 !docs/BENCHMARK_1M.md
+!docs/BI_DASHBOARD_DESIGN_SPEC.md
 !docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md
 !docs/DATA_CONTRACT_AND_MOCK_GUIDE.md
 !docs/INTEGRATION_ACCEPTANCE.md
@@ -122,6 +123,10 @@ docs/*
 !docs/data_contract_v1.md
 !docs/dim_coverage_report.md
 !docs/manifest_36_months.csv
+!docs/powerbi_theme_nyc_yellow_taxi.json
+!docs/dashboard_mockups/
+!docs/dashboard_mockups/*
+!docs/dashboard_mockups/**
 !docs/dbt_docs/
 !docs/dbt_docs/*
 !docs/dbt_docs/**

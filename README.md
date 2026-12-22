@@ -135,6 +135,7 @@ docker compose ps
 
 | Tài liệu | Nội dung chính |
 | --- | --- |
+| [Thiết kế Dashboard Power BI v2.0 (6 trang + Theme JSON)](docs/BI_DASHBOARD_DESIGN_SPEC.md) | Đặc tả 6 trang dashboard (kèm 6 mockup dữ liệu thật 36 tháng, OLAP, DAX & [Theme JSON](docs/powerbi_theme_nyc_yellow_taxi.json)) |
 | [Từ điển dữ liệu & Lineage `dbt docs`](docs/dbt_docs/index.html) | Mô tả chi tiết 26 models, 176 tests và đồ thị phụ thuộc (cập nhật từ kho 36 tháng) |
 | [Hợp đồng dữ liệu (`Data Contract v1.2`)](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) | Quy ước schema 2 phiên bản nguồn, chuẩn hóa, quy tắc DQ và tập kiểm thử biên |
 | [Lịch sử tối ưu hóa & Kiến trúc BI Mart](docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md) | Phân tích kỹ thuật chuyển `TripKey BIGINT`, `fact_hybrid_merge` và tầng tổng hợp `A1–A7` |

@@ -1,0 +1,118 @@
+{
+  "name": "NYC Yellow Taxi Executive Theme v2.0 (Group 09)",
+  "dataColors": [
+    "#F5C518",
+    "#C8C9CC",
+    "#6F7F3C",
+    "#E59A4B",
+    "#2B2416",
+    "#B8860B",
+    "#9E9A8E",
+    "#D04A3F"
+  ],
+  "background": "#FDFBF2",
+  "foreground": "#2B2416",
+  "tableAccent": "#F5C518",
+  "good": "#2B8A4B",
+  "neutral": "#E59A4B",
+  "bad": "#D04A3F",
+  "maximum": "#D99200",
+  "center": "#FCE484",
+  "minimum": "#FAF8EE",
+  "null": "#EAECEF",
+  "textClasses": {
+    "callout": {
+      "fontSize": 24,
+      "fontFace": "Segoe UI Bold",
+      "color": "#2B2416"
+    },
+    "title": {
+      "fontSize": 13,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#2B2416"
+    },
+    "header": {
+      "fontSize": 11,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#6E6555"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#6E6555"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "color": { "solid": { "color": "#FFFFFF" } },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#ECE5D0" } },
+            "radius": 12
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#2C2416" } },
+            "position": "Outer",
+            "preset": "Bottom",
+            "transparency": 94
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": { "solid": { "color": "#2B2416" } },
+            "fontFamily": "Segoe UI Semibold",
+            "fontSize": 13
+          }
+        ],
+        "visualHeader": [
+          {
+            "background": { "solid": { "color": "#FFF5C2" } },
+            "border": { "solid": { "color": "#EAD378" } },
+            "foreground": { "solid": { "color": "#2B2416" } }
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": { "solid": { "color": "#FDFBF2" } },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": { "solid": { "color": "#F8F4E6" } }
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "background": [
+          {
+            "color": { "solid": { "color": "#FFFFFF" } }
+          }
+        ],
+        "items": [
+          {
+            "fontColor": { "solid": { "color": "#2B2416" } },
+            "background": { "solid": { "color": "#FFFFFF" } }
+          }
+        ]
+      }
+    }
+  }
+}
