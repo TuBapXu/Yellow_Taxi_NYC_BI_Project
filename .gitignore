@@ -125,6 +125,7 @@ RUN_*.bat
 !docs/TASK_T04_RUNBOOK.pdf
 !docs/BENCHMARK_1M.md
 !docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md
+!docs/TEAM_QUICKSTART_RUN_PIPELINE.md
 
 # Linux symlinks and internal Mage versioning
 /pipelines

@@ -73,7 +73,8 @@ services:
       # Mount thư mục dữ liệu thô (Parquet, CSV, Shapefile) ngoài host vào container
       # Giúp task S01 của STINH đọc trực tiếp mà không cần copy tệp lớn vào container
       - ../../Data:/home/src/external_data:ro
-    command: /app/run_app.sh mage start lab_project
+    command: >
+      bash -c "(python3 /home/src/scripts/sync_mage_triggers.py --wait || true) & exec /app/run_app.sh mage start lab_project"
 
 volumes:
   pgdata:

@@ -6,9 +6,9 @@ triggers:
   pipeline_uuid: master_etl_pipeline
   schedule_interval: 0 0 5 * *
   schedule_type: time
-  settings: null
+  settings: {}
   sla: null
-  start_time: 2026-12-22 00:00:00+00:00
+  start_time: 2026-12-22 00:00:00
   status: inactive
   token: null
   variables:
