@@ -87,13 +87,13 @@ Quy trình đảm bảo chất lượng được xây dựng theo **mô hình ki
 2. **Diễn tập chịu lỗi & Tự phục hồi đầu-cuối ([scripts/test_up05_e2e.py](scripts/test_up05_e2e.py)):** Kiểm chứng tự động các kịch bản vận hành thực tế gồm nạp đa tệp, chạy lại lũy đẳng (`idempotent`), tiêm lỗi ép kiểu `quarantine`, kích hoạt `docker kill` thật giữa các chặng để kiểm tra Checkpoint Resume, chặn `Hard Gate` khi kiểm thử lỗi và cập nhật từng dòng bằng `ROW_MERGE` (chi tiết tại [reports/up05/README.md](reports/up05/README.md)).
 3. **Bộ 5 Báo cáo Nghiệm thu Độc lập (từ dữ liệu mẫu đến 108,87 triệu dòng thật):**
 
-| STT | Kịch bản & Phạm vi nghiệm thu | Kết quả kiểm chứng chính | Báo cáo đầy đủ |
-| :---: | --- | --- | --- |
-| **01** | **Full Load trên dữ liệu mẫu** (v1.3 + BI Mart) | Đạt 100% bảo toàn dòng, 8 chiều, 33 cột, 3 chỉ mục, 12 ràng buộc và đối soát `A1–A7` | [01_Kiem_Thu_Full_Load_Du_Lieu_Mau_v13_Mart.docx](docs/verification_reports/01_Kiem_Thu_Full_Load_Du_Lieu_Mau_v13_Mart.docx) |
-| **02** | **Incremental Load trên dữ liệu mẫu** (đa đợt, cập nhật Mart) | Đạt 100% cập nhật nối tiếp, không trùng lặp, giữ nguyên dữ liệu cũ và khớp 7 bảng Mart | [02_Kiem_Thu_Incremental_Load_Du_Lieu_Mau_v13_Mart.docx](docs/verification_reports/02_Kiem_Thu_Incremental_Load_Du_Lieu_Mau_v13_Mart.docx) |
-| **03** | **Kiểm thử mở rộng A1–A2, B1–B4, C1–C2** (chịu lỗi & tiêm lỗi) | Đạt 8/8 kịch bản: tách lỗi ép kiểu `quarantine`, gắn cờ DQ, `Hard Gate` chặn công bố, tự phục hồi sau `docker kill` | [03_Kiem_Thu_Mo_Rong_A1_A2_B1_B4_C1_C2_v13_Mart.docx](docs/verification_reports/03_Kiem_Thu_Mo_Rong_A1_A2_B1_B4_C1_C2_v13_Mart.docx) |
-| **04** | **Full Load dữ liệu thật 34 tháng** (`2021-01..2023-10`) | Đạt 100% **`102.154.350` dòng**, hợp nhất 2 schema nguồn, Handover Gate `81,8s`, gọn `21 GB` | [04_Bao_Cao_Nap_Lan_Dau_Du_Lieu_That_34_Thang_BigInt_Mart.docx](docs/verification_reports/04_Bao_Cao_Nap_Lan_Dau_Du_Lieu_That_34_Thang_BigInt_Mart.docx) |
-| **05** | **Incremental 2 tháng cuối 2023 & Hoàn thiện 36 tháng** | Đạt 100% **`108.870.632` dòng** (`2,571 tỷ USD`), `42,3p/tháng`, giải trình tầng đệm tạm, BI Mart `265 MB` | [05_Bao_Cao_Nap_Gia_Tang_2_Thang_Cuoi_2023_va_Hoan_Thien_36_Thang.docx](docs/verification_reports/05_Bao_Cao_Nap_Gia_Tang_2_Thang_Cuoi_2023_va_Hoan_Thien_36_Thang.docx) |
+| STT | Kịch bản & Phạm vi nghiệm thu | Kết quả kiểm chứng chính | Báo cáo |
+| :---: | --- | --- | :---: |
+| **01** | **Full Load dữ liệu mẫu** *(v1.3 + BI Mart)* | Đạt 100% bảo toàn dòng, 8 bảng chiều, 33 cột, 3 chỉ mục, 12 ràng buộc và đối soát `A1–A7` | [Báo cáo 01 (.docx)](docs/verification_reports/01_Kiem_Thu_Full_Load_Du_Lieu_Mau_v13_Mart.docx) |
+| **02** | **Incremental Load dữ liệu mẫu** *(đa đợt + Mart)* | Đạt 100% cập nhật nối tiếp, không trùng lặp, giữ nguyên dữ liệu cũ và khớp 7/7 bảng Mart | [Báo cáo 02 (.docx)](docs/verification_reports/02_Kiem_Thu_Incremental_Load_Du_Lieu_Mau_v13_Mart.docx) |
+| **03** | **Kiểm thử mở rộng A1–A2, B1–B4, C1–C2** *(chịu lỗi)* | Đạt 8/8 kịch bản: tách lỗi ép kiểu `quarantine`, gắn cờ DQ, `Hard Gate` chặn công bố, phục hồi sau `docker kill` | [Báo cáo 03 (.docx)](docs/verification_reports/03_Kiem_Thu_Mo_Rong_A1_A2_B1_B4_C1_C2_v13_Mart.docx) |
+| **04** | **Full Load dữ liệu thật 34 tháng** *(2021-01..2023-10)* | Đạt 100% **`102.154.350` dòng**, hợp nhất 2 schema nguồn, Handover Gate `81,8s`, gọn `21 GB` | [Báo cáo 04 (.docx)](docs/verification_reports/04_Bao_Cao_Nap_Lan_Dau_Du_Lieu_That_34_Thang_BigInt_Mart.docx) |
+| **05** | **Incremental 2 tháng cuối & Hoàn thiện 36 tháng** | Đạt 100% **`108.870.632` dòng** (`2,571 tỷ USD`), `42,3p/tháng`, giải trình tầng đệm tạm, BI Mart `265 MB` | [Báo cáo 05 (.docx)](docs/verification_reports/05_Bao_Cao_Nap_Gia_Tang_2_Thang_Cuoi_2023_va_Hoan_Thien_36_Thang.docx) |
 
 ---
 
