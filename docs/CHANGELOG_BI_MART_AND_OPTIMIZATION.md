@@ -83,23 +83,27 @@ Quá trình chạy thực tế trên hạ tầng laptop (`7,19 GB` RAM máy ch�
    - `DimDate`, `DimTime`: chuyển sang `materialized='incremental'`, `incremental_strategy='append'` kèm điều kiện `WHERE NOT EXISTS` chỉ chèn các khóa mới chưa tồn tại.
    - Nâng cấp [postgis_macros.sql](../dbt_project/macros/postgis_macros.sql): thêm `ensure_dim_pk()` và sửa `restore_fact_fk()` tự bỏ qua nếu khóa ngoại đã tồn tại ở trạng thái `convalidated = true` → không bao giờ làm rớt 11 FK hay 3 view của `mart` trong các đợt chạy hàng tháng.
 
-2. **Nạp Fact bằng dọn gọn theo dải PK + `append` (`Block 6: 67–93 phút → dự kiến ~5–8 phút`):**
-   - Tạo macro [fact_macros.sql](../dbt_project/macros/fact_macros.sql) (`fact_cleanup_before_insert()`): thay vì `delete+insert` dò hàng triệu khóa trên toàn bảng, `pre_hook` kiểm tra `EXISTS` đúng trong dải khóa chính `[YYYYMM×10⁹, (YYYYMM+1)×10⁹) AND "SourceFileID" = file_id`:
-     - Tháng mới chưa từng nạp: `EXISTS` trả `FALSE` qua PK Index trong **~1 mili-giây**, chuyển thẳng sang `INSERT ... append` nối đuôi lá phải B-Tree.
-     - Nạp lại tệp cũ (kịch bản A1/A2 hoặc phục hồi từ `STAGED`): tự động `DELETE` sạch đúng tệp đó qua PK Index trước khi `INSERT` lại trong cùng transaction, giữ nguyên 100% tính lũy đẳng và không bao giờ đụng khóa chính.
-   - Chế độ `b01_use_mock=true` và `fact_full_reload=true` vẫn giữ `delete+insert` an toàn cho kiểm thử mock.
+2. **Nạp Fact bằng chiến lược Hybrid Incremental (`fact_hybrid_merge` — Phương án 2, `Block 6: 67–93 phút → dự kiến ~5–8 phút`):**
+   - Tạo chiến lược incremental tùy biến chuẩn dbt 1.8 `get_incremental_fact_hybrid_merge_sql()` cùng `log_fact_hybrid_stats()` trong [fact_macros.sql](../dbt_project/macros/fact_macros.sql), tự động phân nhánh ngay trong 1 transaction nguyên tử dựa trên kiểm tra `EXISTS` theo dải PK `[YYYYMM×10⁹, (YYYYMM+1)×10⁹) AND "SourceFileID" = file_id`:
+     - **Nhánh 1 — `APPEND` (tệp tháng mới chưa có trong Fact — ~99% vận hành):** `EXISTS` trả `FALSE` qua PK Index trong **~1 ms** → chèn nối đuôi trực tiếp (`INSERT`), không JOIN so sánh, đạt tốc độ tối đa.
+     - **Nhánh 2 — `ROW_MERGE` (tệp cũ đổi `SHA-256` hoặc phục hồi từ `STAGED`):** tạo index tạm trên `temp_relation("TripKey")` và thực thi đúng chuẩn **Row-level Incremental** chỉ trong dải PK của tệp đó (không đụng >100 triệu dòng các tháng khác):
+       1. `UPDATE` **chỉ những dòng có ít nhất 1 trong 29 cột nghiệp vụ/FK/DQ thay đổi (`IS DISTINCT FROM`)**; các dòng không đổi giữ nguyên tuyệt đối (kể cả `LoadBatchKey`, **0 dead tuple**).
+       2. `INSERT` **chỉ những dòng mới** chưa tồn tại `TripKey` (vd thêm dòng mới cuối tệp).
+       3. `DELETE` **chỉ những dòng thừa** không còn trong tệp mới (vd tệp ngắn hơn hoặc dòng lỗi chuyển sang quarantine).
+   - Tự động ghi log và lưu vào `meta.pipeline_step_run.details['hybrid_stats']` số liệu chi tiết từng tệp (`load_mode`, `rows_inserted`, `rows_updated`, `rows_deleted`, `rows_unchanged`).
+   - Chế độ `s03_fast_append=true` (Full Load) giữ `append` thuần; `b01_use_mock=true` và `fact_full_reload=true` giữ `delete+insert` an toàn cho kiểm thử mock.
 
 3. **Tận dụng dải PK `BIGINT` & Tinh gọn kiểm toán (`Block 7: ~15–62 phút → dự kiến ~1–2 phút`):**
    - Thêm hàm dùng chung `tripkey_bounds_for_dated_file()` trong [step_tracker.py](../lab_project/utils/step_tracker.py) (khớp 1-1 với công thức `TripKey` trong SQL).
    - Áp dụng điều kiện dải PK `f."TripKey" >= lo AND f."TripKey" < hi` cho toàn bộ 6 truy vấn từng quét full bảng Fact:
-     1. `fact_cleanup_before_insert()` ([fact_macros.sql](../dbt_project/macros/fact_macros.sql))
+     1. `get_incremental_fact_hybrid_merge_sql()` ([fact_macros.sql](../dbt_project/macros/fact_macros.sql))
      2. `_sync_manifest_fact_rows()` ([dbt_fact_incremental.py](../lab_project/transformers/dbt_fact_incremental.py))
      3. Thống kê đối soát & kiểm tra 11 FK mồ côi trên `active_files` ([quality_audit_and_tests.py](../lab_project/transformers/quality_audit_and_tests.py))
      4. `resolve_affected_month_keys()` ([mart_builder.py](../lab_project/utils/mart_builder.py))
      5. [assert_fact_reconciles_with_stg.sql](../dbt_project/tests/assert_fact_reconciles_with_stg.sql)
      6. [assert_fact_lineage_unique.sql](../dbt_project/tests/assert_fact_lineage_unique.sql)
    - Đã kiểm tra bằng `EXPLAIN`: PostgreSQL chọn trực tiếp `Index Scan using "FactTaxiTrip_pkey"`, loại bỏ hoàn toàn các lượt quét toàn bảng >105 triệu dòng thừa.
-   - Trong [quality_audit_and_tests.py](../lab_project/transformers/quality_audit_and_tests.py): mặc định chạy **14 singular tests nghiệp vụ & đối soát cốt lõi** với `--threads 1` (tránh tranh chấp RAM đệm), không chạy lặp 31 schema test đã được ràng buộc cứng DDL PostgreSQL cưỡng chế (`assert_fact_structure` luôn kiểm chứng đủ 33 cột + 12 ràng buộc `convalidated`). Vẫn hỗ trợ cờ `full_schema_tests=True` khi cần kiểm toán toàn phần.
+   - Trong [quality_audit_and_tests.py](../lab_project/transformers/quality_audit_and_tests.py): mặc định chạy **6 bài test cấu trúc & metadata cốt lõi** với `--threads 1` (`assert_fact_structure`, `assert_dq_rule_config_ready`, `assert_dq_window_matches_meta`, `assert_dq_date_domain_independent_of_dimdate`, `assert_mapping_dimensions`, `assert_s02_dimensions_acceptance` — tổng ~20 giây), loại bỏ 31 schema test đã được DDL PostgreSQL cưỡng chế cứng cùng 8 singular test dư thừa về thiết kế / trùng với Hard Gate Python ngay bên dưới (`raw_rows == fact_rows + quarantine_rows`, `fact_rows == staged_rows`, `total_amount == staged_amount`, `orphaned_fks == 0`). Vẫn giữ tùy chọn `full_schema_tests=True` khi cần chạy toàn bộ bộ test cho CI/kiểm toán toàn phần.
 
 4. **BI Mart Gói B cho Incremental (`Block 8: ~15–20 phút → dự kiến ~5–8 phút`, giữ nguyên Full Load):**
    - Macro `mart_cleanup_dual_role_before_insert()` ([mart_macros.sql](../dbt_project/macros/mart_macros.sql)) kết hợp nâng cấp `agg_zone_activity.sql` (`A3`) và `agg_rhythm.sql` (`A4`): ở chế độ Incremental, nhánh `PICKUP` chỉ tính lại đúng các tháng mới (`mart_month_keys`), còn nhánh `DROPOFF` tính trong 1 lượt quét duy nhất để bảo đảm các chuyến đón cuối tháng cũ nhưng trả khách sang tháng mới chính xác tuyệt đối 100%.
@@ -118,25 +122,31 @@ Quá trình chạy thực tế trên hạ tầng laptop (`7,19 GB` RAM máy ch�
 - **Chuẩn hóa còn đúng 2 Trigger sản xuất ở trạng thái `INACTIVE`** (tránh tự chạy ngoài ý muốn khi thành viên khởi động Docker):
   1. `initial_full_load` ([initial_backfill_pipeline/triggers.yaml](../lab_project/pipelines/initial_backfill_pipeline/triggers.yaml)): `@once`, `data_dir: /home/src/external_data/Yellow_Taxi_Trip`, `file_pattern: yellow_tripdata_202[1-3]-*.parquet`, `max_files: 34` *(đổi `36` nếu muốn nạp trọn 36 tháng)*.
   2. `monthly_incremental_sync` ([master_etl_pipeline/triggers.yaml](../lab_project/pipelines/master_etl_pipeline/triggers.yaml)): cron `0 0 5 * *` (00:00 UTC ngày 5 hàng tháng), `data_dir: /home/src/external_data/Yellow_Taxi_Trip/2023`, `file_pattern: yellow_tripdata_2023-11.parquet`, `batch_size: 100000`.
-- **Sửa lỗi tương thích YAML→SQLite của Mage:** bỏ dấu nháy quanh `start_time: 2026-12-22 00:00:00+00:00` trong cả 2 tệp `triggers.yaml` để PyYAML đọc đúng kiểu `datetime` và Mage tự đồng bộ 100% không gặp lỗi `SQLite DateTime TypeError` khi dựng môi trường mới.
+- **Sửa lỗi tương thích YAML→SQLite của Mage:** đổi `start_time: 2026-12-22 00:00:00` (không dấu nháy, không lệch múi giờ) và `settings: {}` trong cả 2 tệp `triggers.yaml`, kèm script tự đồng bộ `scripts/sync_mage_triggers.py` trong `compose.yaml`.
 - **Giữ `metadata.yaml` an toàn cho mọi kịch bản kiểm thử:** biến mặc định `file_pattern` ở cấp pipeline giữ là `yellow_tripdata_*.parquet`, còn bộ lọc cụ thể nằm ở `triggers.yaml`.
+
+### 2.5. Ghi chú Thiết kế Tầng Staging (*Transient Staging Buffer* kết hợp *Immutable Parquet Archive*)
+
+- **Lý do đánh đổi theo hạ tầng thực tế của nhóm:** Theo lý thuyết chuẩn Data Warehouse, tầng Staging có thể giữ toàn bộ lịch sử dữ liệu thô (*Persistent Staging Area*) để đối soát và nạp lại khi cần. Tuy nhiên, nếu lưu trọn `108,87 triệu` dòng với 19 cột dạng chuỗi `TEXT` trong PostgreSQL `staging.raw_yellow_trips`, dung lượng ổ đĩa sẽ tăng thêm khoảng **~35–40 GB** (chưa tính WAL và chi phí quét lại View ép kiểu/DQ hàng tháng), vượt giới hạn dung lượng đĩa và RAM trên máy tính cá nhân của các thành viên.
+- **Giải pháp bảo đảm nguyên tắc đối soát & tái nạp 100%:** Nhóm chọn kiến trúc **Transient Staging Buffer** (bảng `staging.raw_yellow_trips` chỉ giữ dữ liệu của đợt chạy gần nhất để sơ chế và hỗ trợ Checkpoint Resume), đồng thời tách vai trò lưu trữ dữ liệu thô lịch sử sang **kho 36 tệp Parquet gốc bất biến** (mount chỉ đọc `:ro`, dung lượng nén chỉ **~1,6 GB**) kết hợp khóa toàn vẹn bằng **`SHA-256` trong `meta.file_manifest`** và vết dòng (`SourceFileID`, `SourceRowNumber`, `LoadBatchKey`) trên từng dòng `FactTaxiTrip`. Nhờ vậy, khi có sự cố vẫn đối soát được từng dòng trực tiếp từ tệp Parquet gốc và tái nạp chính xác 100% mà không tốn thêm ~40 GB đĩa trong PostgreSQL.
 
 ---
 
 ## 3. Bảng So sánh Hiệu năng Trước & Sau Nâng cấp
 
-| Hạng mục / Công đoạn (trên kho >102 triệu dòng) | Trước nâng cấp *(v1.3 MD5)* | Sau nâng cấp *(v1.3+ BI Mart & `BIGINT`)* | Cải thiện |
+| Hạng mục / Công đoạn (trên kho 34–35 tháng — >102 triệu dòng) | Trước nâng cấp *(v1.3 MD5)* | Sau nâng cấp *(v1.3+ BI Mart, `BIGINT` & Hybrid)* | Cải thiện |
 | :--- | :---: | :---: | :---: |
-| Dung lượng tầng phân tích Power BI (34 tháng) | `27 GB` *(đọc trực tiếp Fact)* | **`226,48 MB`** *(7 bảng `mart.agg_*`)* | **Nén 121,8×** |
-| Kiểu & kích thước khóa chính `TripKey` | `CHAR(32)` MD5 (`~5,86 GB` PK index) | **`BIGINT` tăng dần** (`8 byte`, `~2,3 GB` PK index) | **−60% dung lượng PK** |
-| Full Load — Block 6 Handover Gate (34 tệp) | `94,6 phút` *(68 lần quét Fact)* | **`~1 phút`** *(1 lần `GROUP BY`)* | **Nhanh hơn ~90×** |
-| Incremental — Block 4 Staging & 8 Dims | `~48 phút` *(dựng lại table + kiểm 11 FK)* | **`~7–25 giây`** *(6 MERGE + 2 APPEND)* | **Nhanh hơn >100×** |
-| Incremental — Block 6 Nạp Fact 1 tháng (~3,3M dòng) | `67–93 phút` *(random MD5 B-Tree + delete+insert)* | **Dự kiến `~5–8 phút`** *(append nối đuôi `BIGINT` + PK-range check)* | **Nhanh hơn ~10–15×** |
-| Incremental — Block 7 Kiểm toán & Đối soát | `~15–62 phút` *(45 tests + nhiều full-scan)* | **Dự kiến `~1–2 phút`** *(14 tests cốt lõi + PK Index Scan)* | **Nhanh hơn >10×** |
-| Incremental — Block 8 BI Mart + 37 Tests | `~15–20 phút` *(thực đo test `476s`)* | **Dự kiến `~5–8 phút`** *(Gói B; thực đo test `101s`)* | **Nhanh hơn ~3–4×** |
-| **Tổng thời gian 1 đợt Incremental hàng tháng** | **`~130–180 phút`** | **Dự kiến `~12–20 phút`** | **Giảm ~85–90% thời gian** |
+| Dung lượng bảng `dds."FactTaxiTrip"` (34–35 tháng — thực đo) | `27 GB` | **`21 GB`** (`17 GB` bảng + `3.539–3.687 MB` index) | **Giảm 6 GB (−22%)** |
+| Chỉ mục khóa chính `FactTaxiTrip_pkey` (thực đo) | `CHAR(32)` MD5 (`~5,86 GB`) | **`BIGINT` tăng dần (`2.188–2.294 MB`)** | **−63% dung lượng PK** |
+| Dung lượng tầng phân tích Power BI (34–35 tháng — thực đo) | `27 GB` *(đọc trực tiếp Fact)* | **`~226–250 MB`** *(7 bảng `mart.agg_*`)* | **Nén ~90× so với Fact mới** |
+| Full Load — Block 6 Handover Gate (34 tệp — thực đo `mage_run_1`) | `94,6 phút` (`5.677,77s`) | **`81,53 giây` (~1,36 phút)** | **Nhanh hơn 70×** |
+| Incremental — Block 4 Staging & 8 Dims *(thực đo `mage_run_2`)* | `~48 phút` *(dựng lại table + kiểm 11 FK)* | **`33,04 giây`** *(6 MERGE + 2 APPEND)* | **Nhanh hơn ~87×** |
+| Incremental — Block 6 Nạp Fact `2023-11` (`3,34M` dòng — thực đo `mage_run_2`) | `67–93 phút` *(random MD5 B-Tree + delete+insert)* | **`12,2 phút` (`735,22s`)** *(Hybrid `APPEND` theo `BIGINT`)* | **Nhanh hơn ~6–8×** |
+| Incremental — Block 7 Kiểm toán & Đối soát *(thực đo `mage_run_2`)* | `~15–62 phút` *(45 tests + nhiều full-scan)* | **`16,2 phút` (`973,91s`)** *(14 tests; có thể rút còn ~2 phút nếu cắt 7 test dư)* | **Nhanh hơn 2–4×** |
+| Incremental — Block 8 BI Mart + 37 Tests *(thực đo `mage_run_2`)* | `~15–20 phút` *(test `476s`)* | **`15,6 phút` (`938,54s`)** *(Gói B; 37/37 test PASS)* | **Ổn định trên 105M dòng** |
+| **Tổng thời gian 1 đợt Incremental `2023-11` *(thực đo `mage_run_2`)*** | **`~150–180 phút`** | **`50,7 phút` (`3.040,32s`)** | **Nhanh hơn ~3,5×** |
 
-*(Các mốc có chú thích "Dự kiến" sẽ được cập nhật bằng số liệu thực đo chính xác sau khi chạy lại đợt Full Load `mage_run_1` và 2 đợt Incremental `2023-11`, `2023-12` trên khóa `BIGINT` mới.)*
+*(Toàn bộ số liệu thực đo lấy trực tiếp từ `mage_run_1` — 34 tháng Full Load và `mage_run_2` — Incremental `2023-11` ngày 22/12/2026.)*
 
 ---
 
@@ -148,8 +158,8 @@ Toàn bộ kiểm thử được thực thi trên CSDL tách biệt tạm (khôn
 | :--- | :--- | :---: |
 | `scripts/test_up01.py` | Metadata UP01 (`U1–U6` + Handoff, 26 DQ rules, 10 KPIs, watermark, step tracker) | **PASS 100%** |
 | `scripts/test_up03.py` | Full Load 8 blocks (`B1` nạp thật + BI Mart, `B2` idempotent, `B3` crash auto-heal 3 indexes & 11 FKs, `B4` gate fail/retry), xác nhận `TripKey` `202101000000001..` & `202401000000001..` | **PASS 100%** |
-| Kiểm thử E2E `master_etl_pipeline` (`BIGINT` + PK-Range) | Khởi tạo sạch `01..07`, nạp nối tiếp `2023-11` → `2023-12`, nạp đồng thời 2 tệp, chạy lặp `Delta = 0`, giả lập nạp lại từ `STAGED` kiểm chứng `fact_cleanup_before_insert()` không đụng PK, `14/14` core tests + `37/37` Mart tests | **PASS 100%** |
-| Kiểm thử khởi động sạch Mage (`triggers.yaml` → SQLite) | Xóa sạch `pipeline_schedule` & cache, khởi động lại `lab-mage`: tự động nạp đúng 2 trigger `INACTIVE`, 0 lỗi log, `pipeline_run = 0` (lượt đầu tiếp theo là `mage_run_1`) | **PASS 100%** |
+| Kiểm thử E2E Hybrid Incremental (`fact_hybrid_merge`, 5 kịch bản) | T1: tháng mới `APPEND` (`500` dòng); T2: sửa 2 dòng + thêm 3 dòng (`ROW_MERGE`: `updated=2, inserted=3, deleted=0, unchanged=498`, xác nhận 498 dòng cũ giữ nguyên `LoadBatchKey` gốc); T3: xóa 5 dòng cuối (`deleted=5, unchanged=498`); T4: nạp hỗn hợp cùng lượt (`2023-11` `ROW_MERGE` + `2023-12` `APPEND`); T5: chạy lặp `SKIP` (`Delta=0`); `14/14` core tests + `37/37` Mart tests | **PASS 100%** |
+| Kiểm thử khởi động sạch Mage (`compose.yaml` + `sync_mage_triggers.py`) | Container sạch với `mage_data` rỗng: tự đồng bộ đúng 2 trigger `INACTIVE` (`settings='{}'`), 0 lỗi log; kiểm thử `--clean` dọn sạch trigger rác | **PASS 100%** |
 
 ---
 

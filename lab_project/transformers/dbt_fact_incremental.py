@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -7,6 +8,26 @@ from pathlib import Path
 import psycopg2
 
 from lab_project.utils.step_tracker import resolve_run_id, track_step, tripkey_bounds_for_dated_file
+
+_HYBRID_LOG_RE = re.compile(
+    r'\[HYBRID-FACT\]\s+file=(?P<file>\S+)\s+\|\s+mode=(?P<mode>\S+)\s+\|\s+'
+    r'inserted=(?P<inserted>\d+)\s+\|\s+updated=(?P<updated>\d+)\s+\|\s+'
+    r'deleted=(?P<deleted>\d+)\s+\|\s+unchanged=(?P<unchanged>\d+)'
+)
+
+
+def _parse_hybrid_stats(dbt_output: str) -> list[dict]:
+    stats: list[dict] = []
+    for m in _HYBRID_LOG_RE.finditer(dbt_output or ''):
+        stats.append({
+            'file_name': m.group('file'),
+            'load_mode': m.group('mode'),
+            'rows_inserted': int(m.group('inserted')),
+            'rows_updated': int(m.group('updated')),
+            'rows_deleted': int(m.group('deleted')),
+            'rows_unchanged': int(m.group('unchanged')),
+        })
+    return stats
 
 if 'transformer' not in globals():
     from mage_ai.data_preparation.decorators import transformer
@@ -230,6 +251,14 @@ def dbt_fact_incremental(*args, **kwargs):
             print(res.stderr or res.stdout)
             raise RuntimeError(f"dbt run FactTaxiTrip failed with exit code {res.returncode}")
 
+        hybrid_stats = _parse_hybrid_stats((res.stdout or '') + '\n' + (res.stderr or ''))
+        for hs in hybrid_stats:
+            print(
+                f"  -> [HYBRID-{hs['load_mode']}] {hs['file_name']}: "
+                f"inserted={hs['rows_inserted']:,}, updated={hs['rows_updated']:,}, "
+                f"deleted={hs['rows_deleted']:,}, unchanged={hs['rows_unchanged']:,}"
+            )
+
         fact_rows_by_file = _sync_manifest_fact_rows(
             target_file=dbt_vars.get('source_file_name'),
             target_files=dbt_vars.get('source_file_names'),
@@ -241,7 +270,11 @@ def dbt_fact_incremental(*args, **kwargs):
 
         step.set_metrics(
             rows_out=total_fact_rows,
-            details={'fact_rows_by_file': fact_rows_by_file, 'duration_seconds': duration},
+            details={
+                'fact_rows_by_file': fact_rows_by_file,
+                'hybrid_stats': hybrid_stats,
+                'duration_seconds': duration,
+            },
         )
         print(f"[SUCCESS] dbt FactTaxiTrip hoàn thành trong {duration}s.")
 
@@ -260,5 +293,6 @@ def dbt_fact_incremental(*args, **kwargs):
         'duration_seconds': duration,
         'scope_vars': dbt_vars,
         'fact_rows_by_file': fact_rows_by_file,
+        'hybrid_stats': hybrid_stats,
         'dbt_output': res.stdout[-500:] if res.stdout else ''
     }

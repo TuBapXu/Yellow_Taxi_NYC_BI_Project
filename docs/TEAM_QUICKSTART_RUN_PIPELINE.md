@@ -7,7 +7,7 @@
 ## 0. Điều kiện trước khi chạy
 - Đã bật **Docker Desktop**; phân vùng lưu Docker còn trống tối thiểu **45 GB**.
 - Thư mục dữ liệu gốc `Data/Yellow_Taxi_Trip` (`2021`, `2022`, `2023` đủ 36 tệp Parquet + zone lookup/shapefile) đặt đúng đường dẫn tương đối `../../Data` so với thư mục chứa `compose.yaml`.
-- Giữ nguyên trạng thái **`inactive`** của trigger (không bật `Enable`), luôn bấm **`Run once`** và **không chạy song song** 2 pipeline cùng lúc.
+- Không chạy song song 2 pipeline cùng lúc; luôn đợi đợt trước `Completed` hẳn rồi mới chạy đợt kế tiếp (với trigger lịch `monthly_incremental_sync`, bấm `Enable trigger` để mở sáng nút `Run@once`, chạy xong có thể bấm `Pause trigger`).
 
 ---
 
@@ -45,8 +45,8 @@ Khi terminal in ra **`[TRIGGER SYNC OK] Hiện có 2 trigger trong Mage`** (`ini
 | Đợt | Pipeline | Trigger | Thiết lập biến | Thao tác | Mốc kết quả chuẩn |
 | :---: | :--- | :--- | :--- | :---: | :--- |
 | **1** | `initial_backfill_pipeline` | `initial_full_load` | Giữ nguyên mặc định (`max_files: 34`) | Bấm **`Run once`** | **102.154.350** dòng (`2021-01..2023-10`), `0` quarantine |
-| **2** | `master_etl_pipeline` | `monthly_incremental_sync` | Giữ nguyên mặc định (`yellow_tripdata_2023-11.parquet`) | Bấm **`Run once`** | Cộng **3.339.715** → tổng **105.494.065** dòng |
-| **3** | `master_etl_pipeline` | `monthly_incremental_sync` | Bấm **Edit** → đổi `file_pattern` sang `yellow_tripdata_2023-12.parquet` → **Save** | Bấm **`Run once`** | Cộng **3.376.567** → tổng **108.870.632** dòng (đủ 36 tháng) |
+| **2** | `master_etl_pipeline` | `monthly_incremental_sync` | Giữ nguyên mặc định (`yellow_tripdata_2023-11.parquet`) | Bấm **`Enable trigger`** → **`Run@once`** | Cộng **3.339.715** → tổng **105.494.065** dòng |
+| **3** | `master_etl_pipeline` | `monthly_incremental_sync` | Bấm **Edit trigger** → đổi `file_pattern` sang `yellow_tripdata_2023-12.parquet` → **Save** | Bấm **`Run@once`** | Cộng **3.376.567** → tổng **108.870.632** dòng (đủ 36 tháng) |
 
 > **Lưu ý:** Nếu chỉ muốn dựng nhanh đủ 36 tháng trong 1 lần, ở **Đợt 1** sửa `max_files: 36` → **Save** → bấm **`Run once`**. Luôn đợi toàn bộ block của đợt trước chuyển xanh (`Completed`) rồi mới chạy đợt tiếp theo.
 
@@ -63,7 +63,7 @@ FROM dds."FactTaxiTrip";
 
 -- 2. Kiểm tra đối soát tầng BI Mart (nguồn Import trực tiếp vào Power BI)
 SELECT SUM(trip_count) AS mart_trips,
-       ROUND(SUM(total_amount_sum), 2) AS mart_revenue_usd
+       ROUND(SUM(revenue_gross), 2) AS mart_revenue_usd
 FROM mart.agg_trip_daily;
 ```
 

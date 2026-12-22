@@ -132,13 +132,20 @@ def quality_audit_and_tests(*args, **kwargs):
             print("[START] Đang chạy toàn bộ dbt test (gồm schema tests toàn bảng Fact)...")
             cmd = ['dbt', 'test', '--select', 'FactTaxiTrip', 'test_type:singular', '--exclude', 'tag:bi_mart', '--threads', '1']
         else:
-            # 30 schema tests (NOT NULL, PK unique, 11 FK) và assert_fact_no_orphaned_fks đã được ràng buộc cứng PostgreSQL
-            # (được kiểm bởi assert_fact_structure) và kiểm tra orphaned_fks trực tiếp trên active_files bảo vệ 100%.
-            print("[START] Đang chạy 14 bài kiểm toán nghiệp vụ & đối soát cốt lõi (1 luồng)...")
+            # Chạy 6 bài test cấu trúc & metadata động thiết yếu (~20s, 1 luồng).
+            # Các bài test còn lại đã được cưỡng chế cứng bằng DDL PostgreSQL (PK BIGINT, NOT NULL, 11 FK)
+            # hoặc đã được đối soát trực tiếp bởi Hard Gate Python ngay bên dưới
+            # (raw_rows == fact_rows + quarantine_rows, fact_rows == staged_rows, total_amount == staged_amount, orphaned_fks == 0).
+            print("[START] Đang chạy 6 bài kiểm toán cấu trúc & metadata cốt lõi (1 luồng)...")
             cmd = [
                 'dbt', 'test',
-                '--select', 'test_type:singular',
-                '--exclude', 'tag:bi_mart', 'assert_fact_no_orphaned_fks',
+                '--select',
+                'assert_fact_structure',
+                'assert_dq_rule_config_ready',
+                'assert_dq_window_matches_meta',
+                'assert_dq_date_domain_independent_of_dimdate',
+                'assert_mapping_dimensions',
+                'assert_s02_dimensions_acceptance',
                 '--threads', '1',
             ]
         env = os.environ.copy()

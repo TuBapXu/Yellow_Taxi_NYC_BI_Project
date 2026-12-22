@@ -1,15 +1,18 @@
 {% set use_row_delete = var('b01_use_mock', false) or var('fact_full_reload', false) %}
+{% set use_fast_append = var('s03_fast_append', false) %}
 {{ config(
     materialized='incremental',
     alias='FactTaxiTrip',
     quoting={'identifier': true},
     unique_key='"TripKey"' if use_row_delete else None,
-    incremental_strategy='delete+insert' if use_row_delete else 'append',
+    incremental_strategy='delete+insert' if use_row_delete else ('append' if use_fast_append else 'fact_hybrid_merge'),
     pre_hook=[
         "SET LOCAL synchronous_commit = off;",
         "SET LOCAL work_mem = '256MB';",
-        "SET LOCAL jit = off;",
-        "{{ fact_cleanup_before_insert() }}"
+        "SET LOCAL jit = off;"
+    ],
+    post_hook=[
+        "{{ log_fact_hybrid_stats() }}"
     ]
 ) }}
 
@@ -18,7 +21,7 @@
   - Grain: 1 dòng / 1 giao dịch chuyến xe riêng lẻ kết thúc thành công
   - 11 Role-playing Foreign Keys với quy ước khóa mặc định Key = 0 (Zero Orphaned FKs)
   - 33 Cột tinh gọn theo Data Contract v1.3 (giữ StoreAndFwdFlag; chuẩn hóa SourceFileID & LoadBatchKey)
-  - Hỗ trợ s03_fast_append=true khi chạy Bulk Load 36 tháng và delete+insert mặc định
+  - Hỗ trợ s03_fast_append=true cho Bulk Load và Hybrid Incremental (fact_hybrid_merge: APPEND tháng mới / ROW_MERGE tệp sửa)
 #}
 
 with flagged_trips as (
