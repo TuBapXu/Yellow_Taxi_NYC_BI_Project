@@ -1,9 +1,10 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='append',
     alias='DimTime',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"TimeKey\");",
+        "{{ ensure_dim_pk('TimeKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_PickupTimeKey_fkey', 'PickupTimeKey', 'DimTime', 'TimeKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_DropoffTimeKey_fkey', 'DropoffTimeKey', 'DimTime', 'TimeKey') }}"
     ]
@@ -31,8 +32,17 @@ valid_times AS (
             ELSE '18-23'
         END::VARCHAR(10) AS "TimeBand"
     FROM minute_spine
+),
+all_times AS (
+    SELECT * FROM unknown_member
+    UNION ALL
+    SELECT * FROM valid_times
 )
-SELECT * FROM unknown_member
-UNION ALL
-SELECT * FROM valid_times
-ORDER BY "TimeKey"
+SELECT s.*
+FROM all_times s
+{% if is_incremental() %}
+WHERE NOT EXISTS (
+    SELECT 1 FROM {{ this }} t WHERE t."TimeKey" = s."TimeKey"
+)
+{% endif %}
+ORDER BY s."TimeKey"

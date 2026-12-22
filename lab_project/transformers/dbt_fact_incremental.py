@@ -6,7 +6,7 @@ from pathlib import Path
 
 import psycopg2
 
-from lab_project.utils.step_tracker import resolve_run_id, track_step
+from lab_project.utils.step_tracker import resolve_run_id, track_step, tripkey_bounds_for_dated_file
 
 if 'transformer' not in globals():
     from mage_ai.data_preparation.decorators import transformer
@@ -68,15 +68,29 @@ def _sync_manifest_fact_rows(target_file=None, target_files=None, load_batch_id=
                 files = [r[0] for r in cur.fetchall()]
 
             for fname in files:
-                cur.execute(
-                    """
-                    SELECT COUNT(*)
-                    FROM dds."FactTaxiTrip" f
-                    JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
-                    WHERE m.file_name = %s
-                    """,
-                    (fname,)
-                )
+                bounds = tripkey_bounds_for_dated_file(fname)
+                if bounds is not None:
+                    lo, hi = bounds
+                    cur.execute(
+                        """
+                        SELECT COUNT(*)
+                        FROM dds."FactTaxiTrip" f
+                        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                        WHERE f."TripKey" >= %s AND f."TripKey" < %s
+                          AND m.file_name = %s
+                        """,
+                        (lo, hi, fname),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        SELECT COUNT(*)
+                        FROM dds."FactTaxiTrip" f
+                        JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                        WHERE m.file_name = %s
+                        """,
+                        (fname,),
+                    )
                 cnt = int(cur.fetchone()[0])
                 cur.execute(
                     """
@@ -102,7 +116,7 @@ def dbt_fact_incremental(*args, **kwargs):
     - Hỗ trợ Stage-Level Checkpoint Resume: bỏ qua khi toàn bộ tệp đợt chạy đã đạt FACT_LOADED hoặc AUDITED.
     - Hỗ trợ nạp nhiều file kể cả khi kết hợp tệp mới và tệp RESUME_STAGED (khác load_batch_id) qua var source_file_names.
     - 11 Role-playing FKs, 13 Measures & 7 DQ Flags
-    - Chiến lược delete+insert theo TripKey đảm bảo tính Idempotent
+    - Chiến lược xóa gọn theo SourceFileID + append tăng dần theo TripKey BIGINT đảm bảo tính Idempotent và tốc độ cao
     - Đồng bộ fact_rows và cập nhật load_status = 'FACT_LOADED' trên meta.file_manifest
     """
     upstream_data = args[0] if args and isinstance(args[0], dict) else {}

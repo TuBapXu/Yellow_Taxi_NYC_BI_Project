@@ -70,7 +70,7 @@ def backfill_prepare(*args, **kwargs):
     rebuild_dims = bool(kwargs.get('rebuild_dims', False))
     skip_dims = bool(kwargs.get('skip_dims', False))
 
-    print(f"[BACKFILL 1/7: PREPARE] run_id={run_id} | Kiểm tra hạ tầng kho dữ liệu...", flush=True)
+    print(f"[BACKFILL 1/8: PREPARE] run_id={run_id} | Kiểm tra hạ tầng kho dữ liệu...", flush=True)
     t0 = time.time()
 
     watermark = open_watermark_run(PIPELINE_NAME, run_id)

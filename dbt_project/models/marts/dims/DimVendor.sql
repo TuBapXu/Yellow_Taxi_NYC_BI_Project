@@ -1,9 +1,12 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='"VendorKey"',
+    merge_exclude_columns=['VendorKey'],
     alias='DimVendor',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"VendorKey\");",
+        "{{ ensure_dim_pk('VendorKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_VendorKey_fkey', 'VendorKey', 'DimVendor', 'VendorKey') }}"
     ]
 ) }}

@@ -68,8 +68,14 @@ def verify_seeds():
         check(k['warning_value'] is None and k['warning_operator'] is None, k['kpi_code'])
         filters = []
         for field, val in k['filter_spec'].items():
-            check(val is True or val == {'ne':0}, k['kpi_code'])
-            filters.append(f'"{field}"' + (' IS TRUE' if val is True else ' <> 0'))
+            if val is True:
+                filters.append(f'"{field}" IS TRUE')
+            elif val == {'ne': 0}:
+                filters.append(f'"{field}" <> 0')
+            elif isinstance(val, dict) and list(val.keys()) == ['gt']:
+                filters.append(f'"{field}" > {val["gt"]}')
+            else:
+                raise AssertionError(f"Unsupported filter_spec for {k['kpi_code']}: {field}={val}")
         condition = ' AND '.join(filters) or 'true'
         queries.append(f"""SELECT {k['formula']} FROM (VALUES
             (25.00,20.00,5.00,4.0,900.0,3,1,true,true,true,true),

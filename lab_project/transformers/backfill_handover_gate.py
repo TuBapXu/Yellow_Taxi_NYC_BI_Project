@@ -31,7 +31,7 @@ def backfill_handover_gate(rebuild_data, *args, **kwargs):
     allow_quarantine = bool(kwargs.get('allow_quarantine', True))
 
     print(
-        f"[BACKFILL 6/7: HANDOVER GATE] run_id={run_id} | Kiểm chứng {len(all_file_names)} tệp...",
+        f"[BACKFILL 6/8: HANDOVER GATE] run_id={run_id} | Kiểm chứng {len(all_file_names)} tệp...",
         flush=True,
     )
     t0 = time.time()

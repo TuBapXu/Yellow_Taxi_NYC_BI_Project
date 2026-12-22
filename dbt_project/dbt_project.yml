@@ -45,6 +45,11 @@ models:
         +incremental_strategy: delete+insert
         +unique_key: "TripKey"
 
+      # Tầng BI Pre-Aggregation Mart (5 dim + 7 bảng tổng hợp A1..A7 cho Power BI)
+      bi:
+        +schema: mart
+        +tags: ["bi_mart"]
+
 # ------------------------------------------------------------------------------
 # SEEDS GIẢ LẬP CHO KIỂM THỬ B01/B02 (NBINH) - nạp vào schema staging
 # Cột nghiệp vụ giữ dạng chuỗi giống hệt staging.raw_yellow_trips để kiểm thử ép kiểu

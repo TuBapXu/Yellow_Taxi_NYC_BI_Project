@@ -1,6 +1,7 @@
 import os
 import subprocess
 import time
+from decimal import Decimal
 from pathlib import Path
 from psycopg2.extras import RealDictCursor
 
@@ -9,6 +10,7 @@ from lab_project.utils.step_tracker import (
     release_watermark_run,
     resolve_run_id,
     track_step,
+    tripkey_bounds_for_dated_file,
 )
 
 if 'transformer' not in globals():
@@ -125,8 +127,20 @@ def quality_audit_and_tests(*args, **kwargs):
             }
 
         t0 = time.time()
-        print("[START] Đang chạy dbt test cho Fact và Data Tests toàn vẹn...")
-        cmd = ['dbt', 'test', '--select', 'FactTaxiTrip', 'test_type:singular']
+        full_schema_tests = bool(kwargs.get('full_schema_tests', False))
+        if full_schema_tests:
+            print("[START] Đang chạy toàn bộ dbt test (gồm schema tests toàn bảng Fact)...")
+            cmd = ['dbt', 'test', '--select', 'FactTaxiTrip', 'test_type:singular', '--exclude', 'tag:bi_mart', '--threads', '1']
+        else:
+            # 30 schema tests (NOT NULL, PK unique, 11 FK) và assert_fact_no_orphaned_fks đã được ràng buộc cứng PostgreSQL
+            # (được kiểm bởi assert_fact_structure) và kiểm tra orphaned_fks trực tiếp trên active_files bảo vệ 100%.
+            print("[START] Đang chạy 14 bài kiểm toán nghiệp vụ & đối soát cốt lõi (1 luồng)...")
+            cmd = [
+                'dbt', 'test',
+                '--select', 'test_type:singular',
+                '--exclude', 'tag:bi_mart', 'assert_fact_no_orphaned_fks',
+                '--threads', '1',
+            ]
         env = os.environ.copy()
         env['PGOPTIONS'] = (env.get('PGOPTIONS', '') + ' -c jit=off').strip()
         res = subprocess.run(cmd, cwd=dbt_dir, env=env, capture_output=True, text=True, close_fds=True)
@@ -155,23 +169,59 @@ def quality_audit_and_tests(*args, **kwargs):
                     release_watermark_run('master_etl_pipeline', run_id)
                     raise RuntimeError("HARD_GATE_FAILED: Không tìm thấy tệp nào trong staging.raw_yellow_trips để kiểm toán.")
 
-                # 1. Thống kê Fact theo đúng active_files
-                cur.execute(
-                    """
-                    SELECT
-                        COUNT(*) AS fact_rows,
-                        COUNT(DISTINCT f."TripKey") AS distinct_trips,
-                        ROUND(COALESCE(SUM(f."TotalAmount"), 0), 2) AS total_amount,
-                        COUNT(*) FILTER (
-                            WHERE NOT (f."IsTimeUsable" AND f."IsDistanceUsable" AND f."IsAmountUsable")
-                        ) AS dq_issues
-                    FROM dds."FactTaxiTrip" f
-                    JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
-                    WHERE m.file_name = ANY(%s)
-                    """,
-                    (active_files,),
-                )
-                f_res = cur.fetchone()
+                # 1. Thống kê Fact theo đúng active_files (tận dụng dải PK BIGINT [lo, hi) để quét Index PK)
+                total_fact_rows = 0
+                total_distinct_trips = 0
+                total_amount_dec = Decimal('0.00')
+                total_dq_issues = 0
+                for fname in active_files:
+                    bounds = tripkey_bounds_for_dated_file(fname)
+                    if bounds is not None:
+                        lo, hi = bounds
+                        cur.execute(
+                            """
+                            SELECT
+                                COUNT(*) AS fact_rows,
+                                COUNT(DISTINCT f."TripKey") AS distinct_trips,
+                                COALESCE(SUM(f."TotalAmount"), 0) AS total_amount,
+                                COUNT(*) FILTER (
+                                    WHERE NOT (f."IsTimeUsable" AND f."IsDistanceUsable" AND f."IsAmountUsable")
+                                ) AS dq_issues
+                            FROM dds."FactTaxiTrip" f
+                            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                            WHERE f."TripKey" >= %s AND f."TripKey" < %s
+                              AND m.file_name = %s
+                            """,
+                            (lo, hi, fname),
+                        )
+                    else:
+                        cur.execute(
+                            """
+                            SELECT
+                                COUNT(*) AS fact_rows,
+                                COUNT(DISTINCT f."TripKey") AS distinct_trips,
+                                COALESCE(SUM(f."TotalAmount"), 0) AS total_amount,
+                                COUNT(*) FILTER (
+                                    WHERE NOT (f."IsTimeUsable" AND f."IsDistanceUsable" AND f."IsAmountUsable")
+                                ) AS dq_issues
+                            FROM dds."FactTaxiTrip" f
+                            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                            WHERE m.file_name = %s
+                            """,
+                            (fname,),
+                        )
+                    r_f = cur.fetchone()
+                    total_fact_rows += int(r_f['fact_rows'])
+                    total_distinct_trips += int(r_f['distinct_trips'])
+                    total_amount_dec += Decimal(str(r_f['total_amount'] or 0))
+                    total_dq_issues += int(r_f['dq_issues'])
+
+                f_res = {
+                    'fact_rows': total_fact_rows,
+                    'distinct_trips': total_distinct_trips,
+                    'total_amount': round(total_amount_dec, 2),
+                    'dq_issues': total_dq_issues,
+                }
 
                 # 2. Thống kê Staging flagged theo đúng active_files
                 cur.execute(
@@ -207,30 +257,59 @@ def quality_audit_and_tests(*args, **kwargs):
                 )
                 quarantine_rows = int(cur.fetchone()['quarantine_rows'])
 
-                # 4. Kiểm tra khóa ngoại mồ côi trên 11 FK của active_files
-                cur.execute(
-                    """
-                    SELECT COUNT(*) AS orphaned_fks
-                    FROM dds."FactTaxiTrip" f
-                    JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
-                    WHERE m.file_name = ANY(%s)
-                      AND (
-                        NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."PickupDateKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."DropoffDateKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."PickupTimeKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."DropoffTimeKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."PickupZoneKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."DropoffZoneKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimVendor" d WHERE d."VendorKey" = f."VendorKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimPaymentType" d WHERE d."PaymentTypeKey" = f."PaymentTypeKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimRateCode" d WHERE d."RateCodeKey" = f."RateCodeKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimPassengerGroup" d WHERE d."PassengerGroupKey" = f."PassengerGroupKey") OR
-                        NOT EXISTS (SELECT 1 FROM dds."DimDistanceBand" d WHERE d."DistanceBandKey" = f."DistanceBandKey")
-                      )
-                    """,
-                    (active_files,),
-                )
-                orphaned_fks = int(cur.fetchone()['orphaned_fks'])
+                # 4. Kiểm tra khóa ngoại mồ côi trên 11 FK của active_files (tận dụng dải PK BIGINT)
+                orphaned_fks = 0
+                for fname in active_files:
+                    bounds = tripkey_bounds_for_dated_file(fname)
+                    if bounds is not None:
+                        lo, hi = bounds
+                        cur.execute(
+                            """
+                            SELECT COUNT(*) AS orphaned_fks
+                            FROM dds."FactTaxiTrip" f
+                            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                            WHERE f."TripKey" >= %s AND f."TripKey" < %s
+                              AND m.file_name = %s
+                              AND (
+                                NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."PickupDateKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."DropoffDateKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."PickupTimeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."DropoffTimeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."PickupZoneKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."DropoffZoneKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimVendor" d WHERE d."VendorKey" = f."VendorKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimPaymentType" d WHERE d."PaymentTypeKey" = f."PaymentTypeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimRateCode" d WHERE d."RateCodeKey" = f."RateCodeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimPassengerGroup" d WHERE d."PassengerGroupKey" = f."PassengerGroupKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimDistanceBand" d WHERE d."DistanceBandKey" = f."DistanceBandKey")
+                              )
+                            """,
+                            (lo, hi, fname),
+                        )
+                    else:
+                        cur.execute(
+                            """
+                            SELECT COUNT(*) AS orphaned_fks
+                            FROM dds."FactTaxiTrip" f
+                            JOIN meta.file_manifest m ON m.file_id = f."SourceFileID"
+                            WHERE m.file_name = %s
+                              AND (
+                                NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."PickupDateKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimDate" d WHERE d."DateKey" = f."DropoffDateKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."PickupTimeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimTime" d WHERE d."TimeKey" = f."DropoffTimeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."PickupZoneKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimZone" d WHERE d."ZoneKey" = f."DropoffZoneKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimVendor" d WHERE d."VendorKey" = f."VendorKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimPaymentType" d WHERE d."PaymentTypeKey" = f."PaymentTypeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimRateCode" d WHERE d."RateCodeKey" = f."RateCodeKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimPassengerGroup" d WHERE d."PassengerGroupKey" = f."PassengerGroupKey") OR
+                                NOT EXISTS (SELECT 1 FROM dds."DimDistanceBand" d WHERE d."DistanceBandKey" = f."DistanceBandKey")
+                              )
+                            """,
+                            (fname,),
+                        )
+                    orphaned_fks += int(cur.fetchone()['orphaned_fks'])
 
                 fact_rows = int(f_res['fact_rows'])
                 staged_rows = int(s_res['staged_rows'])

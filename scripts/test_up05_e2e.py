@@ -246,10 +246,12 @@ def bootstrap_test_db() -> None:
         dbname='postgres',
     )
     for ddl in ['01_init.sql', '02_metadata_upgrade.sql', '02_metadata_upgrade.sql',
-                '03_pipeline_monitor_view.sql', '03_pipeline_monitor_view.sql']:
+                '03_pipeline_monitor_view.sql', '03_pipeline_monitor_view.sql',
+                '04_trim_fact_indexes.sql', '05_slim_fact_columns.sql',
+                '06_create_mart_schema.sql', '07_bigint_tripkey.sql', '07_bigint_tripkey.sql']:
         sql_text = (REPO_ROOT / 'postgres' / 'init' / ddl).read_text(encoding='utf-8-sig')
         psql_exec(sql_text, dbname=TEST_DB)
-    log(f'[INIT OK] {TEST_DB} initialized (01_init + 02_metadata_upgrade x2 + 03_pipeline_monitor_view x2).')
+    log(f'[INIT OK] {TEST_DB} initialized (01..07 idempotent).')
 
 
 def build_fixtures() -> None:
@@ -414,7 +416,7 @@ def scenario_e1_multifile_mage_run() -> None:
     expected_blocks = [
         'recover_stale_batches', 'scan_parquet_manifest', 'export_parquet_chunks',
         'dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental',
-        'quality_audit_and_tests', 'record_benchmark_metrics',
+        'quality_audit_and_tests', 'dbt_build_bi_marts', 'record_benchmark_metrics',
     ]
     assert step_blocks == expected_blocks, f'Block sequence mismatch: {step_blocks}'
     assert all(s['status'] == 'SUCCESS' for s in steps), f'Not all steps SUCCESS: {steps}'
@@ -482,7 +484,7 @@ def scenario_e2_idempotent_rerun() -> None:
         ORDER BY started_at DESC LIMIT 1
     """)[0]
     assert latest_run['run_id'] != wm_before['last_success_run_id']
-    assert latest_run['skipped_steps'] == 6, f'Expected 6 SKIPPED blocks on rerun, got {latest_run}'
+    assert latest_run['skipped_steps'] == 7, f'Expected 7 SKIPPED blocks on rerun (incl. dbt_build_bi_marts), got {latest_run}'
     assert latest_run['failed_steps'] == 0, latest_run
 
     EVIDENCE['scenarios']['E2_idempotent_rerun'] = {
@@ -496,7 +498,7 @@ def scenario_e2_idempotent_rerun() -> None:
         'rerun_summary': latest_run,
         'quarantine_rerun_tail': q_proc.stdout.strip().splitlines()[-4:],
     }
-    log(f'[E2 PASS] Idempotent rerun: Delta=0 (Fact=4,000, Quarantine=3), 6 blocks SKIPPED, LSET unchanged in {dur}s.')
+    log(f'[E2 PASS] Idempotent rerun: Delta=0 (Fact=4,000, Quarantine=3), 7 blocks SKIPPED, LSET unchanged in {dur}s.')
 
 
 # =============================================================================
@@ -572,6 +574,8 @@ def scenario_e3_dynamic_dq_and_kpi() -> None:
                 where_clauses.append(f'p."IsElectronicTipObservable" = {str(bool(cond)).upper()}')
             elif isinstance(cond, dict) and 'ne' in cond:
                 where_clauses.append(f'f."{col}" <> {int(cond["ne"])}')
+            elif isinstance(cond, dict) and 'gt' in cond:
+                where_clauses.append(f'f."{col}" > {cond["gt"]}')
             elif isinstance(cond, bool):
                 where_clauses.append(f'f."{col}" = {str(cond).upper()}')
             else:
@@ -972,6 +976,7 @@ def scenario_e5_docker_kill_post_fact() -> None:
             f'Expected {skipped_blk} SKIPPED on FACT_LOADED resume, got {resumed_run_steps}'
         )
     assert step_status_map.get('quality_audit_and_tests') == 'SUCCESS', resumed_run_steps
+    assert step_status_map.get('dbt_build_bi_marts') == 'SUCCESS', resumed_run_steps
     assert step_status_map.get('record_benchmark_metrics') == 'SUCCESS', resumed_run_steps
     assert orphans == 0, orphans
     assert wm_after['lset'] > wm_before['lset'] and wm_after['active_run_id'] is None, wm_after
@@ -1263,7 +1268,7 @@ def scenario_e8_stage_checkpoint_resume_matrix() -> None:
     ), rec_step_8a
     assert map_8a['export_parquet_chunks']['status'] == 'SKIPPED', steps_8a
     assert map_8a['export_parquet_chunks']['skip_reason'] == 'RESUMED_FROM_STAGED', steps_8a
-    for blk in ('dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental', 'quality_audit_and_tests', 'record_benchmark_metrics'):
+    for blk in ('dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental', 'quality_audit_and_tests', 'dbt_build_bi_marts', 'record_benchmark_metrics'):
         assert map_8a[blk]['status'] == 'SUCCESS', (blk, steps_8a)
     assert len(fact_8a) == 1 and fact_8a[0]['LoadBatchID'] == crashed_batch_8a, (
         f'Expected Fact built directly from pre-crash Staging batch {crashed_batch_8a}, got {fact_8a}'
@@ -1321,11 +1326,12 @@ print('STOPPED_AT_AUDITED:', audit['fact_rows'])
     map_8b = {s['block_uuid']: s for s in steps_8b}
     for blk in ('export_parquet_chunks', 'dbt_staging_and_dims', 'load_quarantine', 'dbt_fact_incremental', 'quality_audit_and_tests'):
         assert map_8b[blk]['status'] == 'SKIPPED', (blk, steps_8b)
+    assert map_8b['dbt_build_bi_marts']['status'] == 'SUCCESS', steps_8b
     assert map_8b['record_benchmark_metrics']['status'] == 'SUCCESS', steps_8b
     mf_post_8b = psql_json("SELECT load_status, fact_rows FROM meta.file_manifest WHERE file_name = 'yellow_tripdata_2022-02.parquet'")[0]
     assert mf_post_8b['load_status'] == 'PUBLISHED' and mf_post_8b['fact_rows'] == 500, mf_post_8b
     assert wm_after_8b['lset'] > wm_before_8b['lset'] and wm_after_8b['active_run_id'] is None, wm_after_8b
-    log('  [E8b PASS] AUDITED checkpoint resumed via `mage run`: ALL 5 heavy blocks SKIPPED, only record_benchmark_metrics executed -> PUBLISHED!')
+    log('  [E8b PASS] AUDITED checkpoint resumed via `mage run`: ALL 5 heavy blocks SKIPPED, dbt_build_bi_marts + record_benchmark_metrics executed -> PUBLISHED!')
 
     # -------------------------------------------------------------------------
     # E8c-1: Corrupt FACT_LOADED while Staging intact -> Auto-Downgrade FACT_LOADED -> STAGED (still skips Parquet reload!)

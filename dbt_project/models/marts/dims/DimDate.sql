@@ -1,9 +1,10 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='append',
     alias='DimDate',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"DateKey\");",
+        "{{ ensure_dim_pk('DateKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_PickupDateKey_fkey', 'PickupDateKey', 'DimDate', 'DateKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_DropoffDateKey_fkey', 'DropoffDateKey', 'DimDate', 'DateKey') }}"
     ]
@@ -40,8 +41,17 @@ valid_dates AS (
         TRIM(TO_CHAR(full_date, 'Day'))::VARCHAR(20) AS "DayName",
         CASE WHEN EXTRACT(ISODOW FROM full_date) IN (6, 7) THEN TRUE ELSE FALSE END AS "IsWeekend"
     FROM date_spine
+),
+all_dates AS (
+    SELECT * FROM unknown_member
+    UNION ALL
+    SELECT * FROM valid_dates
 )
-SELECT * FROM unknown_member
-UNION ALL
-SELECT * FROM valid_dates
-ORDER BY "DateKey"
+SELECT s.*
+FROM all_dates s
+{% if is_incremental() %}
+WHERE NOT EXISTS (
+    SELECT 1 FROM {{ this }} t WHERE t."DateKey" = s."DateKey"
+)
+{% endif %}
+ORDER BY s."DateKey"

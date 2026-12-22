@@ -1,6 +1,6 @@
 {# Acceptance-only projection of the T02 interface. Does NOT load FactTaxiTrip. #}
 {{ config(enabled=var('integration_acceptance', false), materialized='table', schema='qa') }}
-select f.trip_id::char(32) as "TripKey",
+select f.trip_id::bigint as "TripKey",
  coalesce(pd."DateKey", 0)::int as "PickupDateKey",
  coalesce(dd."DateKey", 0)::int as "DropoffDateKey",
  coalesce(pt."TimeKey", 0)::int as "PickupTimeKey",

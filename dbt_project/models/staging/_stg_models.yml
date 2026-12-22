@@ -11,7 +11,7 @@ models:
     description: "Giao diện staging chuẩn hóa theo Data Contract v1.2 mục 2.1 (chỉ dòng chuyển kiểu thành công)."
     columns:
       - name: trip_id
-        description: "MD5(source_file_sha256 || '_' || source_row_number) - CHAR(32), = TripKey ở Fact."
+        description: "Khóa giao dịch tăng dần tất định (BIGINT): YYYYMM * 10^9 + source_row_number, = TripKey ở Fact."
         data_tests: [unique, not_null]
       - name: store_and_fwd_flag
         data_tests:

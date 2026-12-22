@@ -22,6 +22,9 @@ CREATE SCHEMA IF NOT EXISTS dds;
 -- meta: Quản lý siêu dữ liệu, manifest file chống nạp trùng và nhật ký batch
 CREATE SCHEMA IF NOT EXISTS meta;
 
+-- mart: Tầng tổng hợp trước (pre-aggregation) phục vụ trực tiếp Power BI
+CREATE SCHEMA IF NOT EXISTS mart;
+
 -- ============================================================================
 -- 3. SCHEMA META: BẢNG MANIFEST VÀ NHẬT KÝ VẬN HÀNH (METADATA & AUDIT)
 -- ============================================================================
@@ -249,9 +252,9 @@ ON CONFLICT ("DistanceBandKey") DO NOTHING;
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS dds."FactTaxiTrip" (
-    -- 7.1. Khóa chính bất biến (Primary Key)
-    -- Sinh từ: MD5(lower(source_file_sha256) || '_' || source_row_number)
-    "TripKey" CHAR(32) PRIMARY KEY,
+    -- 7.1. Khóa chính tăng dần bất biến (Primary Key - BIGINT 8 byte)
+    -- Sinh từ: YYYYMM * 10^9 + source_row_number (vd: 202312000000001; fallback hash dương nếu tên file không có YYYY-MM)
+    "TripKey" BIGINT PRIMARY KEY,
 
     -- 7.2. Hệ thống 11 Khóa ngoại Role-playing (Bắt buộc NOT NULL, Mặc định = 0)
     "PickupDateKey" INT NOT NULL DEFAULT 0 REFERENCES dds."DimDate"("DateKey"),

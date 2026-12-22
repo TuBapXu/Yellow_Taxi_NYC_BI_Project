@@ -23,7 +23,18 @@ select 'orphan_DistanceBandKey' as failure, count(*) as bad_rows from {{ ref('ac
 union all
 select 'trip_id', count(*) from {{ ref('acceptance_fact_input') }} a
 join {{ ref('stg_trips_flagged') }} f on a."TripKey"=f.trip_id
-where a."TripKey" is distinct from md5(lower(f.source_file_sha256) || '_' || a."SourceRowNumber"::text)
+where a."TripKey" is distinct from (
+    case
+        when f.source_file_name ~ '(19|20)[0-9]{2}[-_](0[1-9]|1[0-2])' then
+            (regexp_replace(
+                substring(f.source_file_name from '((?:19|20)[0-9]{2}[-_](?:0[1-9]|1[0-2]))'),
+                '[-_]', '', 'g'
+            )::bigint * 1000000000::bigint + a."SourceRowNumber"::bigint)
+        else
+            ((('x' || substr(md5(f.source_file_sha256::text), 1, 7))::bit(28)::int::bigint % 700000 + 300000)
+             * 1000000000::bigint + a."SourceRowNumber"::bigint)
+    end
+)
 having count(*) > 0
 union all
 select 'duplicate_trip', count(*) - count(distinct "TripKey") from {{ ref('acceptance_fact_input') }}

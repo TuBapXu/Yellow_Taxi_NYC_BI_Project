@@ -26,7 +26,7 @@ def backfill_execute_bulk(prep_bulk_data, *args, **kwargs):
     keep_last_staging = bool(kwargs.get('keep_last_staging', False))
 
     print(
-        f"[BACKFILL 4/7: BULK LOAD LOOP] run_id={run_id} | "
+        f"[BACKFILL 4/8: BULK LOAD LOOP] run_id={run_id} | "
         f"Cần nạp={len(to_load)} file | Bỏ qua={len(skipped)} file",
         flush=True,
     )

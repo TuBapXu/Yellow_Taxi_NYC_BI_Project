@@ -1,13 +1,15 @@
+{% set use_row_delete = var('b01_use_mock', false) or var('fact_full_reload', false) %}
 {{ config(
     materialized='incremental',
     alias='FactTaxiTrip',
     quoting={'identifier': true},
-    unique_key=None if var('s03_fast_append', false) else '"TripKey"',
-    incremental_strategy='append' if var('s03_fast_append', false) else 'delete+insert',
+    unique_key='"TripKey"' if use_row_delete else None,
+    incremental_strategy='delete+insert' if use_row_delete else 'append',
     pre_hook=[
         "SET LOCAL synchronous_commit = off;",
         "SET LOCAL work_mem = '256MB';",
-        "SET LOCAL jit = off;"
+        "SET LOCAL jit = off;",
+        "{{ fact_cleanup_before_insert() }}"
     ]
 ) }}
 
@@ -96,8 +98,8 @@ dim_distance_band as (
 )
 
 select
-    -- 1. Khóa chính bất biến (Primary Key)
-    f.trip_id::char(32)                                                     as "TripKey",
+    -- 1. Khóa chính tăng dần bất biến (Primary Key - BIGINT: YYYYMM * 10^9 + source_row_number)
+    f.trip_id::bigint                                                       as "TripKey",
 
     -- 2. Hệ thống 11 Khóa ngoại Role-playing (Bắt buộc NOT NULL, Mặc định = 0)
     coalesce(pd."DateKey", 0)::int                                         as "PickupDateKey",

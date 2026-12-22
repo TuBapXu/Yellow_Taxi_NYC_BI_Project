@@ -110,7 +110,7 @@ blocks:
   color: null
   configuration: {}
   downstream_blocks:
-  - record_benchmark_metrics
+  - dbt_build_bi_marts
   executor_config: null
   executor_type: local_python
   has_callback: false
@@ -127,6 +127,24 @@ blocks:
 - all_upstream_blocks_executed: true
   color: null
   configuration: {}
+  downstream_blocks:
+  - record_benchmark_metrics
+  executor_config: null
+  executor_type: local_python
+  has_callback: false
+  language: python
+  name: dbt_build_bi_marts
+  retry_config: null
+  status: not_executed
+  timeout: null
+  type: transformer
+  upstream_blocks:
+  - quality_audit_and_tests
+  uuid: dbt_build_bi_marts
+
+- all_upstream_blocks_executed: true
+  color: null
+  configuration: {}
   downstream_blocks: []
   executor_config: null
   executor_type: local_python
@@ -138,7 +156,7 @@ blocks:
   timeout: null
   type: data_exporter
   upstream_blocks:
-  - quality_audit_and_tests
+  - dbt_build_bi_marts
   uuid: record_benchmark_metrics
 
 cache_block_output_in_memory: false
@@ -147,7 +165,7 @@ concurrency_config: {}
 conditionals: []
 created_at: '2026-11-17 09:30:00.000000+00:00'
 data_integration: null
-description: 'Task T03 (TTU): Master ETL Pipeline điều phối toàn luồng: Ingestion Parquet (chunk 100k) -> Staging (Views + DQ Flags) -> 8 Dimensions -> Quarantine lỗi ép kiểu -> Fact Incremental -> Quality Tests & Benchmark'
+description: 'Master ETL Pipeline (9 blocks): Ingestion Parquet -> Staging (Views + DQ Flags) -> 8 Dimensions -> Quarantine -> Fact Incremental -> Quality Tests -> BI Mart Pre-Aggregation (5 Dim + 7 Agg) -> Benchmark & Publish'
 executor_config: {}
 executor_count: 1
 executor_type: null
@@ -161,11 +179,16 @@ settings:
   triggers: null
 spark_config: {}
 tags:
-- T03
-- master_dag
-- orchestration
+- incremental
+- etl
+- dds
+- bi-mart
 - dbt
 type: python
 uuid: master_etl_pipeline
+variables:
+  batch_size: 100000
+  data_dir: /home/src/external_data/Yellow_Taxi_Trip/2023
+  file_pattern: yellow_tripdata_*.parquet
 variables_dir: /home/src/mage_data/lab_project
 widgets: []

@@ -27,7 +27,7 @@ def backfill_rebuild_indexes_fks(exec_data, *args, **kwargs):
     bulk_mode_activated = bool((exec_data or {}).get('bulk_mode_activated', False))
 
     print(
-        f"[BACKFILL 5/7: REBUILD INDEX/FK] run_id={run_id} | "
+        f"[BACKFILL 5/8: REBUILD INDEX/FK] run_id={run_id} | "
         f"bulk_mode_activated={bulk_mode_activated}",
         flush=True,
     )

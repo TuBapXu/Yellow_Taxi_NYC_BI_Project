@@ -22,7 +22,7 @@ def backfill_publish_summary(gate_data, *args, **kwargs):
     write_report = bool(kwargs.get('write_report', True))
     report_rel_path = kwargs.get('report_path', 'reports/backfill_handover_summary.json')
 
-    print(f"[BACKFILL 7/7: PUBLISH SUMMARY] run_id={run_id} | Tổng hợp kết quả từ CSDL...", flush=True)
+    print(f"[BACKFILL 8/8: PUBLISH SUMMARY] run_id={run_id} | Tổng hợp kết quả từ CSDL...", flush=True)
     t0 = time.time()
 
     with track_step(

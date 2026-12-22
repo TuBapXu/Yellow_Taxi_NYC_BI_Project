@@ -1,9 +1,17 @@
 triggers:
-  - name: run_full_36m_backfill
-    pipeline_uuid: initial_backfill_pipeline
-    schedule_interval: '@once'
-    schedule_type: time
-    status: inactive
-    start_time: '2026-11-19 00:00:00'
-    variables: {}
-    description: "Trigger nap khoi tao toan bo 36 thang lich su (2021-01 -> 2023-12)"
+- description: Trigger nap khoi tao lan dau du lieu lich su (mac dinh 34 thang 2021-01 -> 2023-10; doi max_files thanh 36 neu muon nap tron 36 thang)
+  envs: []
+  last_enabled_at: null
+  name: initial_full_load
+  pipeline_uuid: initial_backfill_pipeline
+  schedule_interval: '@once'
+  schedule_type: time
+  settings: null
+  sla: null
+  start_time: 2026-12-22 00:00:00+00:00
+  status: inactive
+  token: null
+  variables:
+    data_dir: /home/src/external_data/Yellow_Taxi_Trip
+    file_pattern: yellow_tripdata_202[1-3]-*.parquet
+    max_files: 34

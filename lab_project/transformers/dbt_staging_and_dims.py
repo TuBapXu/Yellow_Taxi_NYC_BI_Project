@@ -163,7 +163,7 @@ def dbt_staging_and_dims(*args, **kwargs):
 
         t0 = time.time()
         seeded = _ensure_mapping_seeds(dbt_dir)
-        print("[START] Đang chạy dbt cho Staging và 8 Dimensions...")
+        print("[START] Đang chạy dbt cho Staging và 8 Dimensions (6 MERGE tại chỗ + 2 APPEND dòng mới)...")
         cmd = ['dbt', 'run', '--select', 'staging', 'marts.dims', '--threads', '1']
         res = subprocess.run(cmd, cwd=dbt_dir, capture_output=True, text=True, close_fds=True)
         duration = round(time.time() - t0, 2)
@@ -173,7 +173,7 @@ def dbt_staging_and_dims(*args, **kwargs):
             print(res.stderr or res.stdout)
             raise RuntimeError(f"dbt run staging/dims failed with exit code {res.returncode}")
 
-        # Cap nhat thong ke PG planner cho 8 bang Dim vua dung lai (tranh Nested Loop khi join 11-FK vao Fact)
+        # Cập nhật thống kê planner cho 8 bảng Dim (<0.1s) để tránh Nested Loop khi join 11-FK vào Fact
         conn = get_pg_conn()
         try:
             with conn.cursor() as cur:
@@ -193,10 +193,11 @@ def dbt_staging_and_dims(*args, **kwargs):
                     'files_for_transform': files_for_transform,
                     'resumed_files': resumed_files,
                     'auto_seeded': seeded,
+                    'dim_strategy': 'incremental_merge_and_append',
                     'duration_seconds': duration,
                 }
             )
-        print(f"[SUCCESS] dbt staging & dims hoàn thành trong {duration}s.")
+        print(f"[SUCCESS] dbt staging & 8 dims hoàn thành trong {duration}s.")
 
     return {
         'run_id': run_id,

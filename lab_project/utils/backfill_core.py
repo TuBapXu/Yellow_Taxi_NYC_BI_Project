@@ -190,13 +190,22 @@ def prepare_safe_bulk_mode(conn) -> dict:
                 cur.execute(f'ALTER TABLE dds."FactTaxiTrip" DROP CONSTRAINT IF EXISTS "{found[0]}";')
                 dropped_constraints.append(found[0])
 
-        # 3. Drop essential and any legacy secondary B-Tree indexes
+        # 3. Drop essential and any legacy secondary B-Tree indexes (count only indexes that actually existed)
+        cur.execute(
+            """
+            SELECT indexname FROM pg_indexes
+            WHERE schemaname = 'dds' AND tablename = 'FactTaxiTrip';
+            """
+        )
+        existing_idx_names = {r[0] for r in cur.fetchall()}
         for idx_name, _ in EXPECTED_FACT_INDEXES:
             cur.execute(f'DROP INDEX IF EXISTS dds.{idx_name};')
-            dropped_indexes.append(idx_name)
+            if idx_name in existing_idx_names:
+                dropped_indexes.append(idx_name)
         for idx_name in LEGACY_FACT_INDEXES:
             cur.execute(f'DROP INDEX IF EXISTS dds.{idx_name};')
-            dropped_indexes.append(idx_name)
+            if idx_name in existing_idx_names:
+                dropped_indexes.append(idx_name)
 
         # 4. Keep FactTaxiTrip LOGGED; only staging table becomes UNLOGGED
         cur.execute('ALTER TABLE staging.raw_yellow_trips SET UNLOGGED;')
@@ -338,6 +347,34 @@ def plan_backfill_files(conn, df_manifest: pd.DataFrame, force_reload: bool = Fa
     skipped = []
 
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute('SELECT file_name, file_id FROM meta.file_manifest;')
+        file_id_by_name = {r['file_name']: int(r['file_id']) for r in cur.fetchall()}
+
+        # Một lần quét GROUP BY duy nhất thay vì N lần quét toàn bảng Fact khi resume/idempotent
+        fact_counts: dict[int, int] = {}
+        quar_counts: dict[tuple[str, str], int] = {}
+        if not force_reload:
+            cur.execute(
+                """
+                SELECT "SourceFileID" AS file_id, COUNT(*) AS cnt
+                FROM dds."FactTaxiTrip"
+                GROUP BY "SourceFileID";
+                """
+            )
+            fact_counts = {int(r['file_id']): int(r['cnt']) for r in cur.fetchall() if r['file_id'] is not None}
+
+            cur.execute(
+                """
+                SELECT source_file_name, source_file_sha256, COUNT(*) AS q_cnt
+                FROM staging.quarantine
+                GROUP BY source_file_name, source_file_sha256;
+                """
+            )
+            quar_counts = {
+                (str(r['source_file_name']), str(r['source_file_sha256'])): int(r['q_cnt'])
+                for r in cur.fetchall()
+            }
+
         for _, row in df_manifest.iterrows():
             rec = {
                 'file_id': int(row['file_id']) if pd.notna(row.get('file_id')) else None,
@@ -357,29 +394,9 @@ def plan_backfill_files(conn, df_manifest: pd.DataFrame, force_reload: bool = Fa
             if rec.get('action_status') == 'FAILED':
                 raise RuntimeError(f"File {fname} vi phạm schema: {rec.get('error_message')}")
 
-            cur.execute('SELECT file_id FROM meta.file_manifest WHERE file_name = %s;', (fname,))
-            fm_row = cur.fetchone()
-            rec['file_id'] = int(fm_row['file_id']) if fm_row else None
-
-            cur.execute(
-                """
-                SELECT COUNT(*) AS cnt
-                FROM dds."FactTaxiTrip"
-                WHERE "SourceFileID" = %s
-                """,
-                (rec['file_id'],),
-            )
-            fact_cnt = int(cur.fetchone()['cnt'])
-
-            cur.execute(
-                """
-                SELECT COUNT(*) AS q_cnt
-                FROM staging.quarantine
-                WHERE source_file_name = %s AND source_file_sha256 = %s
-                """,
-                (fname, fsha),
-            )
-            quar_cnt = int(cur.fetchone()['q_cnt'])
+            rec['file_id'] = file_id_by_name.get(fname)
+            fact_cnt = fact_counts.get(rec['file_id'], 0) if rec['file_id'] is not None else 0
+            quar_cnt = quar_counts.get((fname, fsha), 0)
 
             if not force_reload and expected_total > 0 and (fact_cnt + quar_cnt == expected_total):
                 status = 'PUBLISHED' if quar_cnt == 0 else 'COMPLETED_WITH_QUARANTINE'
@@ -627,22 +644,38 @@ def verify_handover_gate(conn, target_file_names: list[str], allow_quarantine: b
                 f"Handover FAIL: Thiếu bản ghi trong meta.file_manifest ({len(manifest_rows)}/{len(set(target_file_names))})"
             )
 
+        target_file_ids = [int(r['file_id']) for r in manifest_rows]
+        cur.execute(
+            """
+            SELECT "SourceFileID" AS file_id, COUNT(*) AS cnt
+            FROM dds."FactTaxiTrip"
+            WHERE "SourceFileID" = ANY(%s)
+            GROUP BY "SourceFileID";
+            """,
+            (target_file_ids,),
+        )
+        fact_counts = {int(row['file_id']): int(row['cnt']) for row in cur.fetchall()}
+
+        cur.execute(
+            """
+            SELECT source_file_name, source_file_sha256, COUNT(*) AS cnt
+            FROM staging.quarantine
+            WHERE source_file_name = ANY(%s)
+            GROUP BY source_file_name, source_file_sha256;
+            """,
+            (target_file_names,),
+        )
+        quar_counts = {
+            (str(row['source_file_name']), str(row['source_file_sha256'])): int(row['cnt'])
+            for row in cur.fetchall()
+        }
+
         for r in manifest_rows:
             fname = r['file_name']
             fsha = r['file_sha256']
             expected = int(r['total_rows'] or 0)
-
-            cur.execute(
-                'SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s;',
-                (r['file_id'],),
-            )
-            f_cnt = int(cur.fetchone()['cnt'])
-
-            cur.execute(
-                'SELECT COUNT(*) AS cnt FROM staging.quarantine WHERE source_file_name = %s AND source_file_sha256 = %s;',
-                (fname, fsha),
-            )
-            q_cnt = int(cur.fetchone()['cnt'])
+            f_cnt = fact_counts.get(int(r['file_id']), 0)
+            q_cnt = quar_counts.get((fname, fsha), 0)
 
             total_footer += expected
             total_fact += f_cnt
@@ -662,16 +695,8 @@ def verify_handover_gate(conn, target_file_names: list[str], allow_quarantine: b
             fname = r['file_name']
             fsha = r['file_sha256']
             expected = int(r['total_rows'])
-            cur.execute(
-                'SELECT COUNT(*) AS cnt FROM dds."FactTaxiTrip" WHERE "SourceFileID" = %s;',
-                (r['file_id'],),
-            )
-            f_cnt = int(cur.fetchone()['cnt'])
-            cur.execute(
-                'SELECT COUNT(*) AS cnt FROM staging.quarantine WHERE source_file_name = %s AND source_file_sha256 = %s;',
-                (fname, fsha),
-            )
-            q_cnt = int(cur.fetchone()['cnt'])
+            f_cnt = fact_counts.get(int(r['file_id']), 0)
+            q_cnt = quar_counts.get((fname, fsha), 0)
             final_status = 'PUBLISHED' if q_cnt == 0 else 'COMPLETED_WITH_QUARANTINE'
             cur.execute(
                 """

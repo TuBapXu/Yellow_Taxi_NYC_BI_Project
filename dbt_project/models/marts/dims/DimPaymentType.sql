@@ -1,9 +1,12 @@
 {{ config(
-    materialized='table',
+    materialized='incremental',
+    incremental_strategy='merge',
+    unique_key='"PaymentTypeKey"',
+    merge_exclude_columns=['PaymentTypeKey'],
     alias='DimPaymentType',
     quoting={'identifier': true},
     post_hook=[
-        "ALTER TABLE {{ this }} ADD PRIMARY KEY (\"PaymentTypeKey\");",
+        "{{ ensure_dim_pk('PaymentTypeKey') }}",
         "{{ restore_fact_fk('FactTaxiTrip_PaymentTypeKey_fkey', 'PaymentTypeKey', 'DimPaymentType', 'PaymentTypeKey') }}"
     ]
 ) }}

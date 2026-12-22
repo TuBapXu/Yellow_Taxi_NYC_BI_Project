@@ -11,8 +11,39 @@
     END
 {% endmacro %}
 
+{% macro ensure_dim_pk(pk_col) %}
+    DO $$
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = '{{ this }}'::regclass AND contype = 'p'
+        ) THEN
+            ALTER TABLE {{ this }} ADD PRIMARY KEY ("{{ pk_col }}");
+        END IF;
+    END $$;
+{% endmacro %}
+
 {% macro restore_fact_fk(fk_name, fact_col, dim_table, dim_pk) %}
-    ALTER TABLE dds."FactTaxiTrip" DROP CONSTRAINT IF EXISTS {{ fk_name }};
-    ALTER TABLE dds."FactTaxiTrip" ADD CONSTRAINT {{ fk_name }}
-        FOREIGN KEY ("{{ fact_col }}") REFERENCES dds."{{ dim_table }}" ("{{ dim_pk }}");
+    DO $$
+    BEGIN
+        IF to_regclass('dds."FactTaxiTrip"') IS NOT NULL
+           AND NOT EXISTS (
+               SELECT 1
+               FROM pg_constraint c
+               JOIN pg_attribute a
+                 ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+               WHERE c.conrelid = 'dds."FactTaxiTrip"'::regclass
+                 AND c.contype = 'f'
+                 AND c.confrelid = 'dds."{{ dim_table }}"'::regclass
+                 AND a.attname = '{{ fact_col }}'
+                 AND c.convalidated
+           )
+        THEN
+            EXECUTE format('ALTER TABLE dds."FactTaxiTrip" DROP CONSTRAINT IF EXISTS %I', '{{ fk_name }}');
+            EXECUTE format(
+                'ALTER TABLE dds."FactTaxiTrip" ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES dds."{{ dim_table }}" (%I)',
+                '{{ fk_name }}', '{{ fact_col }}', '{{ dim_pk }}'
+            );
+        END IF;
+    END $$;
 {% endmacro %}

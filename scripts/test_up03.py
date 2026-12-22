@@ -72,14 +72,18 @@ def bootstrap_test_db():
 
     conn = pg_conn(TEST_DB)
     try:
-        for ddl in ['01_init.sql', '02_metadata_upgrade.sql', '03_pipeline_monitor_view.sql', '03_pipeline_monitor_view.sql']:
+        for ddl in [
+            '01_init.sql', '02_metadata_upgrade.sql', '03_pipeline_monitor_view.sql',
+            '03_pipeline_monitor_view.sql', '04_trim_fact_indexes.sql', '05_slim_fact_columns.sql',
+            '06_create_mart_schema.sql', '07_bigint_tripkey.sql', '07_bigint_tripkey.sql',
+        ]:
             sql_text = (ROOT / 'postgres/init' / ddl).read_text(encoding='utf-8-sig')
             with conn.cursor() as cur:
                 cur.execute(sql_text)
             conn.commit()
     finally:
         conn.close()
-    print(f'[INIT OK] Bootstrapped isolated DB {TEST_DB} (01 + 02 + 03 x2 idempotent).', flush=True)
+    print(f'[INIT OK] Bootstrapped isolated DB {TEST_DB} (01..07 idempotent).', flush=True)
 
 
 def build_sample_parquet_files():
@@ -190,19 +194,19 @@ def main():
     )
     block_rows_1 = [r for r in monitor_1 if r['scope_type'] == 'BLOCK']
     file_rows_1 = [r for r in monitor_1 if r['scope_type'] == 'FILE']
-    assert len(block_rows_1) == 7, f'Expected 7 block steps, got {len(block_rows_1)}: {block_rows_1}'
+    assert len(block_rows_1) == 8, f'Expected 8 block steps (incl. backfill_build_bi_marts), got {len(block_rows_1)}: {block_rows_1}'
     assert len(file_rows_1) == 2, f'Expected 2 file steps, got {len(file_rows_1)}: {file_rows_1}'
     assert all(r['status'] == 'SUCCESS' for r in monitor_1), f'Non-SUCCESS step in B1: {monitor_1}'
 
     summary_1 = query_all('SELECT * FROM meta.v_pipeline_run_summary WHERE run_id = %s;', (run_id_1,))[0]
     assert summary_1['run_status'] == 'SUCCESS'
-    assert summary_1['block_steps'] == 7 and summary_1['file_steps'] == 2
+    assert summary_1['block_steps'] == 8 and summary_1['file_steps'] == 2
     assert summary_1['total_rows_in'] == 4003 and summary_1['total_rows_out'] == 4000 and summary_1['total_quarantine_rows'] == 3
 
     wm_1 = query_all("SELECT * FROM meta.etl_watermark WHERE pipeline_name = 'initial_backfill_pipeline';")[0]
     assert wm_1['lset'] is not None and wm_1['cet'] is None and wm_1['active_run_id'] is None
     assert wm_1['last_success_run_id'] == run_id_1
-    print('B1 PASS | 7 Mage blocks + 2 files (4,000 Fact + 3 Quarantine, 0 DATE_OUT_OF_DOMAIN) | v_pipeline_monitor & watermark verified', flush=True)
+    print('B1 PASS | 8 Mage blocks (incl. BI mart) + 2 files (4,000 Fact + 3 Quarantine, 0 DATE_OUT_OF_DOMAIN) | v_pipeline_monitor & watermark verified', flush=True)
 
     # ------------------------------------------------------------------
     # B2: Idempotent Rerun (Run #2 -> SKIPPED on bulk steps, Delta = 0)

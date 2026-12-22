@@ -92,7 +92,7 @@ blocks:
   color: null
   configuration: {}
   downstream_blocks:
-  - backfill_publish_summary
+  - backfill_build_bi_marts
   executor_config: null
   executor_type: local_python
   has_callback: false
@@ -109,6 +109,24 @@ blocks:
 - all_upstream_blocks_executed: true
   color: null
   configuration: {}
+  downstream_blocks:
+  - backfill_publish_summary
+  executor_config: null
+  executor_type: local_python
+  has_callback: false
+  language: python
+  name: backfill_build_bi_marts
+  retry_config: null
+  status: not_executed
+  timeout: null
+  type: transformer
+  upstream_blocks:
+  - backfill_handover_gate
+  uuid: backfill_build_bi_marts
+
+- all_upstream_blocks_executed: true
+  color: null
+  configuration: {}
   downstream_blocks: []
   executor_config: null
   executor_type: local_python
@@ -120,7 +138,7 @@ blocks:
   timeout: null
   type: data_exporter
   upstream_blocks:
-  - backfill_handover_gate
+  - backfill_build_bi_marts
   uuid: backfill_publish_summary
 
 cache_block_output_in_memory: false
@@ -129,7 +147,7 @@ concurrency_config: {}
 conditionals: []
 created_at: '2026-11-19 02:00:00.000000+00:00'
 data_integration: null
-description: 'UP03 - Pipeline Full Load 7 blocks trực quan (Safe-LOGGED Bulk + ghi vết meta.pipeline_step_run & meta.v_pipeline_monitor)'
+description: 'Initial Backfill Pipeline (8 blocks): Prepare & Scan -> Safe-LOGGED Bulk Load -> Rebuild Indexes & FKs -> Handover Gate -> BI Mart Pre-Aggregation (5 Dim + 7 Agg) -> Publish Summary'
 executor_config: {}
 executor_count: 1
 executor_type: null
@@ -143,12 +161,16 @@ settings:
   triggers: null
 spark_config: {}
 tags:
-- UP03
-- S03
+- full-load
 - backfill
-- safe_bulk
-- handover_gate
+- dds
+- bi-mart
+- dbt
 type: python
 uuid: initial_backfill_pipeline
+variables:
+  data_dir: /home/src/external_data/Yellow_Taxi_Trip
+  file_pattern: yellow_tripdata_*.parquet
+  max_files: 34
 variables_dir: /home/src/mage_data/lab_project
 widgets: []

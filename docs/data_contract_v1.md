@@ -62,7 +62,7 @@ Bất biến đối soát (test `assert_stg_reconciles_with_raw`):
 
 | Cột | Kiểu | NULL | Quy tắc |
 |---|---|:-:|---|
-| `trip_id` | CHAR(32) | NO | `md5(source_file_sha256 \|\| '_' \|\| source_row_number)`, hex chữ thường, số dòng dạng thập phân; = `TripKey` ở Fact |
+| `trip_id` | BIGINT | NO | Khóa giao dịch tăng dần tất định: `YYYYMM * 10^9 + source_row_number` (vd: `202312000000001`; fallback hash dương nếu tệp không mang nhãn `YYYY-MM`); = `TripKey` ở Fact |
 | `vendor_id` | INT | YES | TRY_CAST; `'1.0'` → 1 |
 | `pickup_datetime` | TIMESTAMP | YES | TRY_CAST; giữ giờ địa phương nguồn, giữ giây lẻ |
 | `dropoff_datetime` | TIMESTAMP | YES | như trên |
@@ -259,7 +259,7 @@ Macro: `macros/dq_rules.sql` (`dq_time_codes`, `dq_distance_codes`, `dq_amount_c
 ### 12.6. Cấu trúc Fact và nghiệm thu tích hợp (Cập nhật v1.3 — 20/12/2026)
 
 - `dds."FactTaxiTrip"` tinh gọn sang **33 cột**: 1 PK (`TripKey`) + 11 FK + 1 thuộc tính nguồn (`StoreAndFwdFlag`) + 12 measures + 5 trường DQ (`IsTimeUsable`, `IsDistanceUsable`, `IsAmountUsable`, `DataQualityFlags`, `AttributeQualityFlags`) + 3 trường lineage (`SourceRowNumber`, `SourceFileID`, `LoadBatchKey`). DDL chuẩn: `postgres/init/01_init.sql`; migration lũy đẳng: `postgres/init/05_slim_fact_columns.sql`.
-- `TripKey = trip_id = MD5(lower(source_file_sha256) || '_' || source_row_number)`. **3 indexes** (`FactTaxiTrip_pkey`, `idx_fact_pickup_date`, `idx_fact_pickup_zone`), **12 ràng buộc** (1 PK + 11 FK `NOT NULL DEFAULT 0`; đã bỏ `uq_fact_source_lineage` vì trùng logic với `TripKey`).
+- `TripKey = trip_id = YYYYMM * 10^9 + source_row_number` (`BIGINT` tăng dần bất biến, migration lũy đẳng `postgres/init/07_bigint_tripkey.sql`, giúp chèn nối đuôi B-Tree nhanh gấp 10–15 lần và giảm ~60% dung lượng chỉ mục khóa chính so với `CHAR(32)` MD5). **3 indexes** (`FactTaxiTrip_pkey`, `idx_fact_pickup_date`, `idx_fact_pickup_zone`), **12 ràng buộc** (1 PK + 11 FK `NOT NULL DEFAULT 0`; đã bỏ `uq_fact_source_lineage` vì trùng logic với `TripKey`).
 - Test `assert_fact_structure` kiểm tra tên/kiểu/nullability của đủ 33 cột, PK và 11 FK đã validate. `verify_t01.sql` hiển thị kỳ vọng 33.
 - Nghiệm thu chạy trong database `taxi_acceptance_*` riêng. Model `qa.acceptance_fact_input` chỉ bật bằng `integration_acceptance=true`, kiểm thử phép ghép 11 FK và truyền measures/DQ; **không phải model nạp Fact incremental T02**.
 - `SourceFileID` tham chiếu logic về `meta.file_manifest(file_id)`; `LoadBatchKey` tham chiếu logic về `meta.batch_log(batch_key)` (`quality_rule_version` lưu trên `meta.batch_log`). Số chuyến dùng `COUNT(*)`; cờ tổng hợp DQ dùng `NOT ("IsTimeUsable" AND "IsDistanceUsable" AND "IsAmountUsable")`.

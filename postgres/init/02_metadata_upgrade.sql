@@ -270,7 +270,7 @@ FROM (VALUES
     ('REVENUE_GROSS','Doanh thu gộp','SUM("TotalAmount")','{}','USD'),
     ('REVENUE_USABLE','Doanh thu đủ điều kiện','SUM("TotalAmount")','{"IsAmountUsable":true}','USD'),
     ('AVG_FARE','Cước trung bình mỗi chuyến','SUM("FareAmount") / NULLIF(COUNT(*),0)','{"IsAmountUsable":true}','USD/chuyến'),
-    ('TIP_RATE','Tỷ lệ tip','SUM("TipAmount") / NULLIF(SUM("FareAmount"),0)','{"IsAmountUsable":true,"IsElectronicTipObservable":true}','%'),
+    ('TIP_RATE','Tỷ lệ tip','SUM("TipAmount") / NULLIF(SUM("FareAmount"),0)','{"IsAmountUsable":true,"IsElectronicTipObservable":true,"FareAmount":{"gt":0}}','%'),
     ('AVG_DISTANCE','Quãng đường trung bình','SUM("TripDistanceMiles") / NULLIF(COUNT(*),0)','{"IsDistanceUsable":true}','dặm/chuyến'),
     ('AVG_DURATION','Thời gian trung bình','SUM("TripDurationSeconds") / 60 / NULLIF(COUNT(*),0)','{"IsTimeUsable":true}','phút/chuyến'),
     ('AVG_SPEED','Tốc độ trung bình','SUM("TripDistanceMiles") * 3600 / NULLIF(SUM("TripDurationSeconds"),0)','{"IsTimeUsable":true,"IsDistanceUsable":true}','mph'),

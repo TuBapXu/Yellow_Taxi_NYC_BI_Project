@@ -1,6 +1,6 @@
 -- Fact follows Data Contract v1.3 (33 columns, 1 PK, 11 validated FKs, 3 indexes).
 with expected(name, type, required) as (values
- ('TripKey', 'character(32)', true),
+ ('TripKey', 'bigint', true),
  ('PickupDateKey', 'integer', true),
  ('DropoffDateKey', 'integer', true),
  ('PickupTimeKey', 'integer', true),

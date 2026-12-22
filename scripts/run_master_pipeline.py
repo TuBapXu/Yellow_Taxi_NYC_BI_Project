@@ -40,6 +40,7 @@ from lab_project.transformers.dbt_staging_and_dims import dbt_staging_and_dims a
 from lab_project.transformers.load_quarantine import load_quarantine as run_load_quarantine
 from lab_project.transformers.dbt_fact_incremental import dbt_fact_incremental as run_dbt_fact_incremental
 from lab_project.transformers.quality_audit_and_tests import quality_audit_and_tests as run_dbt_test_and_audit
+from lab_project.transformers.dbt_build_bi_marts import dbt_build_bi_marts as run_dbt_build_bi_marts
 from lab_project.data_exporters.record_benchmark_metrics import record_benchmark_metrics
 
 
@@ -166,11 +167,14 @@ def run_pipeline(
             # Chặng 5: Hard Gate (chạy thật từ FACT_LOADED; bỏ qua chỉ khi RESUME_AUDITED)
             audit_res = run_dbt_test_and_audit(fact_res, target_file=fname, run_id=file_run_id)
 
+            # Chặng 5B: Cập nhật & đối soát tầng BI Pre-Aggregation Mart (schema mart)
+            mart_res = run_dbt_build_bi_marts(audit_res, run_id=file_run_id)
+
             # Chặng 6: Chốt PUBLISHED + nâng LSET + xuất benchmark
             bm_kwargs = {'file_pattern': fname, 'run_id': file_run_id}
             if write_benchmark is not None:
                 bm_kwargs['write_benchmark'] = write_benchmark
-            pub_res = record_benchmark_metrics(audit_res, **bm_kwargs)
+            pub_res = record_benchmark_metrics(mart_res, **bm_kwargs)
 
             elapsed = round(time.time() - t_file, 2)
             print(f"✅ [{idx}/{len(df_work)}] HOÀN TẤT {fname} -> {pub_res.get('status_by_file', {}).get(fname, 'PUBLISHED')} trong {elapsed}s.")

@@ -5,7 +5,7 @@ models:
     description: "Bảng Sự kiện trung tâm lưu trữ toàn bộ các chuyến taxi vàng NYC (Single DDS v1.3 — 33 cột tinh gọn)."
     columns:
       - name: '"TripKey"'
-        description: "Khóa chính bất biến sinh từ MD5(lower(source_file_sha256) || '_' || source_row_number)."
+        description: "Khóa chính tăng dần bất biến (BIGINT) sinh từ YYYYMM * 10^9 + source_row_number (vd: 202312000000001)."
         data_tests:
           - unique
           - not_null
