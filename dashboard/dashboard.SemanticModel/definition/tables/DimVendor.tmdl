@@ -47,10 +47,10 @@ table DimVendor
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    dds_DimVendor = Nguồn{[Schema="dds",Item="DimVendor"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimVendor"]}[Data]
 				in
-				    dds_DimVendor
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

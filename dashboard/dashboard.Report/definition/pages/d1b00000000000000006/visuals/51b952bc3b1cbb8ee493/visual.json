@@ -3,33 +3,78 @@
   "name": "51b952bc3b1cbb8ee493",
   "position": {
     "x": 244,
-    "y": 870,
+    "y": 866,
     "z": 8,
-    "height": 22,
+    "height": 28,
     "width": 880,
     "tabOrder": 8
   },
   "visual": {
-    "visualType": "textbox",
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "D1 Density Footer"
+                }
+              },
+              "queryRef": "_Measures.D1 Density Footer",
+              "nativeQueryRef": "D1 Density Footer"
+            }
+          ]
+        }
+      }
+    },
     "objects": {
-      "general": [
+      "labels": [
         {
           "properties": {
-            "paragraphs": [
-              {
-                "textRuns": [
-                  {
-                    "value": "Tự động kế thừa bộ lọc Năm/Tháng từ trang nguồn P2/P3 · Bấm ← Quay lại để trở về ngữ cảnh trước",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "8pt",
-                      "color": "#6E6555"
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6E6555'"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                }
               }
-            ]
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
           }
         }
       ]
@@ -87,6 +132,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

@@ -20,6 +20,38 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "YearNumber"
+                }
+              },
+              "queryRef": "dim_date.YearNumber",
+              "nativeQueryRef": "YearNumber",
+              "active": false,
+              "displayName": "Năm"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "QuarterLabel"
+                }
+              },
+              "queryRef": "dim_date.QuarterLabel",
+              "nativeQueryRef": "QuarterLabel",
+              "active": false,
+              "displayName": "Quý"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
                       "Entity": "dim_month"
                     }
                   },
@@ -28,7 +60,8 @@
               },
               "queryRef": "dim_month.year_month",
               "nativeQueryRef": "year_month",
-              "active": true
+              "active": true,
+              "displayName": "Tháng"
             },
             {
               "field": {
@@ -42,7 +75,9 @@
                 }
               },
               "queryRef": "dim_date.FullDate",
-              "nativeQueryRef": "FullDate"
+              "nativeQueryRef": "FullDate",
+              "active": false,
+              "displayName": "Ngày"
             }
           ]
         },
@@ -96,8 +131,7 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -186,7 +220,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xu hướng lưu lượng chuyến theo thời gian (36 tháng)'"
+                  "Value": "'Xu hướng lưu lượng theo thời gian (Năm → Quý → Tháng → Ngày)'"
                 }
               }
             },
@@ -272,7 +306,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đỉnh tháng 10/2022 tô Vàng · Hỗ trợ Drill-down xuống Ngày'"
+                  "Value": "'Đỉnh tô Vàng #F5C518 · Đường trung bình kỳ · Hỗ trợ Roll-up / Drill-down 4 cấp'"
                 }
               }
             },

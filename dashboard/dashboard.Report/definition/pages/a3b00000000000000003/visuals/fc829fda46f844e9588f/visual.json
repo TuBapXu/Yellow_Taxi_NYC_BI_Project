@@ -23,30 +23,11 @@
                       "Entity": "dim_zone"
                     }
                   },
-                  "Property": "ZoneName"
+                  "Property": "ZoneLabel"
                 }
               },
-              "queryRef": "dim_zone.ZoneName",
-              "nativeQueryRef": "ZoneName",
-              "active": true
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_zone"
-                    }
-                  },
-                  "Property": "BoroughName"
-                }
-              },
-              "queryRef": "dim_zone.BoroughName",
-              "nativeQueryRef": "BoroughName",
+              "queryRef": "dim_zone.ZoneLabel",
+              "nativeQueryRef": "ZoneLabel",
               "active": true
             }
           ]
@@ -121,6 +102,21 @@
           "projections": [
             {
               "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_zone"
+                    }
+                  },
+                  "Property": "BoroughName"
+                }
+              },
+              "queryRef": "dim_zone.BoroughName",
+              "nativeQueryRef": "BoroughName",
+              "displayName": "Quận"
+            },
+            {
+              "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
@@ -188,8 +184,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#F5C518'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Zone Density Color"
                     }
                   }
                 }
@@ -199,189 +200,8 @@
           "selector": {
             "data": [
               {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_zone"
-                          }
-                        },
-                        "Property": "BoroughName"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Manhattan'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#6F7F3C'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_zone"
-                          }
-                        },
-                        "Property": "BoroughName"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Queens'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#C8C9CC'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_zone"
-                          }
-                        },
-                        "Property": "BoroughName"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Brooklyn'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#E59A4B'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_zone"
-                          }
-                        },
-                        "Property": "BoroughName"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Bronx'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#9E9A8E'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_zone"
-                          }
-                        },
-                        "Property": "BoroughName"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Staten Island'"
-                      }
-                    }
-                  }
+                "dataViewWildcard": {
+                  "matchingOption": 1
                 }
               }
             ]
@@ -407,14 +227,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Bottom'"
+                  "Value": "false"
                 }
               }
             }
@@ -436,7 +249,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bản đồ PostGIS theo Khu vực'"
+                  "Value": "'Bản đồ PostGIS theo 263 Khu vực NYC'"
                 }
               }
             },
@@ -522,7 +335,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Kích thước = Lượt chuyến · Chuột phải → D1'"
+                  "Value": "'Kích thước = Lượt chuyến · Màu = Mật độ/km² (#FAF8EE → #D99200) · Chuột phải → D1'"
                 }
               }
             },

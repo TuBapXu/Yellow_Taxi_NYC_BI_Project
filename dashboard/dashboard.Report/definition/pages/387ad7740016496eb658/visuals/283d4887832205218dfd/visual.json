@@ -87,6 +87,22 @@
                       "Entity": "_Measures"
                     }
                   },
+                  "Property": "Revenue Excluded"
+                }
+              },
+              "queryRef": "_Measures.Revenue Excluded",
+              "nativeQueryRef": "Revenue Excluded",
+              "active": true,
+              "displayName": "Bị loại"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
                   "Property": "Valid Trips %"
                 }
               },
@@ -380,7 +396,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Gộp vs Thuần · Chọn năm để lọc'"
+                  "Value": "'Gộp vs Thuần vs Bị loại · Chọn năm lọc 1.1 & 1.3'"
                 }
               }
             },

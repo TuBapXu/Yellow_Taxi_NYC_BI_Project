@@ -1,20 +1,33 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.0.0/schema.json",
-  "displayName": "Đặt lại Bộ lọc (Reset)",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "displayName": "Đặt lại Bộ lọc & Drill (Reset)",
   "name": "bm_reset_all",
   "options": {
-    "suppressActiveSection": true,
-    "suppressDisplay": true
+    "suppressActiveSection": true
   },
   "explorationState": {
-    "version": "1.3",
+    "version": "1.0",
     "activeSection": "387ad7740016496eb658",
     "sections": {
       "387ad7740016496eb658": {
         "visualContainers": {}
       },
       "a2b00000000000000002": {
-        "visualContainers": {}
+        "visualContainers": {
+          "21ce2b8380522fda174c": {
+            "singleVisual": {
+              "visualType": "waterfallChart"
+            }
+          },
+          "b0a588fb2acec97e1f87": {
+            "singleVisual": {
+              "visualType": "waterfallChart",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
       },
       "a3b00000000000000003": {
         "visualContainers": {}
@@ -23,6 +36,9 @@
         "visualContainers": {}
       },
       "a5b00000000000000005": {
+        "visualContainers": {}
+      },
+      "d1b00000000000000006": {
         "visualContainers": {}
       }
     }

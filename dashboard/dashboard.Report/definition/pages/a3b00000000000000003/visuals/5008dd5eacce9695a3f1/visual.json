@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "5008dd5eacce9695a3f1",
   "position": {
-    "x": 1170,
+    "x": 1248,
     "y": 14,
-    "z": 13,
+    "z": 15,
     "height": 50,
-    "width": 140,
-    "tabOrder": 13
+    "width": 104,
+    "tabOrder": 15
   },
   "visual": {
     "visualType": "slicer",
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'VENDOR'"
+                  "Value": "'HÃNG'"
                 }
               }
             },

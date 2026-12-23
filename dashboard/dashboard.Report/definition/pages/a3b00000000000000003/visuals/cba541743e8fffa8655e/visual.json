@@ -19,15 +19,14 @@
               {
                 "textRuns": [
                   {
-                    "value": "Slicer Vai trò [Đón khách | Trả khách] đồng bộ trực tiếp Bản đồ (A3) & Heatmap (A4) · Chuột phải Zone/Tuyến → Drill-through D1",
+                    "value": "Slicer Ngày (SG_Date) đồng bộ P2↔P3 · Vai trò [Đón | Trả] đồng bộ Bản đồ & Heatmap · Chuột phải Zone/Tuyến → D1",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",
                       "color": "#6E6555"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               }
             ]
           }

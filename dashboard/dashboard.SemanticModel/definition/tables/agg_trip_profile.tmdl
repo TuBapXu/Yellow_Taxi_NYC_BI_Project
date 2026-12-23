@@ -191,10 +191,10 @@ table agg_trip_profile
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_agg_trip_profile = Nguồn{[Schema="mart",Item="agg_trip_profile"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_trip_profile"]}[Data]
 				in
-				    mart_agg_trip_profile
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

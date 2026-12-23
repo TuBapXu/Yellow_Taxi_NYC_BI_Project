@@ -177,10 +177,10 @@ table v_pipeline_run_summary
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    meta_v_pipeline_run_summary = Nguồn{[Schema="meta",Item="v_pipeline_run_summary"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="meta",Item="v_pipeline_run_summary"]}[Data]
 				in
-				    meta_v_pipeline_run_summary
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

@@ -56,10 +56,10 @@ table etl_watermark
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    meta_etl_watermark = Nguồn{[Schema="meta",Item="etl_watermark"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="meta",Item="etl_watermark"]}[Data]
 				in
-				    meta_etl_watermark
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

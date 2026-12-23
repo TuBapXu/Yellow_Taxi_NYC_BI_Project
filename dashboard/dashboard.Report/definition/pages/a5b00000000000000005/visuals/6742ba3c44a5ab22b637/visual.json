@@ -23,12 +23,13 @@
                       "Entity": "dim_month"
                     }
                   },
-                  "Property": "year_month"
+                  "Property": "year_number"
                 }
               },
-              "queryRef": "dim_month.year_month",
-              "nativeQueryRef": "year_month",
-              "active": true
+              "queryRef": "dim_month.year_number",
+              "nativeQueryRef": "year_number",
+              "active": false,
+              "displayName": "Năm"
             },
             {
               "field": {
@@ -38,11 +39,13 @@
                       "Entity": "dim_month"
                     }
                   },
-                  "Property": "year_number"
+                  "Property": "year_month"
                 }
               },
-              "queryRef": "dim_month.year_number",
-              "nativeQueryRef": "year_number"
+              "queryRef": "dim_month.year_month",
+              "nativeQueryRef": "year_month",
+              "active": true,
+              "displayName": "Tháng"
             }
           ]
         },
@@ -80,8 +83,7 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -143,7 +145,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xu hướng tỷ lệ cảnh báo chất lượng DQ theo tháng (2021–2023)'"
+                  "Value": "'Xu hướng tỷ lệ cảnh báo chất lượng DQ theo thời gian (Năm → Tháng)'"
                 }
               }
             },
@@ -229,7 +231,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Gắn cờ DQ trung bình 2,31% (tăng cuối 2023 do giao dịch hoàn tiền thẻ) · 0 lỗi ép kiểu'"
+                  "Value": "'Hỗ trợ Roll-up Năm ↔ Tháng · 0 lỗi ép kiểu Quarantine'"
                 }
               }
             },

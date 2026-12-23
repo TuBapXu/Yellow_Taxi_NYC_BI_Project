@@ -93,14 +93,19 @@ table dim_date
 
 		annotation SummarizationSetBy = Automatic
 
+	column QuarterLabel = "Q" & QUARTER ( dim_date[FullDate] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000001
+		summarizeBy: none
+
 	partition dim_date = m
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    Navigation = Nguồn{[Schema="mart",Item="dim_date"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_date"]}[Data]
 				in
-				    Navigation
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

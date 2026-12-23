@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Giảm 3,5–4× so với v1.2'"
+                  "Value": "'Phiên master_etl_pipeline mới nhất'"
                 }
               }
             },

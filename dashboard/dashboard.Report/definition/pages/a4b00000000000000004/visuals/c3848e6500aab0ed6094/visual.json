@@ -27,8 +27,7 @@
                       "fontWeight": "bold"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               },
               {
                 "textRuns": [
@@ -40,8 +39,7 @@
                       "color": "#6E6555"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               }
             ]
           }

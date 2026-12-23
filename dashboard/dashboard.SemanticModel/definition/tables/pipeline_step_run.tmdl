@@ -133,10 +133,10 @@ table pipeline_step_run
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    meta_pipeline_step_run = Nguồn{[Schema="meta",Item="pipeline_step_run"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="meta",Item="pipeline_step_run"]}[Data]
 				in
-				    meta_pipeline_step_run
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

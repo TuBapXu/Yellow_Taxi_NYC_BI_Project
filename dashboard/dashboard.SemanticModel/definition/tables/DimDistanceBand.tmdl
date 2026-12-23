@@ -75,10 +75,10 @@ table DimDistanceBand
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    dds_DimDistanceBand = Nguồn{[Schema="dds",Item="DimDistanceBand"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimDistanceBand"]}[Data]
 				in
-				    dds_DimDistanceBand
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

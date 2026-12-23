@@ -23,30 +23,13 @@
                       "Entity": "dim_route"
                     }
                   },
-                  "Property": "dropoff_zone_name"
+                  "Property": "dropoff_zone_display"
                 }
               },
-              "queryRef": "dim_route.dropoff_zone_name",
-              "nativeQueryRef": "dropoff_zone_name",
-              "active": true
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Route Trips"
-                }
-              },
-              "queryRef": "_Measures.Route Trips",
-              "nativeQueryRef": "Route Trips"
+              "queryRef": "dim_route.dropoff_zone_display",
+              "nativeQueryRef": "dropoff_zone_display",
+              "active": true,
+              "displayName": "Điểm đến"
             }
           ]
         },
@@ -83,6 +66,24 @@
               "displayName": "$/Chuyến"
             }
           ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Route Trips"
+                }
+              },
+              "queryRef": "_Measures.Route Trips",
+              "nativeQueryRef": "Route Trips"
+            }
+          ]
         }
       },
       "sortDefinition": {
@@ -100,8 +101,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {

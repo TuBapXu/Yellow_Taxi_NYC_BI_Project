@@ -40,10 +40,10 @@ table agg_rhythm
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_agg_rhythm = Nguồn{[Schema="mart",Item="agg_rhythm"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_rhythm"]}[Data]
 				in
-				    mart_agg_rhythm
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

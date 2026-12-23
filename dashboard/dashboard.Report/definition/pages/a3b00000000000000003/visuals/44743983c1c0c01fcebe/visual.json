@@ -101,8 +101,7 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -374,7 +373,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Theo giờ đón & Quận'"
+                  "Value": "'Theo giờ đón & Quận (A2)'"
                 }
               }
             },
@@ -460,7 +459,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Manhattan Vàng · Queens Ô-liu · Brooklyn Xám'"
+                  "Value": "'Cấp Ngày × Giờ × Quận × Hãng (CB02 & MR05B)'"
                 }
               }
             },

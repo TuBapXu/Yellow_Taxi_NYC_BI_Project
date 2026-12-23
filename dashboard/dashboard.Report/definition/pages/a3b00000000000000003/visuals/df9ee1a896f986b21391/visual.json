@@ -6,7 +6,7 @@
     "y": 12,
     "z": 10,
     "height": 58,
-    "width": 650,
+    "width": 516,
     "tabOrder": 10
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Không gian Địa lý, Nhịp độ & Tuyến Lộ trình",
+                    "value": "Không gian, Nhịp độ & Tuyến",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17pt",
@@ -27,21 +27,19 @@
                       "fontWeight": "bold"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               },
               {
                 "textRuns": [
                   {
-                    "value": "Bản đồ PostGIS 263 khu vực, nhịp độ 7×24h (CB04), xu hướng theo giờ đón (CB02/MR05B) và Top N tuyến phổ biến nhất (CB07)",
+                    "value": "Bản đồ 263 khu vực, nhịp độ 7×24h (CB04), xu hướng theo giờ (CB02/MR05B) và Top N tuyến (CB07)",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",
                       "color": "#6E6555"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               }
             ]
           }

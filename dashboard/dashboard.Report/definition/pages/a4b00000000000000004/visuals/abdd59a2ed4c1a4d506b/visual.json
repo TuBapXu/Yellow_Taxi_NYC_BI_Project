@@ -42,7 +42,8 @@
                 }
               },
               "queryRef": "dim_zone.BoroughName",
-              "nativeQueryRef": "BoroughName"
+              "nativeQueryRef": "BoroughName",
+              "active": false
             }
           ]
         },
@@ -99,8 +100,7 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {

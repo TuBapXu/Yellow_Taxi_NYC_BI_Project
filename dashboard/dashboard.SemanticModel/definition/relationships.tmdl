@@ -17,24 +17,24 @@ relationship 3c22e70a-bdfd-6143-2b37-53d0ebcb55f8
 	toColumn: dim_date.DateKey
 
 relationship f15b3a1f-d55b-2dd6-6013-0eee67005197
-	fromColumn: agg_trip_hourly.month_key
-	toColumn: dim_month.month_key
+	fromColumn: agg_trip_hourly.pickup_date_key
+	toColumn: dim_date.DateKey
 
 relationship 184ea309-aab9-ec03-f625-e23d51d8d259
-	fromColumn: agg_zone_activity.month_key
-	toColumn: dim_month.month_key
+	fromColumn: agg_zone_activity.date_key
+	toColumn: dim_date.DateKey
 
 relationship bfe50aea-2057-9267-38f5-032172d432d8
 	fromColumn: agg_trip_profile.month_key
 	toColumn: dim_month.month_key
 
 relationship 6395dd8f-a270-979d-1fa5-c464db77d6ec
-	fromColumn: agg_route_monthly.month_key
-	toColumn: dim_month.month_key
+	fromColumn: agg_route_monthly.pickup_date_key
+	toColumn: dim_date.DateKey
 
 relationship 4350bf5a-3723-30b4-1dfd-5292191243ef
-	fromColumn: agg_payment_monthly.month_key
-	toColumn: dim_month.month_key
+	fromColumn: agg_payment_monthly.pickup_date_key
+	toColumn: dim_date.DateKey
 
 relationship 00ee35d8-ac5a-cce0-e732-5849d77275d2
 	fromColumn: agg_trip_hourly.pickup_hour_key
@@ -103,4 +103,16 @@ relationship e2237750-8423-a98e-34f0-eeb3cad17a2f
 relationship 763d3cf6-ea58-e8c6-824e-17e373180857
 	fromColumn: pipeline_step_run.run_id
 	toColumn: v_pipeline_run_summary.run_id
+
+relationship 4b6c5a30-4c51-4e7a-9b21-400000000001
+	fromColumn: agg_zone_activity.vendor_key
+	toColumn: DimVendor.VendorKey
+
+relationship 4b6c5a30-4c51-4e7a-9b21-400000000002
+	fromColumn: agg_route_monthly.vendor_key
+	toColumn: DimVendor.VendorKey
+
+relationship 4b6c5a30-4c51-4e7a-9b21-400000000003
+	fromColumn: agg_payment_monthly.vendor_key
+	toColumn: DimVendor.VendorKey
 

@@ -20,7 +20,7 @@ table TopN_Parameter
 
 	partition TopN_Parameter = calculated
 		mode: import
-		source = GENERATESERIES(5, 20, 5)
+		source = { 5, 8, 10, 15, 20 }
 
 	annotation PBI_Id = 76db3cb60c91413b898a49146ccd230d
 

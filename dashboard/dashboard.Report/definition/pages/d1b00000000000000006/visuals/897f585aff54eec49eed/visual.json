@@ -23,12 +23,13 @@
                       "Entity": "dim_month"
                     }
                   },
-                  "Property": "year_month"
+                  "Property": "year_number"
                 }
               },
-              "queryRef": "dim_month.year_month",
-              "nativeQueryRef": "year_month",
-              "active": true
+              "queryRef": "dim_month.year_number",
+              "nativeQueryRef": "year_number",
+              "active": false,
+              "displayName": "Năm"
             },
             {
               "field": {
@@ -38,11 +39,13 @@
                       "Entity": "dim_month"
                     }
                   },
-                  "Property": "year_number"
+                  "Property": "year_month"
                 }
               },
-              "queryRef": "dim_month.year_number",
-              "nativeQueryRef": "year_number"
+              "queryRef": "dim_month.year_month",
+              "nativeQueryRef": "year_month",
+              "active": true,
+              "displayName": "Tháng"
             }
           ]
         },
@@ -80,8 +83,7 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -143,7 +145,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xu hướng lưu lượng đón khách theo tháng tại Khu vực (A1)'"
+                  "Value": "'Xu hướng lưu lượng đón khách tại Khu vực (Năm → Tháng · A1)'"
                 }
               }
             },

@@ -5,8 +5,6 @@
   "displayOption": "FitToPage",
   "height": 900,
   "width": 1600,
-  "visibility": "HiddenInViewMode",
-  "type": "Drillthrough",
   "filterConfig": {
     "filters": [
       {
@@ -18,7 +16,7 @@
                 "Entity": "dim_zone"
               }
             },
-            "Property": "ZoneName"
+            "Property": "ZoneLabel"
           }
         },
         "type": "Categorical",
@@ -29,8 +27,6 @@
   "pageBinding": {
     "name": "da36f9a2acc3cdd1fc97",
     "type": "Drillthrough",
-    "referenceScope": "Default",
-    "acceptsFilterContext": "Default",
     "parameters": [
       {
         "name": "f2b3754e7bde5dde7085",
@@ -42,10 +38,12 @@
                 "Entity": "dim_zone"
               }
             },
-            "Property": "ZoneName"
+            "Property": "ZoneLabel"
           }
         }
       }
     ]
-  }
+  },
+  "visibility": "HiddenInViewMode",
+  "type": "Drillthrough"
 }

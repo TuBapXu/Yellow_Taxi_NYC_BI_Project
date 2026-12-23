@@ -5,12 +5,161 @@
   "displayOption": "ActualSize",
   "height": 240,
   "width": 320,
-  "visibility": "HiddenInViewMode",
-  "type": "Tooltip",
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "5339e0c32dc91fe50a55",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "year_month"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "User"
+      },
+      {
+        "name": "390222d0f4acaec91746",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "month_number"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "User"
+      },
+      {
+        "name": "88d88fd2c44163143d2e",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "year_number"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "User"
+      },
+      {
+        "name": "13815e56feec54b5d179",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_date"
+              }
+            },
+            "Property": "FullDate"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "User"
+      },
+      {
+        "name": "9a7f543be16c30f8826d",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_date"
+              }
+            },
+            "Property": "YearNumber"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "User"
+      }
+    ]
+  },
   "pageBinding": {
     "name": "2ab64efbb8372c417848",
     "type": "Tooltip",
-    "referenceScope": "Default",
-    "acceptsFilterContext": "Default"
-  }
+    "parameters": [
+      {
+        "name": "bfacd23a01c5efc74767",
+        "boundFilter": "5339e0c32dc91fe50a55",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "year_month"
+          }
+        }
+      },
+      {
+        "name": "1243ef0b46b490e85e06",
+        "boundFilter": "390222d0f4acaec91746",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "month_number"
+          }
+        }
+      },
+      {
+        "name": "726e2b9b8491f11955de",
+        "boundFilter": "88d88fd2c44163143d2e",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "year_number"
+          }
+        }
+      },
+      {
+        "name": "2509ba4148b01ca033f3",
+        "boundFilter": "13815e56feec54b5d179",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_date"
+              }
+            },
+            "Property": "FullDate"
+          }
+        }
+      },
+      {
+        "name": "6917f03eb2da9fb7e392",
+        "boundFilter": "9a7f543be16c30f8826d",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_date"
+              }
+            },
+            "Property": "YearNumber"
+          }
+        }
+      }
+    ]
+  },
+  "visibility": "HiddenInViewMode",
+  "type": "Tooltip"
 }

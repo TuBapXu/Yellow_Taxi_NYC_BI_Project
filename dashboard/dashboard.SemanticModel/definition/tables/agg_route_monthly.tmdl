@@ -85,14 +85,32 @@ table agg_route_monthly
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
+	column pickup_date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b6c5a30-4c51-4e7a-9b21-300000000004
+		summarizeBy: none
+		sourceColumn: pickup_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b6c5a30-4c51-4e7a-9b21-300000000005
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = Automatic
+
 	partition agg_route_monthly = m
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_agg_route_monthly = Nguồn{[Schema="mart",Item="agg_route_monthly"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_route_monthly"]}[Data]
 				in
-				    mart_agg_route_monthly
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

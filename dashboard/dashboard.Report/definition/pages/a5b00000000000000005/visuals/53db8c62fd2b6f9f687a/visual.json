@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#2B8A4B'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "ETL Pass Color"
                     }
                   }
                 }
@@ -193,7 +198,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'DataOps · 0 lỗi · 0 treo'"
+                  "Value": "'DataOps · Thành công / Tổng phiên'"
                 }
               }
             },

@@ -4,5 +4,22 @@
   "displayName": "Tổng quan",
   "displayOption": "FitToPage",
   "height": 900,
-  "width": 1600
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "283d4887832205218dfd",
+      "target": "bb058e3d961b55149481",
+      "type": "NoFilter"
+    },
+    {
+      "source": "283d4887832205218dfd",
+      "target": "08d48902567f1372e7a3",
+      "type": "DataFilter"
+    },
+    {
+      "source": "283d4887832205218dfd",
+      "target": "fcc6c2655fe684805315",
+      "type": "DataFilter"
+    }
+  ]
 }

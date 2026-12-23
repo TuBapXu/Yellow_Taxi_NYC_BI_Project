@@ -56,10 +56,10 @@ table DimPaymentType
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    dds_DimPaymentType = Nguồn{[Schema="dds",Item="DimPaymentType"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimPaymentType"]}[Data]
 				in
-				    dds_DimPaymentType
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

@@ -35,10 +35,10 @@ table dim_hour
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_dim_hour = Nguồn{[Schema="mart",Item="dim_hour"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_hour"]}[Data]
 				in
-				    mart_dim_hour
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

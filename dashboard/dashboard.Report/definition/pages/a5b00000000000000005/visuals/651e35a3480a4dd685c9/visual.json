@@ -19,15 +19,14 @@
               {
                 "textRuns": [
                   {
-                    "value": "Dữ liệu đọc trực tiếp từ 5 bảng tầng meta (< 1 MB) · Tự động cập nhật ngay sau khi Mage AI chốt PUBLISHED & LSET",
+                    "value": "Dữ liệu đọc từ 5 bảng tầng meta (< 1 MB) · Chế độ Import (nhấn Làm mới sau mỗi phiên ETL Mage AI)",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",
                       "color": "#6E6555"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               }
             ]
           }

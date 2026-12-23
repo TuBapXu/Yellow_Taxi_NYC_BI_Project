@@ -126,6 +126,22 @@
               "nativeQueryRef": "ETL Run Duration Formatted",
               "active": true,
               "displayName": "Thời lượng"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_pipeline_run_summary"
+                    }
+                  },
+                  "Property": "finished_at"
+                }
+              },
+              "queryRef": "v_pipeline_run_summary.finished_at",
+              "nativeQueryRef": "finished_at",
+              "active": true,
+              "displayName": "Hoàn tất"
             }
           ]
         }
@@ -266,6 +282,36 @@
                 }
               }
             }
+          }
+        },
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "ETL Run Status Color"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "v_pipeline_run_summary.run_status"
           }
         }
       ],
@@ -412,7 +458,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bấm chọn 1 dòng run_id để lọc chi tiết từng block trên biểu đồ 5.1'"
+                  "Value": "'Bấm chọn 1 dòng run_id để lọc chi tiết từng block/file trên biểu đồ 5.1'"
                 }
               }
             },

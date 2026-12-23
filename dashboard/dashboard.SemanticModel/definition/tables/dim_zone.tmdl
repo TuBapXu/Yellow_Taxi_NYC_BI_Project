@@ -109,14 +109,19 @@ table dim_zone
 
 		annotation SummarizationSetBy = Automatic
 
+	column ZoneLabel = IF ( dim_zone[ZoneName] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" }, dim_zone[ZoneName] & " (#" & dim_zone[ZoneKey] & ")", dim_zone[ZoneName] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000002
+		summarizeBy: none
+
 	partition dim_zone = m
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_dim_zone = Nguồn{[Schema="mart",Item="dim_zone"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_zone"]}[Data]
 				in
-				    mart_dim_zone
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

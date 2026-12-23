@@ -27,21 +27,19 @@
                       "fontWeight": "bold"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               },
               {
                 "textRuns": [
                   {
-                    "value": "Mart Import: 265 MB (85× gọn)",
+                    "value": "Mart v2.1 · Ngày×Giờ×Hãng",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",
                       "color": "#6E6555"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               },
               {
                 "textRuns": [
@@ -53,8 +51,7 @@
                       "color": "#6E6555"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                ]
               }
             ]
           }

@@ -311,10 +311,10 @@ table agg_trip_daily
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_agg_trip_daily = Nguồn{[Schema="mart",Item="agg_trip_daily"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_trip_daily"]}[Data]
 				in
-				    mart_agg_trip_daily
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

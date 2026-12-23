@@ -76,10 +76,10 @@ table dq_rule_config
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    meta_dq_rule_config = Nguồn{[Schema="meta",Item="dq_rule_config"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="meta",Item="dq_rule_config"]}[Data]
 				in
-				    meta_dq_rule_config
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

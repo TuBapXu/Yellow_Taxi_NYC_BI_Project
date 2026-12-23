@@ -28,7 +28,24 @@
               },
               "queryRef": "pipeline_step_run.block_uuid",
               "nativeQueryRef": "block_uuid",
-              "active": true
+              "active": true,
+              "displayName": "Block"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "pipeline_step_run"
+                    }
+                  },
+                  "Property": "file_id"
+                }
+              },
+              "queryRef": "pipeline_step_run.file_id",
+              "nativeQueryRef": "file_id",
+              "active": false,
+              "displayName": "File ID"
             }
           ]
         },
@@ -86,12 +103,52 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
       "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6F7F3C'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "pipeline_step_run"
+                          }
+                        },
+                        "Property": "run_id"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'mage_run_1'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
         {
           "properties": {
             "fill": {
@@ -249,7 +306,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'So sánh thời lượng Block Incremental: T11 vs T12 (phút)'"
+                  "Value": "'Thời lượng Block theo phiên chạy (Drill Block → File ID)'"
                 }
               }
             },
@@ -335,7 +392,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bước quality_audit_and_tests giảm 5,4× (16,2p → 3,0p) · Chọn run_id ở bảng dưới để lọc'"
+                  "Value": "'Chọn dòng run_id ở bảng 5.4 hoặc slicer Pipeline để soi riêng từng phiên Full/Incremental'"
                 }
               }
             },
@@ -369,63 +426,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "8bafadb300ab208aba80",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "pipeline_step_run"
-              }
-            },
-            "Property": "pipeline_name"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "pipeline_step_run",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "pipeline_name"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'master_etl_pipeline'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "howCreated": "User"
-      }
-    ]
   }
 }

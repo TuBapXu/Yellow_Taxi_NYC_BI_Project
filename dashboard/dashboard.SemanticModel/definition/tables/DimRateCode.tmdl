@@ -55,10 +55,10 @@ table DimRateCode
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    dds_DimRateCode = Nguồn{[Schema="dds",Item="DimRateCode"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimRateCode"]}[Data]
 				in
-				    dds_DimRateCode
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

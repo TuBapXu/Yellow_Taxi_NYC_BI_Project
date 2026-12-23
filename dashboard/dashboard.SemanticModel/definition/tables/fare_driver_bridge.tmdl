@@ -5,10 +5,10 @@ table fare_driver_bridge
 		dataType: int64
 		formatString: 0
 		lineageTag: 22751fe3-52c5-41eb-8d09-d8939105a6bb
-		summarizeBy: sum
+		summarizeBy: none
 		sourceColumn: Order
 
-		annotation SummarizationSetBy = Automatic
+		annotation SummarizationSetBy = User
 
 	column Component
 		dataType: string
@@ -25,10 +25,17 @@ table fare_driver_bridge
 		mode: import
 		source =
 				let
-				    Nguồn = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i45WMlTSUXJLLEpVitWJVjICckIyC8BsYyDbtaKkKBHMMwHyfEMctT1zC4ryy1JzU/NKwOKmIB35OTnF2o6ZRQX5RRBRM6Coc35eempxSWZ+nlJsLAA=", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Order = _t, Component = _t]),
-				    #"Đã thay đổi Loại" = Table.TransformColumnTypes(Nguồn,{{"Order", Int64.Type}, {"Component", type text}})
+				    Nguồn = #table(type table [Order = Int64.Type, Component = text], {
+				        {1, "Fare"},
+				        {2, "Tip"},
+				        {3, "Extra"},
+				        {4, "MTA+Improvement"},
+				        {5, "Tolls+Airport"},
+				        {6, "Congestion"},
+				        {7, "Khác & Điều chỉnh"}
+				    })
 				in
-				    #"Đã thay đổi Loại"
+				    Nguồn
 
 	annotation PBI_ResultType = Table
 

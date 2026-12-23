@@ -133,10 +133,10 @@ table file_manifest
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    meta_file_manifest = Nguồn{[Schema="meta",Item="file_manifest"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="meta",Item="file_manifest"]}[Data]
 				in
-				    meta_file_manifest
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

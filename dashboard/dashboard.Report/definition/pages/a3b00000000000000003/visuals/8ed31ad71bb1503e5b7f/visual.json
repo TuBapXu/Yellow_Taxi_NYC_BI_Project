@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "8ed31ad71bb1503e5b7f",
   "position": {
-    "x": 1318,
+    "x": 1358,
     "y": 14,
-    "z": 14,
+    "z": 16,
     "height": 50,
-    "width": 122,
-    "tabOrder": 14
+    "width": 84,
+    "tabOrder": 16
   },
   "visual": {
     "visualType": "slicer",
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'TOP N TUYẾN'"
+                  "Value": "'TOP N'"
                 }
               }
             },

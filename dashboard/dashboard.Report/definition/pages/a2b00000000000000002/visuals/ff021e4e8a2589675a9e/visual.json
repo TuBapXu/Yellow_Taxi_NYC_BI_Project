@@ -13,6 +13,42 @@
     "visualType": "pivotTable",
     "query": {
       "queryState": {
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_month"
+                    }
+                  },
+                  "Property": "year_number"
+                }
+              },
+              "queryRef": "dim_month.year_number",
+              "nativeQueryRef": "year_number",
+              "active": true,
+              "displayName": "Năm"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_month"
+                    }
+                  },
+                  "Property": "month_number"
+                }
+              },
+              "queryRef": "dim_month.month_number",
+              "nativeQueryRef": "month_number",
+              "active": false,
+              "displayName": "Tháng"
+            }
+          ]
+        },
         "Rows": {
           "projections": [
             {
@@ -39,47 +75,13 @@
                       "Entity": "dim_zone"
                     }
                   },
-                  "Property": "ZoneName"
+                  "Property": "ZoneLabel"
                 }
               },
-              "queryRef": "dim_zone.ZoneName",
-              "nativeQueryRef": "ZoneName",
+              "queryRef": "dim_zone.ZoneLabel",
+              "nativeQueryRef": "ZoneLabel",
+              "active": false,
               "displayName": "Khu vực"
-            }
-          ]
-        },
-        "Columns": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_month"
-                    }
-                  },
-                  "Property": "month_number"
-                }
-              },
-              "queryRef": "dim_month.month_number",
-              "nativeQueryRef": "month_number",
-              "active": true,
-              "displayName": "Tháng"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_month"
-                    }
-                  },
-                  "Property": "year_number"
-                }
-              },
-              "queryRef": "dim_month.year_number",
-              "nativeQueryRef": "year_number",
-              "displayName": "Năm"
             }
           ]
         },
@@ -119,8 +121,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -397,7 +398,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ma trận nhiệt Doanh thu thuần theo Quận × 12 Tháng (MR05B · Drill → Zone / Chuột phải → D1)'"
+                  "Value": "'Ma trận nhiệt Doanh thu thuần theo Quận × Thời gian (MR05B · Năm → Tháng · Drill → Zone → D1)'"
                 }
               }
             },
@@ -483,7 +484,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tô màu tuần tự theo từng quận để lộ đỉnh mùa vụ (T5, T10) · Sắp xếp theo doanh thu giảm dần · Bấm + mở rộng 263 Khu vực'"
+                  "Value": "'Tô màu tuần tự #FAF8EE → #D99200 theo từng quận · Bấm + mở rộng 12 Tháng & 263 Khu vực NYC'"
                 }
               }
             },

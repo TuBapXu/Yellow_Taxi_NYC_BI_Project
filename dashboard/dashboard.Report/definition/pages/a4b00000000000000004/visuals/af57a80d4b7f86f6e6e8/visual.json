@@ -42,7 +42,8 @@
                 }
               },
               "queryRef": "DimRateCode.RateCodeName",
-              "nativeQueryRef": "RateCodeName"
+              "nativeQueryRef": "RateCodeName",
+              "active": false
             },
             {
               "field": {
@@ -56,25 +57,8 @@
                 }
               },
               "queryRef": "DimDistanceBand.DistanceBandName",
-              "nativeQueryRef": "DistanceBandName"
-            }
-          ]
-        },
-        "Values": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Trips Profile"
-                }
-              },
-              "queryRef": "_Measures.Trips Profile",
-              "nativeQueryRef": "Trips Profile"
+              "nativeQueryRef": "DistanceBandName",
+              "active": false
             }
           ]
         },
@@ -124,6 +108,24 @@
               "queryRef": "_Measures.Tip Rate Profile %",
               "nativeQueryRef": "Tip Rate Profile %",
               "displayName": "Tỷ lệ Tip"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Trips Profile"
+                }
+              },
+              "queryRef": "_Measures.Trips Profile",
+              "nativeQueryRef": "Trips Profile"
             }
           ]
         }

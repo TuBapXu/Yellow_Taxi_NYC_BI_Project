@@ -65,10 +65,10 @@ table DimPassengerGroup
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    dds_DimPassengerGroup = Nguồn{[Schema="dds",Item="DimPassengerGroup"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimPassengerGroup"]}[Data]
 				in
-				    dds_DimPassengerGroup
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

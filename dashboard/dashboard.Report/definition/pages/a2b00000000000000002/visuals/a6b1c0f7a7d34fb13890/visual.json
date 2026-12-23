@@ -38,11 +38,12 @@
                       "Entity": "dim_zone"
                     }
                   },
-                  "Property": "ZoneName"
+                  "Property": "ZoneLabel"
                 }
               },
-              "queryRef": "dim_zone.ZoneName",
-              "nativeQueryRef": "ZoneName"
+              "queryRef": "dim_zone.ZoneLabel",
+              "nativeQueryRef": "ZoneLabel",
+              "active": false
             }
           ]
         },
@@ -99,8 +100,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {

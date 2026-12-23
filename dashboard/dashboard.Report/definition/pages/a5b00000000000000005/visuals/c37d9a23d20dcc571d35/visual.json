@@ -32,25 +32,6 @@
             }
           ]
         },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "ETL Total Fact Rows"
-                }
-              },
-              "queryRef": "_Measures.ETL Total Fact Rows",
-              "nativeQueryRef": "ETL Total Fact Rows",
-              "displayName": "Số dòng Fact"
-            }
-          ]
-        },
         "Tooltips": {
           "projections": [
             {
@@ -67,6 +48,21 @@
               "queryRef": "file_manifest.file_name",
               "nativeQueryRef": "file_name",
               "displayName": "Tên tệp"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "file_manifest"
+                    }
+                  },
+                  "Property": "file_sha256"
+                }
+              },
+              "queryRef": "file_manifest.file_sha256",
+              "nativeQueryRef": "file_sha256",
+              "displayName": "SHA-256"
             },
             {
               "field": {
@@ -114,6 +110,25 @@
               "displayName": "Quarantine"
             }
           ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "ETL Total Fact Rows"
+                }
+              },
+              "queryRef": "_Measures.ETL Total Fact Rows",
+              "nativeQueryRef": "ETL Total Fact Rows",
+              "displayName": "Số dòng Fact"
+            }
+          ]
         }
       },
       "sortDefinition": {
@@ -131,8 +146,7 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -176,6 +190,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Scalar'"
+                }
+              }
             }
           }
         }
@@ -190,6 +211,150 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "xAxisReferenceLine": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "displayName": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mốc v2 Airport_fee (T02/2023)'"
+                }
+              }
+            },
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "25.5D"
+                }
+              }
+            },
+            "lineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6F7F3C'"
+                    }
+                  }
+                }
+              }
+            },
+            "style": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "dataLabelShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "dataLabelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2B2416'"
+                    }
+                  }
+                }
+              }
+            },
+            "dataLabelText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Name'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "p52_v2_schema"
+          }
+        },
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "displayName": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mốc Incremental (T11/2023)'"
+                }
+              }
+            },
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "34.5D"
+                }
+              }
+            },
+            "lineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#B8860B'"
+                    }
+                  }
+                }
+              }
+            },
+            "style": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "dataLabelShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "dataLabelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2B2416'"
+                    }
+                  }
+                }
+              }
+            },
+            "dataLabelText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Name'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "p52_inc_start"
           }
         }
       ]
@@ -294,7 +459,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xám: Full v1 (25 tệp) · Xám ô-liu: Full v2 (9 tệp) · Vàng: Incremental (T11–T12/2023)'"
+                  "Value": "'Xám: Full v1 · Ô-liu: Full v2 · Vàng: Incremental T11–T12/2023 · Rê chuột xem SHA-256'"
                 }
               }
             },

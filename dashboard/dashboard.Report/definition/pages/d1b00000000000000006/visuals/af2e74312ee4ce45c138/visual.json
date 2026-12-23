@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#D04A3F'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Net Flow Color"
                     }
                   }
                 }
@@ -193,7 +198,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Trả − Đón (âm = nguồn đón)'"
+                  "Value": "'Trả − Đón (xanh dương / đỏ âm)'"
                 }
               }
             },

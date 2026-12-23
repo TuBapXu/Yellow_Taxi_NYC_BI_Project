@@ -32,24 +32,6 @@
             }
           ]
         },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Avg Speed Profile mph"
-                }
-              },
-              "queryRef": "_Measures.Avg Speed Profile mph",
-              "nativeQueryRef": "Avg Speed Profile mph"
-            }
-          ]
-        },
         "Tooltips": {
           "projections": [
             {
@@ -98,6 +80,24 @@
               "displayName": "Số chuyến"
             }
           ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Speed Profile mph"
+                }
+              },
+              "queryRef": "_Measures.Avg Speed Profile mph",
+              "nativeQueryRef": "Avg Speed Profile mph"
+            }
+          ]
         }
       },
       "sortDefinition": {
@@ -115,8 +115,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -291,7 +290,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tuyến ngoại ô & sân bay (JFK/Newark/Nassau) đạt vận tốc gấp 2–2,8× nội đô Standard Rate'"
+                  "Value": "'Loại Group Ride & Unknown (đồng bộ 5 nhóm với 4.2) · Nassau #1 (Vàng), JFK (Ô-liu)'"
                 }
               }
             },
@@ -325,5 +324,81 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "45e8895f0bf03366b1df",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "DimRateCode"
+              }
+            },
+            "Property": "RateCodeName"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "t",
+              "Entity": "DimRateCode",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "Not": {
+                  "Expression": {
+                    "In": {
+                      "Expressions": [
+                        {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "t"
+                              }
+                            },
+                            "Property": "RateCodeName"
+                          }
+                        }
+                      ],
+                      "Values": [
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Group ride'"
+                            }
+                          }
+                        ],
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Unknown / Unmapped Rate'"
+                            }
+                          }
+                        ],
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Unknown'"
+                            }
+                          }
+                        ]
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
+      }
+    ]
   }
 }

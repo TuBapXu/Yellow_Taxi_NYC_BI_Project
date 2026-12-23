@@ -77,14 +77,24 @@ table dim_route
 
 		annotation SummarizationSetBy = Automatic
 
+	column route_display = IF ( dim_route[pickup_zone_name] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" } || dim_route[dropoff_zone_name] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" }, dim_route[route_label] & " (#" & dim_route[route_key] & ")", dim_route[route_label] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000003
+		summarizeBy: none
+
+	column dropoff_zone_display = IF ( dim_route[dropoff_zone_name] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" }, dim_route[dropoff_zone_name] & " (#" & dim_route[dropoff_zone_key] & ")", dim_route[dropoff_zone_name] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000004
+		summarizeBy: none
+
 	partition dim_route = m
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_dim_route = Nguồn{[Schema="mart",Item="dim_route"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_route"]}[Data]
 				in
-				    mart_dim_route
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

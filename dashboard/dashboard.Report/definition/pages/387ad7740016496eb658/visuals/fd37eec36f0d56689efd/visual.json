@@ -3,33 +3,78 @@
   "name": "fd37eec36f0d56689efd",
   "position": {
     "x": 244,
-    "y": 870,
+    "y": 866,
     "z": 8,
-    "height": 22,
+    "height": 28,
     "width": 880,
     "tabOrder": 8
   },
   "visual": {
-    "visualType": "textbox",
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "P1 Outside Period Footer"
+                }
+              },
+              "queryRef": "_Measures.P1 Outside Period Footer",
+              "nativeQueryRef": "P1 Outside Period Footer"
+            }
+          ]
+        }
+      }
+    },
     "objects": {
-      "general": [
+      "labels": [
         {
           "properties": {
-            "paragraphs": [
-              {
-                "textRuns": [
-                  {
-                    "value": "Phạm vi kỳ báo cáo: 2021–2023 (loại 924 chuyến ngoài kỳ lệch timestamp gốc) · Đồng bộ Slicer toàn cục",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "8pt",
-                      "color": "#6E6555"
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#6E6555'"
                     }
                   }
-                ],
-                "horizontalAlignment": "left"
+                }
               }
-            ]
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
           }
         }
       ]
@@ -87,6 +132,7 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

@@ -56,10 +56,10 @@ table dim_month
 		mode: import
 		source =
 				let
-				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
-				    mart_dim_month = Nguồn{[Schema="mart",Item="dim_month"]}[Data]
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_month"]}[Data]
 				in
-				    mart_dim_month
+				    Data
 
 	annotation PBI_NavigationStepName = Điều hướng
 

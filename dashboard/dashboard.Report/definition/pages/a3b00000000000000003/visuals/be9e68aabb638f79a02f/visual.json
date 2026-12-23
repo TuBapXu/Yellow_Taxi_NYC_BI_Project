@@ -13,25 +13,6 @@
     "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Rows": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_date"
-                    }
-                  },
-                  "Property": "DayName"
-                }
-              },
-              "queryRef": "dim_date.DayName",
-              "nativeQueryRef": "DayName",
-              "active": true
-            }
-          ]
-        },
         "Columns": {
           "projections": [
             {
@@ -61,7 +42,27 @@
                 }
               },
               "queryRef": "dim_hour.hour_label",
-              "nativeQueryRef": "hour_label"
+              "nativeQueryRef": "hour_label",
+              "active": false
+            }
+          ]
+        },
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "DayName"
+                }
+              },
+              "queryRef": "dim_date.DayName",
+              "nativeQueryRef": "DayName",
+              "active": true
             }
           ]
         },
@@ -447,7 +448,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Thang nhiệt Vàng–Hổ phách · Bấm + mở rộng 24 giờ'"
+                  "Value": "'Đồng bộ Quận, Hãng & Đón/Trả · Thang nhiệt 5 bậc · Bấm + mở 24h'"
                 }
               }
             },
