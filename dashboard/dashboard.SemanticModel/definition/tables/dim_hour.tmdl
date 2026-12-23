@@ -1,0 +1,46 @@
+table dim_hour
+	lineageTag: 77c172d7-3ddb-4910-8d28-98c003a1971b
+
+	column hour_key
+		dataType: int64
+		formatString: 0
+		lineageTag: e8b64a8b-5baf-4d0d-812f-30510b31381e
+		summarizeBy: none
+		sourceColumn: hour_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_label
+		dataType: string
+		lineageTag: 0e1f7c88-8cd7-4302-b6ba-9830649085b5
+		summarizeBy: none
+		sourceColumn: hour_label
+		sortByColumn: hour_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column time_band
+		dataType: string
+		lineageTag: 7a6b3e4d-4674-4fb3-9f2e-cab1435260d8
+		summarizeBy: none
+		sourceColumn: time_band
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_hour = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    mart_dim_hour = Nguồn{[Schema="mart",Item="dim_hour"]}[Data]
+				in
+				    mart_dim_hour
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

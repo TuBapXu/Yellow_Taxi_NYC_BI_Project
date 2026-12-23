@@ -1,0 +1,30 @@
+table role_selector
+	lineageTag: b3136dd0-e945-4016-81b1-ba4a51a535e9
+
+	column role
+		dataType: string
+		lineageTag: 8eb03aa7-0122-4194-8f7c-5c8a260997f9
+		summarizeBy: none
+		sourceColumn: role
+
+		annotation SummarizationSetBy = Automatic
+
+	column role_label
+		dataType: string
+		lineageTag: 12a54462-6a3e-4f62-b94e-9f5dacb4505e
+		summarizeBy: none
+		sourceColumn: role_label
+
+		annotation SummarizationSetBy = Automatic
+
+	partition role_selector = m
+		mode: import
+		source =
+				let
+				    Nguồn = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i45WCvB09g4NUNJROjLh8OY8heyMwwuTM5RidaKVXIL8A/zd3IBSIUUPdy2GS8UCAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [role = _t, role_label = _t]),
+				    #"Đã thay đổi Loại" = Table.TransformColumnTypes(Nguồn,{{"role", type text}, {"role_label", type text}})
+				in
+				    #"Đã thay đổi Loại"
+
+	annotation PBI_ResultType = Table
+

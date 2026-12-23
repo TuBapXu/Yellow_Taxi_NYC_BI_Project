@@ -1,0 +1,188 @@
+table v_pipeline_run_summary
+	lineageTag: 0e68f51b-9816-4654-91d1-ab3756281c78
+
+	column pipeline_name
+		dataType: string
+		lineageTag: 0516d837-a921-4bf8-aaea-1c0ff3e2dba9
+		summarizeBy: none
+		sourceColumn: pipeline_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: string
+		lineageTag: 3560d70c-d2e9-4099-ad46-bb1135056ae4
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_status
+		dataType: string
+		lineageTag: e8ab5c8e-a47b-45cf-ae16-fb43b2d624c1
+		summarizeBy: none
+		sourceColumn: run_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column block_steps
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c3f8ca3-08f3-44d0-83d9-54080725db25
+		summarizeBy: none
+		sourceColumn: block_steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_steps
+		dataType: int64
+		formatString: 0
+		lineageTag: 9d9b080f-73cd-4aec-8d48-ca485723fb7d
+		summarizeBy: none
+		sourceColumn: file_steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column success_steps
+		dataType: int64
+		formatString: 0
+		lineageTag: a27c399e-63b7-4bdf-8cb7-cfade94f8bba
+		summarizeBy: none
+		sourceColumn: success_steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column skipped_steps
+		dataType: int64
+		formatString: 0
+		lineageTag: f6ff7043-544f-4d79-9be3-2d352fc16651
+		summarizeBy: none
+		sourceColumn: skipped_steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column failed_steps
+		dataType: int64
+		formatString: 0
+		lineageTag: 6e4fc59b-e1c3-4be6-8f80-1e43afdb865c
+		summarizeBy: none
+		sourceColumn: failed_steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column running_steps
+		dataType: int64
+		formatString: 0
+		lineageTag: 9e072265-6b85-4230-92fb-cd266a954ebc
+		summarizeBy: none
+		sourceColumn: running_steps
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_attempts
+		dataType: int64
+		formatString: 0
+		lineageTag: 999e276d-542e-40a9-9d6d-b29e74f9c616
+		summarizeBy: none
+		sourceColumn: total_attempts
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_rows_in
+		dataType: double
+		lineageTag: da5ace76-a3a2-4960-bd70-0ee3df1054dd
+		summarizeBy: none
+		sourceColumn: total_rows_in
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column total_rows_out
+		dataType: double
+		lineageTag: 21f4a2be-5b5c-4642-a7cf-2e853fff70b3
+		summarizeBy: none
+		sourceColumn: total_rows_out
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column total_quarantine_rows
+		dataType: double
+		lineageTag: b27b8b4a-9132-4847-b1a6-31d92730c19b
+		summarizeBy: none
+		sourceColumn: total_quarantine_rows
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: bf21a8e9-d785-4b2a-975f-33e483819ae7
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column finished_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: af170131-6d5c-4d90-8881-c16d47869364
+		summarizeBy: none
+		sourceColumn: finished_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_duration_seconds
+		dataType: double
+		lineageTag: 151824b1-d8f2-4f9a-a993-7f33a99eaa11
+		summarizeBy: none
+		sourceColumn: total_duration_seconds
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pipeline_lset
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: b44af23b-fe65-4cfe-b608-30a74ed70843
+		summarizeBy: none
+		sourceColumn: pipeline_lset
+
+		annotation SummarizationSetBy = Automatic
+
+	column pipeline_cet
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ee8ee2d5-8e3b-44d6-a578-16e202c93909
+		summarizeBy: none
+		sourceColumn: pipeline_cet
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active_run
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a1f7e1a0-58da-4fd0-9585-be5140279f5b
+		summarizeBy: none
+		sourceColumn: is_active_run
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_pipeline_run_summary = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    meta_v_pipeline_run_summary = Nguồn{[Schema="meta",Item="v_pipeline_run_summary"]}[Data]
+				in
+				    meta_v_pipeline_run_summary
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,76 @@
+table DimPassengerGroup
+	lineageTag: 4b2bf284-fb2e-49f5-9faa-1805178d5055
+
+	column PassengerGroupKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 624b1a1a-0e33-4923-b0e4-83f7fbff1017
+		summarizeBy: none
+		sourceColumn: PassengerGroupKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column PassengerGroupCode
+		dataType: string
+		lineageTag: 166a1422-7c34-4dc2-b631-1ecba443370c
+		summarizeBy: none
+		sourceColumn: PassengerGroupCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column PassengerGroupName
+		dataType: string
+		lineageTag: c4b27772-d6ea-43f9-93f0-5377ca860bed
+		summarizeBy: none
+		sourceColumn: PassengerGroupName
+
+		annotation SummarizationSetBy = Automatic
+
+	column MinPassengerCount
+		dataType: int64
+		formatString: 0
+		lineageTag: d9c3f476-542a-4b61-9557-f7a6a127e0bf
+		summarizeBy: none
+		sourceColumn: MinPassengerCount
+
+		annotation SummarizationSetBy = Automatic
+
+	column MaxPassengerCount
+		dataType: int64
+		formatString: 0
+		lineageTag: a50c9fba-3935-4620-915d-d18dbca8c921
+		summarizeBy: none
+		sourceColumn: MaxPassengerCount
+
+		annotation SummarizationSetBy = Automatic
+
+	column SortOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 0e90f0a2-dc84-4556-b833-b18fe72e2813
+		summarizeBy: none
+		sourceColumn: SortOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column RuleVersion
+		dataType: string
+		lineageTag: 03aea223-7dcf-4902-86dc-3a9b4d4eb97a
+		summarizeBy: none
+		sourceColumn: RuleVersion
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimPassengerGroup = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    dds_DimPassengerGroup = Nguồn{[Schema="dds",Item="DimPassengerGroup"]}[Data]
+				in
+				    dds_DimPassengerGroup
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

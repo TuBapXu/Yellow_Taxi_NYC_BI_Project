@@ -1,0 +1,34 @@
+table fare_driver_bridge
+	lineageTag: 34657f01-efd7-40cc-ba31-0a8ebe46480a
+
+	column Order
+		dataType: int64
+		formatString: 0
+		lineageTag: 22751fe3-52c5-41eb-8d09-d8939105a6bb
+		summarizeBy: sum
+		sourceColumn: Order
+
+		annotation SummarizationSetBy = Automatic
+
+	column Component
+		dataType: string
+		lineageTag: c2ba4fa4-a78f-4aff-8605-5754d2fd038d
+		summarizeBy: none
+		sourceColumn: Component
+		sortByColumn: Order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fare_driver_bridge = m
+		mode: import
+		source =
+				let
+				    Nguồn = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i45WMlTSUXJLLEpVitWJVjICckIyC8BsYyDbtaKkKBHMMwHyfEMctT1zC4ryy1JzU/NKwOKmIB35OTnF2o6ZRQX5RRBRM6Coc35eempxSWZ+nlJsLAA=", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Order = _t, Component = _t]),
+				    #"Đã thay đổi Loại" = Table.TransformColumnTypes(Nguồn,{{"Order", Int64.Type}, {"Component", type text}})
+				in
+				    #"Đã thay đổi Loại"
+
+	annotation PBI_ResultType = Table
+

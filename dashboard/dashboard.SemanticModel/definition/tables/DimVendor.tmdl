@@ -1,0 +1,58 @@
+table DimVendor
+	lineageTag: 0ae412f8-9772-4529-bdc9-68e19edbecca
+
+	column VendorKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 0eb84d47-b05e-42c9-95c3-93cc5d75bfcd
+		summarizeBy: none
+		sourceColumn: VendorKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column VendorID
+		dataType: int64
+		formatString: 0
+		lineageTag: dffade84-fac3-4cf4-ad66-1c5087412e8b
+		summarizeBy: count
+		sourceColumn: VendorID
+
+		annotation SummarizationSetBy = Automatic
+
+	column VendorName
+		dataType: string
+		lineageTag: daeefd9b-3e41-4928-b9bb-fb4f550385e2
+		summarizeBy: none
+		sourceColumn: VendorName
+
+		annotation SummarizationSetBy = Automatic
+
+	column MappingStatus
+		dataType: string
+		lineageTag: 4bb5c4e1-7193-4330-b78a-c9b864a6e283
+		summarizeBy: none
+		sourceColumn: MappingStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column MetadataVersion
+		dataType: string
+		lineageTag: 9f39096d-4bdc-4d9c-b4fc-befeebd8c1cb
+		summarizeBy: none
+		sourceColumn: MetadataVersion
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimVendor = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    dds_DimVendor = Nguồn{[Schema="dds",Item="DimVendor"]}[Data]
+				in
+				    dds_DimVendor
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,48 @@
+table FP_P3_Hourly
+	lineageTag: e9b57bf9-ec10-4cfa-b2d8-01627d29ad8f
+
+	column FP_P3_Hourly
+		lineageTag: 04bfe7a0-3837-429a-a27e-7d4d66a71bdb
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'FP_P3_Hourly đơn hàng'
+
+		relatedColumnDetails
+			groupByColumn: 'FP_P3_Hourly trường'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'FP_P3_Hourly trường'
+		isHidden
+		lineageTag: f1e5dd4a-7f92-4c62-a0dd-7cbe2091df6b
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'FP_P3_Hourly đơn hàng'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'FP_P3_Hourly đơn hàng'
+		isHidden
+		formatString: 0
+		lineageTag: 2fb24b62-59be-4b5f-988a-0468d050cc3c
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FP_P3_Hourly = calculated
+		mode: import
+		source =
+				{
+				    ("Revenue Net Hourly", NAMEOF('_Measures'[Revenue Net Hourly]), 0),
+				    ("Trips Hourly", NAMEOF('_Measures'[Trips Hourly]), 1)
+				}
+
+	annotation PBI_Id = 67ed81e22830494984e21bbec433d23e
+

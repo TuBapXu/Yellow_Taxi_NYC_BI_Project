@@ -1,0 +1,106 @@
+relationship f998fda9-5bbc-439a-9d67-bfdcbca952c0
+	fromColumn: pipeline_step_run.file_id
+	toColumn: file_manifest.file_id
+
+	annotation PBI_IsFromSource = FS
+
+relationship 60d8eefb-cf3f-d174-97ae-0a4f261d0952
+	fromColumn: dim_date.month_key
+	toColumn: dim_month.month_key
+
+relationship 19d093db-1459-b91f-2192-921ae4943d5a
+	fromColumn: agg_trip_daily.pickup_date_key
+	toColumn: dim_date.DateKey
+
+relationship 3c22e70a-bdfd-6143-2b37-53d0ebcb55f8
+	fromColumn: agg_rhythm.date_key
+	toColumn: dim_date.DateKey
+
+relationship f15b3a1f-d55b-2dd6-6013-0eee67005197
+	fromColumn: agg_trip_hourly.month_key
+	toColumn: dim_month.month_key
+
+relationship 184ea309-aab9-ec03-f625-e23d51d8d259
+	fromColumn: agg_zone_activity.month_key
+	toColumn: dim_month.month_key
+
+relationship bfe50aea-2057-9267-38f5-032172d432d8
+	fromColumn: agg_trip_profile.month_key
+	toColumn: dim_month.month_key
+
+relationship 6395dd8f-a270-979d-1fa5-c464db77d6ec
+	fromColumn: agg_route_monthly.month_key
+	toColumn: dim_month.month_key
+
+relationship 4350bf5a-3723-30b4-1dfd-5292191243ef
+	fromColumn: agg_payment_monthly.month_key
+	toColumn: dim_month.month_key
+
+relationship 00ee35d8-ac5a-cce0-e732-5849d77275d2
+	fromColumn: agg_trip_hourly.pickup_hour_key
+	toColumn: dim_hour.hour_key
+
+relationship 08762800-f6b2-0cc7-f979-c7dd7daea8dc
+	fromColumn: agg_zone_activity.hour_key
+	toColumn: dim_hour.hour_key
+
+relationship 85c5fd5b-42e2-f52e-ade1-3a0cbee4a85d
+	fromColumn: agg_rhythm.hour_key
+	toColumn: dim_hour.hour_key
+
+relationship 46b783cb-2552-93d8-4dfc-d64db3ca14f3
+	fromColumn: agg_trip_daily.pickup_zone_key
+	toColumn: dim_zone.ZoneKey
+
+relationship d9d8ba8b-53a2-d80e-0537-27d0054026fd
+	fromColumn: agg_trip_hourly.pickup_zone_key
+	toColumn: dim_zone.ZoneKey
+
+relationship 1058f742-922e-222f-0d22-6bba3c358d24
+	fromColumn: agg_zone_activity.zone_key
+	toColumn: dim_zone.ZoneKey
+
+relationship 4fbf394e-70d9-4e36-43cd-4fa799ceb590
+	fromColumn: agg_payment_monthly.pickup_zone_key
+	toColumn: dim_zone.ZoneKey
+
+relationship f022b155-836d-2777-a3ed-3d129836924f
+	fromColumn: agg_route_monthly.pickup_zone_key
+	toColumn: dim_zone.ZoneKey
+
+relationship 6e82a25e-4805-20b8-2dd4-e0a89fe3df14
+	fromColumn: agg_route_monthly.route_key
+	toColumn: dim_route.route_key
+
+relationship 689944b5-3cc8-c346-84a5-40fbd5a9a093
+	fromColumn: agg_trip_daily.vendor_key
+	toColumn: DimVendor.VendorKey
+
+relationship 00b18301-2fea-f960-7b36-b4b3b0011197
+	fromColumn: agg_trip_hourly.vendor_key
+	toColumn: DimVendor.VendorKey
+
+relationship 1c98852e-5bb5-7827-8de1-d373acb56150
+	fromColumn: agg_trip_profile.payment_type_key
+	toColumn: DimPaymentType.PaymentTypeKey
+
+relationship c8aae2f7-0856-f1e7-14fc-8ed3d8a57848
+	fromColumn: agg_payment_monthly.payment_type_key
+	toColumn: DimPaymentType.PaymentTypeKey
+
+relationship 3ff7beee-5559-7707-7674-d5b531d703a9
+	fromColumn: agg_trip_profile.rate_code_key
+	toColumn: DimRateCode.RateCodeKey
+
+relationship c4dd7b98-5949-ae5f-30c0-44381521f609
+	fromColumn: agg_trip_profile.passenger_group_key
+	toColumn: DimPassengerGroup.PassengerGroupKey
+
+relationship e2237750-8423-a98e-34f0-eeb3cad17a2f
+	fromColumn: agg_trip_profile.distance_band_key
+	toColumn: DimDistanceBand.DistanceBandKey
+
+relationship 763d3cf6-ea58-e8c6-824e-17e373180857
+	fromColumn: pipeline_step_run.run_id
+	toColumn: v_pipeline_run_summary.run_id
+

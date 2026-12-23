@@ -1,0 +1,144 @@
+table file_manifest
+	lineageTag: ece1a203-9e30-4ceb-a111-a462315bbaab
+
+	column file_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 38e46190-bec0-481f-8a2b-530233526fe4
+		summarizeBy: none
+		sourceColumn: file_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_name
+		dataType: string
+		lineageTag: 8eb12242-bf44-4992-b42e-1f006b066485
+		summarizeBy: none
+		sourceColumn: file_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_path
+		dataType: string
+		lineageTag: 7841663f-6779-4dee-bc89-351d1fd3fc8a
+		summarizeBy: none
+		sourceColumn: file_path
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_sha256
+		dataType: string
+		lineageTag: 210255da-d059-4fac-b442-7f0ab0ca4952
+		summarizeBy: none
+		sourceColumn: file_sha256
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_size_bytes
+		dataType: int64
+		formatString: 0
+		lineageTag: 94e65f8e-9fcf-4fa6-9f27-248149103d01
+		summarizeBy: none
+		sourceColumn: file_size_bytes
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: da2f58e8-b145-4a52-8ed4-861c85985dc4
+		summarizeBy: none
+		sourceColumn: total_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column source_schema_version
+		dataType: string
+		lineageTag: e0949b72-b14d-47db-bdf1-325adf8a3107
+		summarizeBy: none
+		sourceColumn: source_schema_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column load_status
+		dataType: string
+		lineageTag: 6b592df8-2b47-4011-92da-065de3f6df34
+		summarizeBy: none
+		sourceColumn: load_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column current_batch_id
+		dataType: string
+		lineageTag: bae96f67-a15d-4580-ba26-0a833b71c721
+		summarizeBy: none
+		sourceColumn: current_batch_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column staged_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 0d63f5fd-d115-4c85-923d-19f90c09e503
+		summarizeBy: none
+		sourceColumn: staged_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column fact_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c898e0c-16a0-4230-b5ab-3b20cea20c99
+		summarizeBy: none
+		sourceColumn: fact_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarantine_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 034609d0-deaa-4299-a6d7-fdd0f37b60b1
+		summarizeBy: none
+		sourceColumn: quarantine_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_loaded_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: dc7ef500-7ab9-4b73-be68-4e5e01d76539
+		summarizeBy: none
+		sourceColumn: first_loaded_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_updated_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 2f8e8fb1-6e29-435f-b1ab-73a4f215467c
+		summarizeBy: none
+		sourceColumn: last_updated_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column error_message
+		dataType: string
+		lineageTag: 85305367-939a-4c6e-bd9e-fbd2670233bf
+		summarizeBy: none
+		sourceColumn: error_message
+
+		annotation SummarizationSetBy = Automatic
+
+	partition file_manifest = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    meta_file_manifest = Nguồn{[Schema="meta",Item="file_manifest"]}[Data]
+				in
+				    meta_file_manifest
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,87 @@
+table dq_rule_config
+	lineageTag: 429af7a2-3617-4bc9-b8da-88fd66b3cfd3
+
+	column rule_code
+		dataType: string
+		lineageTag: 8bfadcba-31bd-40d6-89cf-822a90ab7395
+		summarizeBy: none
+		sourceColumn: rule_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule_group
+		dataType: string
+		lineageTag: 6482c065-4341-459c-8b6f-f169692b88b9
+		summarizeBy: none
+		sourceColumn: rule_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column rule_version
+		dataType: string
+		lineageTag: 2583c72c-88b8-451f-9d9f-e2d8bfe37c6b
+		summarizeBy: none
+		sourceColumn: rule_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column effective_from
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 14578dc9-d252-480a-8c49-b5bad284b6e5
+		summarizeBy: none
+		sourceColumn: effective_from
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column effective_to
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8d4fc29b-594c-40b8-9ad5-af31d4775298
+		summarizeBy: none
+		sourceColumn: effective_to
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column is_active
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 56307e5d-fc9c-44ff-aae6-3cf3ea68d080
+		summarizeBy: none
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	column params
+		dataType: string
+		lineageTag: d675f2d7-0206-4896-8d02-f161414a0c7f
+		summarizeBy: none
+		sourceColumn: params
+
+		annotation SummarizationSetBy = Automatic
+
+	column description
+		dataType: string
+		lineageTag: c2bdf006-c73b-4f4d-89d0-d03bffabc674
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dq_rule_config = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    meta_dq_rule_config = Nguồn{[Schema="meta",Item="dq_rule_config"]}[Data]
+				in
+				    meta_dq_rule_config
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

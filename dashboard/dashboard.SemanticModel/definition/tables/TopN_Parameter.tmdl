@@ -1,0 +1,26 @@
+table TopN_Parameter
+	lineageTag: 35829839-96fa-44e6-9ad7-ea43c107e7b8
+
+	measure 'Giá trị TopN_Parameter' = SELECTEDVALUE('TopN_Parameter'[TopN], 10)
+		formatString: 0
+		lineageTag: dd17ff6f-a60a-4639-8cf2-b6a944960446
+
+	column TopN
+		formatString: 0
+		lineageTag: e8ef678f-ca75-434b-9ab4-2101807702e9
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition TopN_Parameter = calculated
+		mode: import
+		source = GENERATESERIES(5, 20, 5)
+
+	annotation PBI_Id = 76db3cb60c91413b898a49146ccd230d
+

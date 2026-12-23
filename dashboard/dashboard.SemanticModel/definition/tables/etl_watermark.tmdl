@@ -1,0 +1,67 @@
+table etl_watermark
+	lineageTag: 44d264d9-5328-4c86-9338-dfe9c9bdcaba
+
+	column pipeline_name
+		dataType: string
+		lineageTag: 30d0872a-72c4-4601-80b6-fd70fa96484c
+		summarizeBy: none
+		sourceColumn: pipeline_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column lset
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8bc00b68-3c03-4260-8b76-d8cc5cc1ef34
+		summarizeBy: none
+		sourceColumn: lset
+
+		annotation SummarizationSetBy = Automatic
+
+	column cet
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7c3ce20f-5b5b-4b47-b45d-0fac756825b5
+		summarizeBy: none
+		sourceColumn: cet
+
+		annotation SummarizationSetBy = Automatic
+
+	column active_run_id
+		dataType: string
+		lineageTag: 3c86abc9-b06b-4fbd-97f9-96a679be5a8a
+		summarizeBy: none
+		sourceColumn: active_run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_success_run_id
+		dataType: string
+		lineageTag: 4eec6bc5-729d-451e-bab0-aa5a2c418aa1
+		summarizeBy: none
+		sourceColumn: last_success_run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column updated_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8f7fbd66-cd2e-4e5d-acf1-fcebcbe95263
+		summarizeBy: none
+		sourceColumn: updated_at
+
+		annotation SummarizationSetBy = Automatic
+
+	partition etl_watermark = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    meta_etl_watermark = Nguồn{[Schema="meta",Item="etl_watermark"]}[Data]
+				in
+				    meta_etl_watermark
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

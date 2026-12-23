@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
+  "name": "a4b00000000000000004",
+  "displayName": "Hành vi & Biểu phí",
+  "displayOption": "FitToPage",
+  "height": 900,
+  "width": 1600
+}

@@ -1,0 +1,322 @@
+table agg_trip_daily
+	lineageTag: 33f5003d-40ef-4e36-8047-4c4987fcd01f
+
+	column pickup_date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 10e6c44d-d7e6-4cd2-9381-1c4334c9509a
+		summarizeBy: none
+		sourceColumn: pickup_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 17316a8b-4a51-43fa-b83c-78b359c68a42
+		summarizeBy: none
+		sourceColumn: pickup_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 6146ba52-73ad-4a09-8482-816c0350b61f
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 6e20050c-2339-48b2-ab1e-f2e85e678f67
+		summarizeBy: sum
+		sourceColumn: trip_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column passenger_sum
+		dataType: int64
+		formatString: 0
+		lineageTag: d52d9a63-d26d-462d-80e9-488818b213e6
+		summarizeBy: sum
+		sourceColumn: passenger_sum
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count_passenger_null
+		dataType: int64
+		formatString: 0
+		lineageTag: c0ac377e-2677-4421-9b5a-e57a693f2138
+		summarizeBy: sum
+		sourceColumn: trip_count_passenger_null
+
+		annotation SummarizationSetBy = Automatic
+
+	column passenger_sum_valid
+		dataType: int64
+		formatString: 0
+		lineageTag: 64716650-a824-42f7-ad57-11b76d4def80
+		summarizeBy: sum
+		sourceColumn: passenger_sum_valid
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count_passenger_valid
+		dataType: int64
+		formatString: 0
+		lineageTag: aed9acd0-da13-4bd1-98c1-5d266af11fc5
+		summarizeBy: sum
+		sourceColumn: trip_count_passenger_valid
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue_gross
+		dataType: double
+		lineageTag: 7d0222f8-73a2-4cb6-9b6c-1e5737b09e31
+		summarizeBy: sum
+		sourceColumn: revenue_gross
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_amount_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: 8575347a-6a00-4b9f-bbcd-9bdcbb9cacf7
+		summarizeBy: sum
+		sourceColumn: trip_count_amount_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue_net
+		dataType: double
+		lineageTag: e8e7fe09-02b7-4ed4-99b6-a25bb7ad770e
+		summarizeBy: sum
+		sourceColumn: revenue_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fare_net
+		dataType: double
+		lineageTag: 0723f763-8b20-4d7c-a7fd-d6043188f9d4
+		summarizeBy: sum
+		sourceColumn: fare_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column extra_net
+		dataType: double
+		lineageTag: 21161be5-08c4-4139-a333-44e3dd5cad55
+		summarizeBy: sum
+		sourceColumn: extra_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mta_tax_net
+		dataType: double
+		lineageTag: dc3176f8-19e0-4a0f-b220-42fa58535140
+		summarizeBy: sum
+		sourceColumn: mta_tax_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column improvement_net
+		dataType: double
+		lineageTag: 968e756f-961a-4603-a2f7-d4538fecff68
+		summarizeBy: sum
+		sourceColumn: improvement_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column congestion_net
+		dataType: double
+		lineageTag: f7f580c2-217f-4827-b638-e1cfff79b9b6
+		summarizeBy: sum
+		sourceColumn: congestion_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column airport_net
+		dataType: double
+		lineageTag: c89e2585-4d82-41e3-a129-43f327893798
+		summarizeBy: sum
+		sourceColumn: airport_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column tolls_net
+		dataType: double
+		lineageTag: bc94447d-ac3a-40ae-b54d-c22db86b0ffd
+		summarizeBy: sum
+		sourceColumn: tolls_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column tip_net
+		dataType: double
+		lineageTag: 425ba3b9-ac2d-4f2c-897c-09d4042b0b8d
+		summarizeBy: sum
+		sourceColumn: tip_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_dist_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: a213d6db-238f-4af9-a53f-813f5a0ada9b
+		summarizeBy: sum
+		sourceColumn: trip_count_dist_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_sum_dist_ok
+		dataType: double
+		lineageTag: 4a899acd-dbcd-4103-9d6f-e95153a4fc33
+		summarizeBy: sum
+		sourceColumn: distance_sum_dist_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_time_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: 23b0e4c8-4436-4359-8092-827d565ad235
+		summarizeBy: sum
+		sourceColumn: trip_count_time_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column duration_sum_time_ok
+		dataType: double
+		lineageTag: c2ee15ca-c23c-4302-8a9d-73ada02c5776
+		summarizeBy: sum
+		sourceColumn: duration_sum_time_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_td_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: 94c069a7-6a60-4230-8257-bd199f5136e1
+		summarizeBy: sum
+		sourceColumn: trip_count_td_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_sum_td_ok
+		dataType: double
+		lineageTag: dff1536d-e4b2-4a49-b867-3a927f85a34f
+		summarizeBy: sum
+		sourceColumn: distance_sum_td_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column duration_sum_td_ok
+		dataType: double
+		lineageTag: 7a3c5159-9154-46cd-aca0-37084e8832fb
+		summarizeBy: sum
+		sourceColumn: duration_sum_td_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fare_sum_amt_dist_ok
+		dataType: double
+		lineageTag: 7131c0fd-6bde-484a-abb7-7cc5371dc308
+		summarizeBy: sum
+		sourceColumn: fare_sum_amt_dist_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column distance_sum_amt_dist_ok
+		dataType: double
+		lineageTag: 3206f159-842a-4136-ae6d-bf94b8d336a7
+		summarizeBy: sum
+		sourceColumn: distance_sum_amt_dist_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_tip_base
+		dataType: int64
+		formatString: 0
+		lineageTag: 17c6f41f-b7c0-478f-a32c-1a01a22f8637
+		summarizeBy: sum
+		sourceColumn: trip_count_tip_base
+
+		annotation SummarizationSetBy = Automatic
+
+	column tip_sum_tip_base
+		dataType: double
+		lineageTag: f6d28814-6362-4175-84c9-316652c31ba7
+		summarizeBy: sum
+		sourceColumn: tip_sum_tip_base
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fare_sum_tip_base
+		dataType: double
+		lineageTag: 3621d07a-9ee9-405a-9eaa-1ce4e62d9765
+		summarizeBy: sum
+		sourceColumn: fare_sum_tip_base
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_dq_issue
+		dataType: int64
+		formatString: 0
+		lineageTag: 7aa290bf-7876-48a6-b77b-54ec22e82b69
+		summarizeBy: sum
+		sourceColumn: trip_count_dq_issue
+
+		annotation SummarizationSetBy = Automatic
+
+	partition agg_trip_daily = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    mart_agg_trip_daily = Nguồn{[Schema="mart",Item="agg_trip_daily"]}[Data]
+				in
+				    mart_agg_trip_daily
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

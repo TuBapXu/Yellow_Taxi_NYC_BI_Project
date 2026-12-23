@@ -1,0 +1,399 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 6020.1065292096227,
+        "y": 152.73646315492465
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1477.1309776088488,
+            "y": 0
+          },
+          "nodeIndex": "agg_route_monthly",
+          "nodeLineageTag": "c15f26df-0ad3-4ac9-8878-8fc7fdd3e42e",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 1451.8384158116987,
+            "y": 555.32071861497866
+          },
+          "nodeIndex": "agg_trip_daily",
+          "nodeLineageTag": "33f5003d-40ef-4e36-8047-4c4987fcd01f",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 1986.7320762705804,
+            "y": 304.60089377199108
+          },
+          "nodeIndex": "agg_trip_hourly",
+          "nodeLineageTag": "65433442-0d44-4f16-aedd-f58516d2bd3e",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 1756.3359371302292,
+            "y": 0
+          },
+          "nodeIndex": "agg_trip_profile",
+          "nodeLineageTag": "c7daea35-1171-4d7b-b188-5af40d5e1b21",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 6
+        },
+        {
+          "location": {
+            "x": 1141.1804167473513,
+            "y": 330.54696487259554
+          },
+          "nodeIndex": "agg_zone_activity",
+          "nodeLineageTag": "6128bca7-9fe3-47d9-90ae-5faf354cc387",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 7
+        },
+        {
+          "location": {
+            "x": 1801.4254319197714,
+            "y": 851.988578909578
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "eecba015-fd47-44f7-bc17-06dd946c7b69",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 25
+        },
+        {
+          "location": {
+            "x": 2175.2069607435469,
+            "y": 26.405220557660087
+          },
+          "nodeIndex": "dim_hour",
+          "nodeLineageTag": "77c172d7-3ddb-4910-8d28-98c003a1971b",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 8
+        },
+        {
+          "location": {
+            "x": 1767.0365938688044,
+            "y": 576.84064757079227
+          },
+          "nodeIndex": "dim_month",
+          "nodeLineageTag": "ba0c4c7e-2b4c-4fa2-a128-b56fca5b903e",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 23
+        },
+        {
+          "location": {
+            "x": 2150.4369992854167,
+            "y": 856.73646315492454
+          },
+          "nodeIndex": "dim_route",
+          "nodeLineageTag": "32b5e463-ad71-4d53-8064-6e3de2d16db3",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 9
+        },
+        {
+          "location": {
+            "x": 2513.1108997963929,
+            "y": 833.60424466784514
+          },
+          "nodeIndex": "dim_zone",
+          "nodeLineageTag": "ccba4185-21d3-4776-bc9a-10faa3f8d4b6",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 10
+        },
+        {
+          "location": {
+            "x": 1165.1608898321249,
+            "y": 0
+          },
+          "nodeIndex": "DimDistanceBand",
+          "nodeLineageTag": "c133f58f-dae2-490b-807f-f0c2d9836ca0",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 11
+        },
+        {
+          "location": {
+            "x": 2783.7131109584784,
+            "y": 283.01783898288363
+          },
+          "nodeIndex": "DimPassengerGroup",
+          "nodeLineageTag": "4b2bf284-fb2e-49f5-9faa-1805178d5055",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 12
+        },
+        {
+          "location": {
+            "x": 2529.9353291299349,
+            "y": 30.625417816341823
+          },
+          "nodeIndex": "DimPaymentType",
+          "nodeLineageTag": "754af941-5e27-4fb0-a491-11ae1dfbabb1",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 13
+        },
+        {
+          "location": {
+            "x": 2830.122620221764,
+            "y": 10.840950926328482
+          },
+          "nodeIndex": "DimRateCode",
+          "nodeLineageTag": "f2735320-a1fb-45a6-bc2d-3a422500d225",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 14
+        },
+        {
+          "location": {
+            "x": 2713.0375187242207,
+            "y": 601.98625443399146
+          },
+          "nodeIndex": "DimVendor",
+          "nodeLineageTag": "0ae412f8-9772-4529-bdc9-68e19edbecca",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 15
+        },
+        {
+          "location": {
+            "x": 4828,
+            "y": 39
+          },
+          "nodeIndex": "dq_rule_config",
+          "nodeLineageTag": "429af7a2-3617-4bc9-b8da-88fd66b3cfd3",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 16
+        },
+        {
+          "location": {
+            "x": 5112,
+            "y": 63
+          },
+          "nodeIndex": "etl_watermark",
+          "nodeLineageTag": "44d264d9-5328-4c86-9338-dfe9c9bdcaba",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 17
+        },
+        {
+          "location": {
+            "x": 334,
+            "y": -25
+          },
+          "nodeIndex": "file_manifest",
+          "nodeLineageTag": "ece1a203-9e30-4ceb-a111-a462315bbaab",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 18
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": -25
+          },
+          "nodeIndex": "pipeline_step_run",
+          "nodeLineageTag": "8470b4db-35fa-4fe3-9dc0-aad861bef00d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 19
+        },
+        {
+          "location": {
+            "x": 50.184616466163789,
+            "y": 394.76762271394955
+          },
+          "nodeIndex": "v_pipeline_run_summary",
+          "nodeLineageTag": "0e68f51b-9816-4654-91d1-ab3756281c78",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 24
+        },
+        {
+          "location": {
+            "x": 5968.1165317659261,
+            "y": 78.735653581182618
+          },
+          "nodeIndex": "role_selector",
+          "nodeLineageTag": "b3136dd0-e945-4016-81b1-ba4a51a535e9",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 20
+        },
+        {
+          "location": {
+            "x": 6214.2156616729826,
+            "y": 62.603480371773927
+          },
+          "nodeIndex": "fare_driver_bridge",
+          "nodeLineageTag": "34657f01-efd7-40cc-ba31-0a8ebe46480a",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 21
+        },
+        {
+          "location": {
+            "x": 6666,
+            "y": 63
+          },
+          "nodeIndex": "TopN_Parameter",
+          "nodeLineageTag": "35829839-96fa-44e6-9ad7-ea43c107e7b8",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 22
+        },
+        {
+          "location": {
+            "x": 2533.3389648511752,
+            "y": 318.90122559755883
+          },
+          "nodeIndex": "agg_payment_monthly",
+          "nodeLineageTag": "bc6d9711-b741-4a07-8e98-8dd7c801099e",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 2274.0949311635468,
+            "y": 538.70084986344921
+          },
+          "nodeIndex": "agg_rhythm",
+          "nodeLineageTag": "f70e9739-3752-4aef-abde-d38dfa89b949",
+          "size": {
+            "height": 179.59717579818425,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 6900,
+            "y": 78.453429882672935
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "00b04409-cf2e-4a67-9297-8d111d9045de",
+          "size": {
+            "height": 1000,
+            "width": 234
+          },
+          "zIndex": 26
+        },
+        {
+          "location": {
+            "x": 7134,
+            "y": 512.86823157746221
+          },
+          "nodeIndex": "FP_P1_Volume",
+          "nodeLineageTag": "cbec2955-0cd6-44fa-b761-5ce7fbf87d54",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 7368,
+            "y": 512.86823157746221
+          },
+          "nodeIndex": "FP_P1_MoM",
+          "nodeLineageTag": "fedc562a-7e77-4d2c-ae65-f8ec7fecc115",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 7602,
+            "y": 512.86823157746221
+          },
+          "nodeIndex": "FP_P3_Hourly",
+          "nodeLineageTag": "e9b57bf9-ec10-4cfa-b2d8-01627d29ad8f",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Tất cả các bảng",
+      "zoomValue": 50.608695652173921,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Tất cả các bảng",
+  "defaultDiagram": "Tất cả các bảng"
+}

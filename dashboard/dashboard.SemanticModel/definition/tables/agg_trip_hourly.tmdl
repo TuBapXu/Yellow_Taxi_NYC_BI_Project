@@ -1,0 +1,80 @@
+table agg_trip_hourly
+	lineageTag: 65433442-0d44-4f16-aedd-f58516d2bd3e
+
+	column month_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 760242c6-74fa-4f4e-8e41-c230157fcb33
+		summarizeBy: none
+		sourceColumn: month_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_hour_key
+		dataType: int64
+		formatString: 0
+		lineageTag: dacc0239-2473-4501-8af6-02692f4e2e25
+		summarizeBy: none
+		sourceColumn: pickup_hour_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: be5fb9d6-2160-4e15-87a5-8e2e389a5f7a
+		summarizeBy: none
+		sourceColumn: pickup_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 83a036c3-c641-47f6-9852-82e8117d3321
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 781d3442-edb7-4afc-9d93-c9314af2944b
+		summarizeBy: sum
+		sourceColumn: trip_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count_amount_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: 9aca749f-857c-47fc-83c2-c4eb0e593b99
+		summarizeBy: sum
+		sourceColumn: trip_count_amount_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue_net
+		dataType: double
+		lineageTag: a74527ae-8764-48cf-be98-15064679fdc1
+		summarizeBy: sum
+		sourceColumn: revenue_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition agg_trip_hourly = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    mart_agg_trip_hourly = Nguồn{[Schema="mart",Item="agg_trip_hourly"]}[Data]
+				in
+				    mart_agg_trip_hourly
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

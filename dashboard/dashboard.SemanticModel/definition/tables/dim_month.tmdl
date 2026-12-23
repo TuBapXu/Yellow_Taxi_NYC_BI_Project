@@ -1,0 +1,67 @@
+table dim_month
+	lineageTag: ba0c4c7e-2b4c-4fa2-a128-b56fca5b903e
+
+	column month_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 1ae93720-e8f9-4c99-b78f-01bd1d22b3d5
+		summarizeBy: none
+		sourceColumn: month_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column year_number
+		dataType: int64
+		formatString: 0
+		lineageTag: aeb8caaa-1296-4245-8404-9b0cbf4a8773
+		summarizeBy: none
+		sourceColumn: year_number
+
+		annotation SummarizationSetBy = User
+
+	column month_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 002dcb84-f42d-4802-88bc-7795bff1851f
+		summarizeBy: none
+		sourceColumn: month_number
+
+		annotation SummarizationSetBy = User
+
+	column year_month
+		dataType: string
+		lineageTag: 0f9f3555-0bd9-42f8-acae-d4a56a3d4347
+		summarizeBy: none
+		sourceColumn: year_month
+		sortByColumn: month_key
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_start_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 0fdbe387-cb71-471a-8ba0-9fb197159727
+		summarizeBy: none
+		sourceColumn: month_start_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition dim_month = m
+		mode: import
+		source =
+				let
+				    Nguồn = PostgreSQL.Database("localhost:5433", "DW_DB"),
+				    mart_dim_month = Nguồn{[Schema="mart",Item="dim_month"]}[Data]
+				in
+				    mart_dim_month
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+
