@@ -1,0 +1,78 @@
+table agg_zone_activity
+	lineageTag: 6128bca7-9fe3-47d9-90ae-5faf354cc387
+
+	column role
+		dataType: string
+		lineageTag: d8a72e74-4f19-4deb-8057-9fa24cbdb553
+		summarizeBy: none
+		sourceColumn: role
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 17dd6dd8-2f07-4215-af28-3c82bc16d569
+		summarizeBy: none
+		sourceColumn: month_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_key
+		dataType: int64
+		formatString: 0
+		lineageTag: e3b1b37a-772b-4dc8-bd2c-49911538fbab
+		summarizeBy: none
+		sourceColumn: hour_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 2682848f-0ce9-40d0-a303-37678bfed1f6
+		summarizeBy: none
+		sourceColumn: zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count
+		dataType: int64
+		formatString: 0
+		lineageTag: cc056c06-02bb-461f-86d8-30f5a4f14382
+		summarizeBy: sum
+		sourceColumn: trip_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b6c5a30-4c51-4e7a-9b21-300000000002
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b6c5a30-4c51-4e7a-9b21-300000000003
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition agg_zone_activity = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_zone_activity"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

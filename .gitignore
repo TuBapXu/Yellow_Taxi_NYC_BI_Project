@@ -123,6 +123,7 @@ docs/*
 !docs/data_contract_v1.md
 !docs/dim_coverage_report.md
 !docs/manifest_36_months.csv
+!docs/measures_v2_merged.dax
 !docs/powerbi_theme_nyc_yellow_taxi.json
 !docs/dashboard_mockups/
 !docs/dashboard_mockups/*
@@ -133,3 +134,11 @@ docs/*
 !docs/verification_reports/
 !docs/verification_reports/*
 !docs/verification_reports/**
+
+# ------------------------------------------------------------------------------
+# 8. POWER BI PROJECT (PBIP) — BỎ CACHE NHỊ PHÂN & LOCAL SETTINGS THEO CHUẨN MICROSOFT
+# ------------------------------------------------------------------------------
+**/.pbi/cache.abf
+**/.pbi/localSettings.json
+**/.pbi/editorSettings.json
+dashboard/*.pbix

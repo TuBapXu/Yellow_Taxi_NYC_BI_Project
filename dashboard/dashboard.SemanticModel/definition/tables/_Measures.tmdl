@@ -1,0 +1,700 @@
+table _Measures
+	lineageTag: 00b04409-cf2e-4a67-9297-8d111d9045de
+
+	measure Trips = SUM ( agg_trip_daily[trip_count] )
+		formatString: #,0
+		lineageTag: 54e246f2-d403-4c9a-86f0-3f25c2906b5e
+
+	measure Passengers = SUM ( agg_trip_daily[passenger_sum] )
+		formatString: #,0
+		lineageTag: eae9a5f1-ac57-46bc-82c2-e54e21801193
+
+	measure 'Trips Passenger Missing' = SUM ( agg_trip_daily[trip_count_passenger_null] )
+		formatString: #,0
+		lineageTag: 00df57dd-8ab8-4c68-99ff-7f9933f1f817
+
+	measure 'Avg Passengers' = DIVIDE ( SUM ( agg_trip_daily[passenger_sum_valid] ), SUM ( agg_trip_daily[trip_count_passenger_valid] ) )
+		formatString: 0.00
+		lineageTag: 6087aba1-f8f3-4eba-820b-30176fa62910
+
+	measure 'Revenue Gross' = SUM ( agg_trip_daily[revenue_gross] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: f1e5fe6b-287b-4c86-bd23-ab5bd745edbc
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Revenue Net' = SUM ( agg_trip_daily[revenue_net] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: f5cbf026-50c7-4b41-83e9-f95d44740491
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Trips Amount OK' = SUM ( agg_trip_daily[trip_count_amount_ok] )
+		formatString: #,0
+		lineageTag: e13f0f31-402f-49c5-8ea6-c7cb123607ef
+
+	measure 'Revenue Excluded' = [Revenue Gross] - [Revenue Net]
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: b159d8fb-0720-4981-a8c1-c42c6a8745c9
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Excluded Trips' = [Trips] - [Trips Amount OK]
+		formatString: #,0
+		lineageTag: 8153cd97-2353-4365-bb6b-8d8f1bb4d6dc
+
+	measure 'Excluded Trips %' = DIVIDE ( [Excluded Trips], [Trips] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 8bae1f20-cc57-4e20-a94e-e76fe6f0ca37
+
+	measure 'Valid Trips %' = DIVIDE ( [Trips Amount OK], [Trips] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 8463488c-ad54-40b3-af03-30d21edc7804
+
+	measure 'Net to Gross %' = DIVIDE ( [Revenue Net], [Revenue Gross] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 4b443e73-1647-4681-a5a9-fad5bc985682
+
+	measure 'Avg Revenue per Trip' = DIVIDE ( [Revenue Net], [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 16b4bb6c-8ade-4a2a-a7c0-e07f61182086
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Fare per Trip' = DIVIDE ( SUM ( agg_trip_daily[fare_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 983a7e28-9539-4553-8d9a-5236ebb90e93
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Extra per Trip' = DIVIDE ( SUM ( agg_trip_daily[extra_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 2efa2728-9757-47ba-bf3d-52e2d12d0b90
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg MTA+Improvement per Trip' = DIVIDE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: db27d999-cfc8-43e7-a840-65173613910d
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Congestion per Trip' = DIVIDE ( SUM ( agg_trip_daily[congestion_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 3d2d194d-9c13-4e08-81c5-24cface8bf84
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Airport per Trip' = DIVIDE ( SUM ( agg_trip_daily[airport_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 1cc2e5a5-6451-4a6b-a75d-e057508ba981
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Tolls per Trip' = DIVIDE ( SUM ( agg_trip_daily[tolls_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: d1e1daa6-379b-4789-92a3-1eb8d955a807
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Tip per Trip' = DIVIDE ( SUM ( agg_trip_daily[tip_net] ), [Trips Amount OK] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 7b954f6c-d97d-4abb-8b4f-06ef1303ccbe
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Share Fare %' = DIVIDE ( SUM ( agg_trip_daily[fare_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 88013ab6-18c0-4506-b5ce-2bc23523b3cb
+
+	measure 'Share Extra %' = DIVIDE ( SUM ( agg_trip_daily[extra_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: f8757fb7-9f40-43b2-acc4-71c36d4c8d0c
+
+	measure 'Share MTA %' = DIVIDE ( SUM ( agg_trip_daily[mta_tax_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 509c3d8b-4357-4704-89f5-80ce0d4cb166
+
+	measure 'Share Improvement %' = DIVIDE ( SUM ( agg_trip_daily[improvement_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 9488d923-7019-43a8-b4e0-473b9c6da45d
+
+	measure 'Share Congestion %' = DIVIDE ( SUM ( agg_trip_daily[congestion_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 73854c15-9713-4ac8-b978-3ff39f4ea27f
+
+	measure 'Share Airport %' = DIVIDE ( SUM ( agg_trip_daily[airport_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 666528d8-a316-4779-ab5d-31c4e1a25971
+
+	measure 'Share Tolls %' = DIVIDE ( SUM ( agg_trip_daily[tolls_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: e2939c7e-1c14-4b2d-bb67-453fbc63acac
+
+	measure 'Share Tip %' = DIVIDE ( SUM ( agg_trip_daily[tip_net] ), [Revenue Net] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 5d7a4ddc-b3e8-4023-9a89-9b34fb5366a6
+
+	measure 'Revenue per Day' = DIVIDE ( [Revenue Net], COUNTROWS ( dim_date ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 3250d6a4-3836-4f7d-b3e4-036b12f1082d
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Fare per Mile' = DIVIDE ( SUM ( agg_trip_daily[fare_sum_amt_dist_ok] ), SUM ( agg_trip_daily[distance_sum_amt_dist_ok] ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 8d2b6a2c-405a-408d-93ff-1ef62ca944c2
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Distance' = DIVIDE ( SUM ( agg_trip_daily[distance_sum_dist_ok] ), SUM ( agg_trip_daily[trip_count_dist_ok] ) )
+		formatString: 0.00
+		lineageTag: 8898c543-ac9c-4d39-a775-080f1f42991c
+
+	measure 'Avg Duration min' = DIVIDE ( SUM ( agg_trip_daily[duration_sum_time_ok] ), SUM ( agg_trip_daily[trip_count_time_ok] ) ) / 60
+		formatString: 0.00
+		lineageTag: 471053a6-19f7-4b47-abd9-92ca3770d6e9
+
+	measure 'Avg Distance TD' = DIVIDE ( SUM ( agg_trip_daily[distance_sum_td_ok] ), SUM ( agg_trip_daily[trip_count_td_ok] ) )
+		formatString: 0.00
+		lineageTag: 0174d884-e79f-46fd-9941-5ec503f92ae9
+
+	measure 'Avg Duration TD' = DIVIDE ( SUM ( agg_trip_daily[duration_sum_td_ok] ), SUM ( agg_trip_daily[trip_count_td_ok] ) ) / 60
+		formatString: 0.00
+		lineageTag: c4c9ad48-5c64-484e-b85b-fbb30abe3335
+
+	measure 'Avg Speed mph' = DIVIDE ( 3600 * SUM ( agg_trip_daily[distance_sum_td_ok] ), SUM ( agg_trip_daily[duration_sum_td_ok] ) )
+		formatString: 0.00
+		lineageTag: 8e8d0699-109a-4640-adcb-57c817cbc591
+
+	measure 'Tip Rate %' = DIVIDE ( SUM ( agg_trip_daily[tip_sum_tip_base] ), SUM ( agg_trip_daily[fare_sum_tip_base] ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 0e796538-cf93-4a95-9ac4-2a3c8177f211
+
+	measure 'DQ Issue Rate %' = DIVIDE ( SUM ( agg_trip_daily[trip_count_dq_issue] ), [Trips] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 33c26ccc-53b1-4c9d-9559-7b9cd78700e2
+
+	measure 'DQ Clean Rate %' = IF ( ISBLANK ( [Trips] ) || [Trips] = 0, BLANK (), 1 - [DQ Issue Rate %] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: fecbe0fb-e663-4703-9650-4c61801e094f
+
+	measure 'Trips Outside Period' = CALCULATE ( [Trips], REMOVEFILTERS ( dim_month ), NOT dim_month[year_number] IN { 2021, 2022, 2023 } )
+		formatString: #,0
+		lineageTag: b8e5648d-30e6-466e-88f4-f146e78b5e3d
+
+	measure 'Revenue Net LM' = ```
+			
+			        VAR CurKey = SELECTEDVALUE ( dim_month[month_key] )
+			        VAR SelDays = COUNTROWS ( dim_date )
+			        VAR FullDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_date ), VALUES ( dim_month[month_key] ) )
+			        VAR CurYr = INT ( DIVIDE ( CurKey, 100 ) )
+			        VAR CurMo = MOD ( CurKey, 100 )
+			        VAR PrevKey = IF ( CurMo = 1, ( CurYr - 1 ) * 100 + 12, CurKey - 1 )
+			        RETURN IF ( ISBLANK ( CurKey ) || CurKey <= 202101 || SelDays < FullDays, BLANK (), CALCULATE ( [Revenue Net], REMOVEFILTERS ( dim_month ), REMOVEFILTERS ( dim_date ), dim_month[month_key] = PrevKey ) )
+			```
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: cc0e28c3-0831-4b02-aedf-e91d00846c97
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Revenue Net LY' = ```
+			
+			        VAR CurKey = SELECTEDVALUE ( dim_month[month_key] )
+			        VAR CurYr = SELECTEDVALUE ( dim_date[YearNumber] )
+			        VAR SelDays = COUNTROWS ( dim_date )
+			        VAR FullMonthDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_date ), VALUES ( dim_month[month_key] ) )
+			        VAR FullYearDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_month ), dim_date[YearNumber] = CurYr )
+			        RETURN
+			            IF (
+			                NOT ISBLANK ( CurKey ),
+			                IF ( CurKey < 202201 || SelDays < FullMonthDays, BLANK (), CALCULATE ( [Revenue Net], REMOVEFILTERS ( dim_month ), REMOVEFILTERS ( dim_date ), dim_month[month_key] = CurKey - 100 ) ),
+			                IF ( ISBLANK ( CurYr ) || CurYr < 2022 || SelDays < FullYearDays, BLANK (), CALCULATE ( [Revenue Net], REMOVEFILTERS ( dim_month ), REMOVEFILTERS ( dim_date ), dim_month[year_number] = CurYr - 1 ) )
+			            )
+			```
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 38c9d6db-6e74-4557-903a-340ef6e73838
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Trips LM' = ```
+			
+			        VAR CurKey = SELECTEDVALUE ( dim_month[month_key] )
+			        VAR SelDays = COUNTROWS ( dim_date )
+			        VAR FullDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_date ), VALUES ( dim_month[month_key] ) )
+			        VAR CurYr = INT ( DIVIDE ( CurKey, 100 ) )
+			        VAR CurMo = MOD ( CurKey, 100 )
+			        VAR PrevKey = IF ( CurMo = 1, ( CurYr - 1 ) * 100 + 12, CurKey - 1 )
+			        RETURN IF ( ISBLANK ( CurKey ) || CurKey <= 202101 || SelDays < FullDays, BLANK (), CALCULATE ( [Trips], REMOVEFILTERS ( dim_month ), REMOVEFILTERS ( dim_date ), dim_month[month_key] = PrevKey ) )
+			```
+		formatString: #,0
+		lineageTag: 8f14793f-d842-447d-a540-12da86c0e388
+
+	measure 'Trips LY' = ```
+			
+			        VAR CurKey = SELECTEDVALUE ( dim_month[month_key] )
+			        VAR CurYr = SELECTEDVALUE ( dim_date[YearNumber] )
+			        VAR SelDays = COUNTROWS ( dim_date )
+			        VAR FullMonthDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_date ), VALUES ( dim_month[month_key] ) )
+			        VAR FullYearDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_date ), REMOVEFILTERS ( dim_month ), dim_date[YearNumber] = CurYr )
+			        RETURN
+			            IF (
+			                NOT ISBLANK ( CurKey ),
+			                IF ( CurKey < 202201 || SelDays < FullMonthDays, BLANK (), CALCULATE ( [Trips], REMOVEFILTERS ( dim_month ), REMOVEFILTERS ( dim_date ), dim_month[month_key] = CurKey - 100 ) ),
+			                IF ( ISBLANK ( CurYr ) || CurYr < 2022 || SelDays < FullYearDays, BLANK (), CALCULATE ( [Trips], REMOVEFILTERS ( dim_month ), REMOVEFILTERS ( dim_date ), dim_month[year_number] = CurYr - 1 ) )
+			            )
+			```
+		formatString: #,0
+		lineageTag: e41e244c-f99b-4f6e-96aa-3cb580913928
+
+	measure 'Revenue Net MoM %' = DIVIDE ( [Revenue Net] - [Revenue Net LM], [Revenue Net LM] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 7c72fb4e-df79-47be-b183-527dc07c5581
+
+	measure 'Revenue Net YoY %' = DIVIDE ( [Revenue Net] - [Revenue Net LY], [Revenue Net LY] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: e552bf0b-3b69-4b07-be1e-252bf566b6f8
+
+	measure 'Trips MoM %' = DIVIDE ( [Trips] - [Trips LM], [Trips LM] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 746566a2-8011-48b1-876f-9730d8e49a7a
+
+	measure 'Trips YoY %' = DIVIDE ( [Trips] - [Trips LY], [Trips LY] )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: cf98084a-fa22-499f-8a28-36b4713411c5
+
+	measure 'Borough Share of Month %' = DIVIDE ( [Revenue Net], CALCULATE ( [Revenue Net], REMOVEFILTERS ( dim_zone ) ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 45750c2d-2326-4482-affb-8833993d9ebc
+
+	measure 'Trips Hourly' = SUM ( agg_trip_hourly[trip_count] )
+		formatString: #,0
+		lineageTag: 13430d5c-cfc3-4aee-9f0e-cc6db2497b55
+
+	measure 'Revenue Net Hourly' = SUM ( agg_trip_hourly[revenue_net] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 54159ac3-169a-4854-85d9-9242d7efd7a4
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Revenue per Trip Hourly' = DIVIDE ( [Revenue Net Hourly], SUM ( agg_trip_hourly[trip_count_amount_ok] ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: a4baf39b-c625-4b09-a104-4ac916f08980
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Selected Role' = SELECTEDVALUE ( role_selector[role], "PICKUP" )
+		lineageTag: 690cd21c-80c5-4f02-a21e-5e92823743b9
+
+	measure Pickups = CALCULATE ( SUM ( agg_zone_activity[trip_count] ), agg_zone_activity[role] = "PICKUP" )
+		formatString: #,0
+		lineageTag: 504c0faa-1b35-4e8e-a9cc-eefe7eced62f
+
+	measure Dropoffs = CALCULATE ( SUM ( agg_zone_activity[trip_count] ), agg_zone_activity[role] = "DROPOFF" )
+		formatString: #,0
+		lineageTag: b58a1eef-a68b-45cf-899e-8a989e872e20
+
+	measure 'Net Flow' = [Dropoffs] - [Pickups]
+		formatString: #,0
+		lineageTag: 2bf46237-6465-4e43-85a5-2d1979c7c448
+
+	measure 'Zone Trips by Role' = VAR r = [Selected Role] RETURN CALCULATE ( SUM ( agg_zone_activity[trip_count] ), agg_zone_activity[role] = r )
+		formatString: 0
+		lineageTag: 68fcb9be-6aeb-41f3-ad5a-cf1fecb7c88c
+
+	measure 'Trips per km2' = DIVIDE ( [Zone Trips by Role], SUM ( dim_zone[area_km2] ) )
+		formatString: 0.00
+		lineageTag: 12b741a1-a288-4bb8-9f94-199669a4ac3b
+
+	measure 'Busiest Hour' = VAR hrs = FILTER ( VALUES ( dim_hour[hour_label] ), CALCULATE ( MAX ( dim_hour[hour_key] ) ) >= 0 ) VAR top1 = TOPN ( 1, hrs, [Zone Trips by Role], DESC ) RETURN CONCATENATEX ( top1, dim_hour[hour_label], ", " )
+		lineageTag: e8b86587-3f3d-4bea-a8f7-d216cb002bd2
+
+	measure 'Rhythm Trips' = VAR r = [Selected Role] RETURN CALCULATE ( SUM ( agg_zone_activity[trip_count] ), agg_zone_activity[role] = r )
+		formatString: #,0
+		lineageTag: 11512c6d-16c3-4750-ae91-c45ba94827c8
+
+	measure 'Rhythm Share %' = DIVIDE ( [Rhythm Trips], CALCULATE ( [Rhythm Trips], ALLSELECTED ( dim_date[DayName], dim_date[DayOfWeek] ), ALLSELECTED ( dim_hour ) ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: e63511ef-1f59-4fc7-9193-3c3bfcf45a34
+
+	measure 'Trips Profile' = SUM ( agg_trip_profile[trip_count] )
+		formatString: #,0
+		lineageTag: 2091d556-e0c7-4eb4-a6b9-541ba4f68dd5
+
+	measure 'Passengers Profile' = SUM ( agg_trip_profile[passenger_sum] )
+		formatString: #,0
+		lineageTag: 32f242c6-845d-4f3b-812c-bac6f67d401f
+
+	measure 'Avg Passengers Profile' = DIVIDE ( SUM ( agg_trip_profile[passenger_sum_valid] ), SUM ( agg_trip_profile[trip_count_passenger_valid] ) )
+		formatString: 0.00
+		lineageTag: edab9770-3a54-4d27-a893-ef13131878d9
+
+	measure 'Avg Revenue per Trip Profile' = DIVIDE ( SUM ( agg_trip_profile[revenue_net] ), SUM ( agg_trip_profile[trip_count_amount_ok] ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: c3af66e7-1556-4bfe-8157-9471939cdd10
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Avg Distance Profile' = DIVIDE ( SUM ( agg_trip_profile[distance_sum_dist_ok] ), SUM ( agg_trip_profile[trip_count_dist_ok] ) )
+		formatString: 0.00
+		lineageTag: e13c31cf-ba9a-4232-bbfc-b46e9f6dd198
+
+	measure 'Avg Speed Profile mph' = DIVIDE ( 3600 * SUM ( agg_trip_profile[distance_sum_td_ok] ), SUM ( agg_trip_profile[duration_sum_td_ok] ) )
+		formatString: 0.00
+		lineageTag: 2fef589e-62d2-427e-b486-e14ea3c43cab
+
+	measure 'Tip Rate Profile %' = DIVIDE ( SUM ( agg_trip_profile[tip_sum_tip_base] ), SUM ( agg_trip_profile[fare_sum_tip_base] ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 38dec0f2-9159-4408-a94e-034ba126528f
+
+	measure 'Tip Base Trips' = SUM ( agg_trip_profile[trip_count_tip_base] )
+		formatString: #,0
+		lineageTag: fffceb5e-cbca-41ae-9523-c89c84f766d1
+
+	measure 'Route Trips' = SUM ( agg_route_monthly[trip_count] )
+		formatString: #,0
+		lineageTag: 55b0a232-b355-4323-8984-5761ae2c1a01
+
+	measure 'Route Revenue Net' = SUM ( agg_route_monthly[revenue_net] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 6311b8d2-85db-40c1-aa1b-53df667b4305
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Route Avg Speed' = DIVIDE ( 3600 * SUM ( agg_route_monthly[distance_sum_td_ok] ), SUM ( agg_route_monthly[duration_sum_td_ok] ) )
+		formatString: 0.00
+		lineageTag: 7bf70a17-19d4-4722-945b-eadd69013ec2
+
+	measure 'Route Avg Rev per Trip' = DIVIDE ( SUM ( agg_route_monthly[revenue_net] ), SUM ( agg_route_monthly[trip_count_amount_ok] ) )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 0d485ead-5ebe-4eb5-b1a1-d1d97ee1f727
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Route Rank' = IF ( HASONEVALUE ( dim_route[route_display] ), CALCULATE ( RANKX ( ALLSELECTED ( dim_route[route_display] ), [Route Trips], , DESC, DENSE ), ALLSELECTED ( dim_zone[ZoneLabel] ) ) )
+		formatString: #,0
+		lineageTag: e4c91856-8ca4-4086-bbd3-b689e8c7e702
+
+	measure 'Top 1 Route Trips' = CALCULATE ( MAXX ( ALLSELECTED ( dim_route[route_display] ), [Route Trips] ), ALLSELECTED ( dim_zone[ZoneLabel] ) )
+		formatString: #,0
+		lineageTag: b8e124ef-cd90-4ed8-9cc5-4f67da5a563b
+
+	measure 'Payment Trips' = SUM ( agg_payment_monthly[trip_count] )
+		formatString: #,0
+		lineageTag: 3f24327f-8bb1-4d35-875a-4ce127665bb1
+
+	measure 'Payment Share in Month %' = DIVIDE ( [Payment Trips], CALCULATE ( [Payment Trips], REMOVEFILTERS ( DimPaymentType ) ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 79a58080-c281-41e7-bb03-b5541f42aa33
+
+	measure 'Credit Card Share %' = DIVIDE ( CALCULATE ( [Payment Trips], DimPaymentType[PaymentTypeName] = "Credit card" ), CALCULATE ( [Payment Trips], REMOVEFILTERS ( DimPaymentType ) ) )
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: e52fc157-4a8d-489d-9361-3f1e4c13b45d
+
+	measure 'Peak Month Bar Color' = ```
+			
+			        VAR SelOrder = SELECTEDVALUE ( FP_P1_Volume[FP_P1_Volume đơn hàng], 0 )
+			        VAR Cur = IF ( SelOrder = 1, [Passengers], [Trips] )
+			        VAR MaxVal =
+			            SWITCH (
+			                TRUE (),
+			                ISINSCOPE ( dim_date[FullDate] ), CALCULATE ( MAXX ( ALLSELECTED ( dim_date[FullDate] ), IF ( SelOrder = 1, [Passengers], [Trips] ) ), ALLSELECTED ( dim_date[YearNumber], dim_date[QuarterLabel] ), ALLSELECTED ( dim_month[year_month], dim_month[month_key] ) ),
+			                ISINSCOPE ( dim_month[year_month] ), CALCULATE ( MAXX ( ALLSELECTED ( dim_month[year_month], dim_month[month_key] ), IF ( SelOrder = 1, [Passengers], [Trips] ) ), ALLSELECTED ( dim_date[YearNumber], dim_date[QuarterLabel] ) ),
+			                ISINSCOPE ( dim_date[QuarterLabel] ), MAXX ( ALLSELECTED ( dim_date[YearNumber], dim_date[QuarterLabel] ), IF ( SelOrder = 1, [Passengers], [Trips] ) ),
+			                MAXX ( ALLSELECTED ( dim_date[YearNumber] ), IF ( SelOrder = 1, [Passengers], [Trips] ) )
+			            )
+			        RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
+			```
+		lineageTag: e2df8ac9-49ad-437e-aac1-9b26525a7556
+
+	measure 'Top 1 Route Color' = VAR Cur = [Route Trips] VAR MaxVal = CALCULATE ( MAXX ( ALLSELECTED ( dim_route[route_display] ), [Route Trips] ), ALLSELECTED ( dim_zone[ZoneLabel] ) ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
+		lineageTag: b1e9a5c5-22b6-4e71-b1d7-5d929ad2e39b
+
+	measure 'May vs Jun Delta %' = ```
+			
+			        VAR TargetYr = MAX ( dim_date[YearNumber] )
+			        VAR MayDays = CALCULATE ( COUNTROWS ( dim_date ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 )
+			        VAR JunDays = CALCULATE ( COUNTROWS ( dim_date ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 )
+			        VAR RevMay = CALCULATE ( [Revenue Net], dim_month[year_number] = TargetYr, dim_month[month_number] = 5 )
+			        VAR RevJun = CALCULATE ( [Revenue Net], dim_month[year_number] = TargetYr, dim_month[month_number] = 6 )
+			        RETURN IF ( MayDays < 31 || JunDays < 30 || ISBLANK ( RevMay ) || ISBLANK ( RevJun ) || RevMay = 0, BLANK (), DIVIDE ( RevJun - RevMay, RevMay ) )
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: 04a8ae0e-a489-4885-91fc-f8b87b03fdce
+
+	measure 'MR03 Delta Per Trip 22_23' = ```
+			
+			        VAR Comp = SELECTEDVALUE ( fare_driver_bridge[Component] )
+			        VAR Days22 = CALCULATE ( COUNTROWS ( dim_date ), dim_month[year_number] = 2022 )
+			        VAR Days23 = CALCULATE ( COUNTROWS ( dim_date ), dim_month[year_number] = 2023 )
+			        VAR Has22 = NOT ISBLANK ( CALCULATE ( [Avg Revenue per Trip], dim_month[year_number] = 2022 ) )
+			        VAR Has23 = NOT ISBLANK ( CALCULATE ( [Avg Revenue per Trip], dim_month[year_number] = 2023 ) )
+			        VAR Sum6_23 = CALCULATE ( [Avg Fare per Trip] + [Avg Tip per Trip] + [Avg Extra per Trip] + [Avg MTA+Improvement per Trip] + [Avg Tolls per Trip] + [Avg Airport per Trip] + [Avg Congestion per Trip], dim_month[year_number] = 2023 )
+			        VAR Sum6_22 = CALCULATE ( [Avg Fare per Trip] + [Avg Tip per Trip] + [Avg Extra per Trip] + [Avg MTA+Improvement per Trip] + [Avg Tolls per Trip] + [Avg Airport per Trip] + [Avg Congestion per Trip], dim_month[year_number] = 2022 )
+			        VAR V23 = SWITCH ( Comp, "Fare", CALCULATE ( [Avg Fare per Trip], dim_month[year_number] = 2023 ), "Tip", CALCULATE ( [Avg Tip per Trip], dim_month[year_number] = 2023 ), "Extra", CALCULATE ( [Avg Extra per Trip], dim_month[year_number] = 2023 ), "MTA+Improvement", CALCULATE ( [Avg MTA+Improvement per Trip], dim_month[year_number] = 2023 ), "Tolls+Airport", CALCULATE ( [Avg Tolls per Trip] + [Avg Airport per Trip], dim_month[year_number] = 2023 ), "Congestion", CALCULATE ( [Avg Congestion per Trip], dim_month[year_number] = 2023 ), "Khác & Điều chỉnh", CALCULATE ( [Avg Revenue per Trip], dim_month[year_number] = 2023 ) - Sum6_23 )
+			        VAR V22 = SWITCH ( Comp, "Fare", CALCULATE ( [Avg Fare per Trip], dim_month[year_number] = 2022 ), "Tip", CALCULATE ( [Avg Tip per Trip], dim_month[year_number] = 2022 ), "Extra", CALCULATE ( [Avg Extra per Trip], dim_month[year_number] = 2022 ), "MTA+Improvement", CALCULATE ( [Avg MTA+Improvement per Trip], dim_month[year_number] = 2022 ), "Tolls+Airport", CALCULATE ( [Avg Tolls per Trip] + [Avg Airport per Trip], dim_month[year_number] = 2022 ), "Congestion", CALCULATE ( [Avg Congestion per Trip], dim_month[year_number] = 2022 ), "Khác & Điều chỉnh", CALCULATE ( [Avg Revenue per Trip], dim_month[year_number] = 2022 ) - Sum6_22 )
+			        RETURN IF ( Days22 < 365 || Days23 < 365 || NOT Has22 || NOT Has23, BLANK (), V23 - V22 )
+			```
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 354cd6e0-0276-4bb2-9ded-921985d4d91f
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'MR02 Delta May_Jun' = ```
+			
+			        VAR TargetYr = MAX ( dim_date[YearNumber] )
+			        VAR MayDays = CALCULATE ( COUNTROWS ( dim_date ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 )
+			        VAR JunDays = CALCULATE ( COUNTROWS ( dim_date ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 )
+			        VAR Comp = SELECTEDVALUE ( fare_driver_bridge[Component] )
+			        VAR RevMay = CALCULATE ( [Revenue Net], dim_month[year_number] = TargetYr, dim_month[month_number] = 5 )
+			        VAR RevJun = CALCULATE ( [Revenue Net], dim_month[year_number] = TargetYr, dim_month[month_number] = 6 )
+			        VAR Sum6Jun = CALCULATE ( SUM ( agg_trip_daily[fare_net] ) + SUM ( agg_trip_daily[tip_net] ) + SUM ( agg_trip_daily[extra_net] ) + SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ) + SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ) + SUM ( agg_trip_daily[congestion_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 )
+			        VAR Sum6May = CALCULATE ( SUM ( agg_trip_daily[fare_net] ) + SUM ( agg_trip_daily[tip_net] ) + SUM ( agg_trip_daily[extra_net] ) + SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ) + SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ) + SUM ( agg_trip_daily[congestion_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 )
+			        VAR VJun = SWITCH ( Comp, "Fare", CALCULATE ( SUM ( agg_trip_daily[fare_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 ), "Tip", CALCULATE ( SUM ( agg_trip_daily[tip_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 ), "Extra", CALCULATE ( SUM ( agg_trip_daily[extra_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 ), "MTA+Improvement", CALCULATE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 ), "Tolls+Airport", CALCULATE ( SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 ), "Congestion", CALCULATE ( SUM ( agg_trip_daily[congestion_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 6 ), "Khác & Điều chỉnh", RevJun - Sum6Jun )
+			        VAR VMay = SWITCH ( Comp, "Fare", CALCULATE ( SUM ( agg_trip_daily[fare_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 ), "Tip", CALCULATE ( SUM ( agg_trip_daily[tip_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 ), "Extra", CALCULATE ( SUM ( agg_trip_daily[extra_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 ), "MTA+Improvement", CALCULATE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 ), "Tolls+Airport", CALCULATE ( SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 ), "Congestion", CALCULATE ( SUM ( agg_trip_daily[congestion_net] ), dim_month[year_number] = TargetYr, dim_month[month_number] = 5 ), "Khác & Điều chỉnh", RevMay - Sum6May )
+			        RETURN IF ( MayDays < 31 || JunDays < 30 || ISBLANK ( RevMay ) || ISBLANK ( RevJun ), BLANK (), VJun - VMay )
+			```
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 46c31e4b-61b5-4fb6-9d6c-c0dae2856c64
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'ETL Total Runs' = COUNTROWS ( v_pipeline_run_summary )
+		formatString: #,0
+		lineageTag: 7350d797-4188-4707-b500-af8379a4d11c
+
+	measure 'ETL Success Runs' = CALCULATE ( COUNTROWS ( v_pipeline_run_summary ), v_pipeline_run_summary[run_status] = "SUCCESS" )
+		formatString: #,0
+		lineageTag: 9e41df61-46a6-461c-aba8-54813f4ddd2c
+
+	measure 'ETL Pass Ratio' = [ETL Success Runs] & " / " & [ETL Total Runs]
+		lineageTag: 84b3a597-e5db-4e88-ac68-5fb0933291e2
+
+	measure 'ETL Published Files' = CALCULATE ( COUNTROWS ( file_manifest ), file_manifest[load_status] = "PUBLISHED" )
+		formatString: #,0
+		lineageTag: 7410c1a2-cc89-4e74-9c1b-c1f82275930f
+
+	measure 'ETL Total Fact Rows' = SUM ( file_manifest[fact_rows] )
+		formatString: #,0
+		lineageTag: 13b11701-ac9e-4f2f-8e12-cf348d929768
+
+	measure 'ETL Total Quarantine' = SUM ( file_manifest[quarantine_rows] )
+		formatString: #,0
+		lineageTag: 25959cb7-2aa5-4de2-b040-84ea391745d6
+
+	measure 'ETL Step Duration Min' = DIVIDE ( SUMX ( pipeline_step_run, DATEDIFF ( pipeline_step_run[started_at], pipeline_step_run[finished_at], SECOND ) ), 60 )
+		formatString: 0.00
+		lineageTag: 96247b4a-68a6-4d4d-bdcd-0e854a78423a
+
+	measure 'ETL Latest Inc Duration Min' = DIVIDE ( MAXX ( TOPN ( 1, FILTER ( v_pipeline_run_summary, v_pipeline_run_summary[pipeline_name] = "master_etl_pipeline" && v_pipeline_run_summary[run_status] = "SUCCESS" ), v_pipeline_run_summary[finished_at], DESC ), v_pipeline_run_summary[total_duration_seconds] ), 60 )
+		formatString: 0.00
+		lineageTag: e6ddc498-a1bc-4aa4-a17c-0b8a4a6912b4
+
+	measure 'ETL Active DQ Rules' = CALCULATE ( COUNTROWS ( dq_rule_config ), dq_rule_config[is_active] = TRUE () )
+		formatString: #,0
+		lineageTag: 588a0b6c-fa22-4117-9fe3-8fa08d426319
+
+	measure 'ETL Run Duration Formatted' = VAR s = SUM ( v_pipeline_run_summary[total_duration_seconds] ) VAR h = INT ( DIVIDE ( s, 3600 ) ) VAR m = INT ( DIVIDE ( MOD ( s, 3600 ), 60 ) ) VAR sc = INT ( MOD ( s, 60 ) ) RETURN IF ( ISBLANK ( s ), BLANK (), IF ( h > 0, h & "g " & m & "p", m & "p " & sc & "s" ) )
+		lineageTag: d4c41582-75f5-4384-8511-92781f5f364d
+
+	measure 'Is In Top N Routes' = VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 10 ) RETURN IF ( [Route Rank] <= N, 1, 0 )
+		formatString: 0
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000001
+
+	measure 'Destination Rank' = IF ( HASONEVALUE ( dim_route[dropoff_zone_display] ), RANKX ( ALLSELECTED ( dim_route[dropoff_zone_display] ), [Route Trips], , DESC, DENSE ) )
+		formatString: #,0
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000002
+
+	measure 'Is In Top N Destinations' = VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 10 ) RETURN IF ( [Destination Rank] <= N, 1, 0 )
+		formatString: 0
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000003
+
+	measure 'Top 1 Destination Color' = VAR Cur = [Route Trips] VAR MaxVal = MAXX ( ALLSELECTED ( dim_route[dropoff_zone_display] ), [Route Trips] ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000004
+
+	measure 'MoM Diverging Color' = VAR SelOrder = SELECTEDVALUE ( FP_P1_MoM[FP_P1_MoM đơn hàng], 0 ) VAR v = IF ( SelOrder = 1, [Trips MoM %], [Revenue Net MoM %] ) RETURN IF ( ISBLANK ( v ), "#C8C9CC", IF ( v >= 0, "#2B8A4B", "#D04A3F" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000005
+
+	measure 'RateCode Speed Color' = VAR Cur = [Avg Speed Profile mph] VAR MaxVal = MAXX ( ALLSELECTED ( DimRateCode[RateCodeName] ), [Avg Speed Profile mph] ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", IF ( SELECTEDVALUE ( DimRateCode[RateCodeName] ) = "JFK", "#6F7F3C", "#C8C9CC" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000006
+
+	measure 'Manifest Batch Color' = VAR fname = SELECTEDVALUE ( file_manifest[file_name] ) VAR ver = SELECTEDVALUE ( file_manifest[source_schema_version] ) RETURN IF ( CONTAINSSTRING ( fname, "2023-11" ) || CONTAINSSTRING ( fname, "2023-12" ), "#F5C518", IF ( ver = "v2_2023", "#8E937B", "#C8C9CC" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000007
+
+	measure 'Zone Header Title' = "Khu vực · " & SELECTEDVALUE ( dim_zone[ZoneLabel], "Tất cả" )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000008
+
+	measure 'Dist & Pax Label' = FORMAT ( [Avg Distance Profile], "0.00" ) & " mi · " & FORMAT ( [Avg Passengers Profile], "0.00" )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000009
+
+	measure 'Watermark Status Text' = "Mốc Watermark (meta.etl_watermark): " & CONCATENATEX ( etl_watermark, etl_watermark[pipeline_name] & " → LSET " & FORMAT ( etl_watermark[lset], "yyyy-MM-dd HH:mm" ) & " (Khóa: " & IF ( ISBLANK ( etl_watermark[active_run_id] ), "Rảnh", "Đang chạy" ) & ")", "  ·  " )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000010
+
+	measure 'ETL Pass Label' = [ETL Success Runs] & " / " & [ETL Total Runs] & " PASS"
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000011
+
+	measure 'ETL Published Files Label' = [ETL Published Files] & " / " & COUNTROWS ( file_manifest )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000012
+
+	measure 'ETL Latest Inc Label' = VAR m = [ETL Latest Inc Duration Min] RETURN IF ( ISBLANK ( m ), "—", FORMAT ( m, "0.0" ) & " phút" )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000013
+
+	measure 'ETL Active Rules Label' = [ETL Active DQ Rules] & " Rules"
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000014
+
+	measure 'Matrix Revenue Heatmap Color' = ```
+			
+			        VAR Val = [Revenue Net]
+			        VAR MaxInRow = IF ( ISINSCOPE ( dim_month[month_number] ), MAXX ( ALLSELECTED ( dim_month[year_number], dim_month[month_number] ), [Revenue Net] ), MAXX ( ALLSELECTED ( dim_month[year_number] ), [Revenue Net] ) )
+			        VAR MinInRow = IF ( ISINSCOPE ( dim_month[month_number] ), MINX ( ALLSELECTED ( dim_month[year_number], dim_month[month_number] ), [Revenue Net] ), MINX ( ALLSELECTED ( dim_month[year_number] ), [Revenue Net] ) )
+			        VAR Ratio = IF ( MaxInRow = MinInRow, 1, DIVIDE ( Val - MinInRow, MaxInRow - MinInRow ) )
+			        RETURN
+			            IF (
+			                ISBLANK ( Val ) || NOT ( ISINSCOPE ( dim_month[year_number] ) || ISINSCOPE ( dim_month[month_number] ) ),
+			                BLANK (),
+			                SWITCH (
+			                    TRUE (),
+			                    Ratio >= 0.85, "#D99200",
+			                    Ratio >= 0.65, "#F5C518",
+			                    Ratio >= 0.45, "#FCE484",
+			                    Ratio >= 0.25, "#FFF3B8",
+			                    "#FAF8EE"
+			                )
+			            )
+			```
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000015
+
+	measure 'Matrix Rhythm Heatmap Color' = ```
+			
+			        VAR Val = [Rhythm Trips]
+			        VAR InHour = ISINSCOPE ( dim_hour[hour_label] )
+			        VAR InBand = ISINSCOPE ( dim_hour[time_band] )
+			        VAR MaxAll =
+			            IF (
+			                InHour,
+			                MAXX ( CROSSJOIN ( ALLSELECTED ( dim_date[DayName], dim_date[DayOfWeek] ), ALLSELECTED ( dim_hour[time_band], dim_hour[hour_label], dim_hour[hour_key] ) ), [Rhythm Trips] ),
+			                MAXX ( CROSSJOIN ( ALLSELECTED ( dim_date[DayName], dim_date[DayOfWeek] ), ALLSELECTED ( dim_hour[time_band] ) ), [Rhythm Trips] )
+			            )
+			        VAR Ratio = DIVIDE ( Val, MaxAll )
+			        RETURN
+			            IF (
+			                ISBLANK ( Val ) || NOT ( InHour || InBand ),
+			                BLANK (),
+			                SWITCH (
+			                    TRUE (),
+			                    Ratio >= 0.80, "#D99200",
+			                    Ratio >= 0.60, "#F5C518",
+			                    Ratio >= 0.40, "#FCE484",
+			                    Ratio >= 0.20, "#FFF3B8",
+			                    "#FAF8EE"
+			                )
+			            )
+			```
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000016
+
+	measure 'May vs Jun Delta Color' = VAR v = [May vs Jun Delta %] RETURN IF ( ISBLANK ( v ), "#6E6555", IF ( v >= 0, "#2B8A4B", "#D04A3F" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000017
+
+	measure 'Net Flow Color' = VAR v = [Net Flow] RETURN IF ( ISBLANK ( v ), "#6E6555", IF ( v >= 0, "#2B8A4B", "#D04A3F" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000018
+
+	measure 'T1 MoM Color' = VAR v = [Revenue Net MoM %] RETURN IF ( ISBLANK ( v ), "#6E6555", IF ( v >= 0, "#2B8A4B", "#D04A3F" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000019
+
+	measure 'T1 YoY Color' = VAR v = [Revenue Net YoY %] RETURN IF ( ISBLANK ( v ), "#6E6555", IF ( v >= 0, "#2B8A4B", "#D04A3F" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000020
+
+	measure 'ETL Pass Color' = IF ( [ETL Total Runs] = 0, "#6E6555", IF ( [ETL Success Runs] = [ETL Total Runs], "#2B8A4B", "#D04A3F" ) )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000021
+
+	measure 'ETL Run Status Color' = IF ( SELECTEDVALUE ( v_pipeline_run_summary[run_status] ) = "SUCCESS", "#2B8A4B", "#D04A3F" )
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000022
+
+	measure 'T1 Period Header' =
+			"T1 · " &
+			SWITCH (
+			    TRUE (),
+			    ISEMPTY ( dim_date ), "Kiểm tra bộ lọc ngày",
+			    HASONEVALUE ( dim_date[FullDate] ), FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
+			    ISFILTERED ( dim_date[FullDate] ), FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn",
+			    HASONEVALUE ( dim_month[year_month] ), SELECTEDVALUE ( dim_month[year_month] ),
+			    HASONEVALUE ( dim_date[QuarterLabel] ) && HASONEVALUE ( dim_date[YearNumber] ), SELECTEDVALUE ( dim_date[YearNumber] ) & "-" & SELECTEDVALUE ( dim_date[QuarterLabel] ),
+			    HASONEVALUE ( dim_date[YearNumber] ), "Năm " & SELECTEDVALUE ( dim_date[YearNumber] ),
+			    COUNTROWS ( dim_month ) = 36, "Giai đoạn 2021–2023",
+			    FORMAT ( COUNTROWS ( dim_month ), "0" ) & " tháng đã chọn"
+			)
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000023
+
+	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Đồng bộ Slicer toàn cục"
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000024
+
+	measure 'D1 Density Footer' = "Mật độ hoạt động: " & FORMAT ( [Trips per km2], "#,0.0" ) & " chuyến/km² · Đồng bộ 100% Ngày, Tháng, Năm, Khu vực & Hãng trên toàn bộ A1/A3/A6/A7 · Bấm ← Quay lại"
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000025
+
+	measure 'Zone Density Color' = ```
+			
+			        VAR Val = [Trips per km2]
+			        VAR MaxVal = MAXX ( ALLSELECTED ( dim_zone[ZoneLabel] ), [Trips per km2] )
+			        VAR Ratio = DIVIDE ( Val, MaxVal )
+			        RETURN
+			            IF (
+			                ISBLANK ( Val ),
+			                BLANK (),
+			                SWITCH (
+			                    TRUE (),
+			                    Ratio >= 0.75, "#D99200",
+			                    Ratio >= 0.50, "#F5C518",
+			                    Ratio >= 0.25, "#FCE484",
+			                    Ratio >= 0.10, "#FFF3B8",
+			                    "#FAF8EE"
+			                )
+			            )
+			```
+		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000026
+
+	measure 'Date Filter Status' =
+			SWITCH (
+			    TRUE (),
+			    ISEMPTY ( dim_month ), "Lệch kỳ · bấm ↺",
+			    ISEMPTY ( dim_date ), "Lệch ngày · bấm ×",
+			    NOT ISFILTERED ( dim_date[FullDate] ), "Ngày · Tất cả",
+			    HASONEVALUE ( dim_date[FullDate] ), "Ngày " & FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
+			    FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn"
+			)
+		lineageTag: b713ba15-7525-47fe-9107-f11e5d341c83
+
+	measure 'Vendor and TopN Status' =
+			VAR V = SELECTEDVALUE ( DimVendor[VendorKey] )
+			VAR VendorText =
+			    SWITCH (
+			        TRUE (),
+			        NOT ISFILTERED ( DimVendor[VendorName] ), "Tất cả hãng",
+			        V == 1, "CMT",
+			        V == 2, "VeriFone",
+			        HASONEVALUE ( DimVendor[VendorName] ), "Hãng khác",
+			        FORMAT ( COUNTROWS ( VALUES ( DimVendor[VendorName] ) ), "0" ) & " hãng"
+			    )
+			RETURN VendorText & " · Top " & FORMAT ( SELECTEDVALUE ( TopN_Parameter[TopN], 10 ), "0" )
+		lineageTag: 812795ca-f616-43b0-a2ab-33970844b911
+
+	measure 'T1 MoM Display' = VAR v = [Revenue Net MoM %] RETURN IF ( ISBLANK ( v ), "Không đủ kỳ", FORMAT ( v, "+0.00%;-0.00%;0.00%" ) )
+		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b0
+
+	measure 'T1 YoY Display' = VAR v = [Revenue Net YoY %] RETURN IF ( ISBLANK ( v ), "Không đủ kỳ", FORMAT ( v, "+0.00%;-0.00%;0.00%" ) )
+		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b1
+
+	measure 'T1 Trips Display' = VAR n = [Trips] RETURN IF ( ISBLANK ( n ), "—", FORMAT ( n, "#,0" ) )
+		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b2
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Nguồn = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [#"Cột 1" = _t]),
+				    #"Đã thay đổi Loại" = Table.TransformColumnTypes(Nguồn,{{"Cột 1", type text}}),
+				    #"Đã xóa Cột" = Table.RemoveColumns(#"Đã thay đổi Loại",{"Cột 1"})
+				in
+				    #"Đã xóa Cột"
+
+	annotation PBI_ResultType = Table
+

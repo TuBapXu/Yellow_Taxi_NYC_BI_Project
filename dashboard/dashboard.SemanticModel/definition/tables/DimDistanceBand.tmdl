@@ -1,0 +1,86 @@
+table DimDistanceBand
+	lineageTag: c133f58f-dae2-490b-807f-f0c2d9836ca0
+
+	column DistanceBandKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 1c5869cf-e736-481f-806e-403905568a00
+		summarizeBy: none
+		sourceColumn: DistanceBandKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column DistanceBandCode
+		dataType: string
+		lineageTag: af99848f-8d19-4765-8fdb-60ed2bd49930
+		summarizeBy: none
+		sourceColumn: DistanceBandCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column DistanceBandName
+		dataType: string
+		lineageTag: fbbe822c-087a-4a19-bff5-003cc0fecf7d
+		summarizeBy: none
+		sourceColumn: DistanceBandName
+
+		annotation SummarizationSetBy = Automatic
+
+	column LowerBoundMiles
+		dataType: double
+		lineageTag: fd5dd309-85b3-4a36-8745-cf58ec772b2f
+		summarizeBy: none
+		sourceColumn: LowerBoundMiles
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column UpperBoundMiles
+		dataType: double
+		lineageTag: b24c6b61-5dfc-4eaf-a131-0c47e5070881
+		summarizeBy: none
+		sourceColumn: UpperBoundMiles
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Unit
+		dataType: string
+		lineageTag: 4cb874c3-2a1e-4cf5-b1fa-0201f761dcee
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column SortOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: c9300aac-3a1d-498a-bd61-8b1264cc44e6
+		summarizeBy: none
+		sourceColumn: SortOrder
+
+		annotation SummarizationSetBy = Automatic
+
+	column RuleVersion
+		dataType: string
+		lineageTag: 07b206b9-1981-450a-8358-209a4e0ef3c0
+		summarizeBy: none
+		sourceColumn: RuleVersion
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimDistanceBand = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimDistanceBand"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

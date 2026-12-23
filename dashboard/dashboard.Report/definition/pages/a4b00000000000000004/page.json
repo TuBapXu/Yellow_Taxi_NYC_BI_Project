@@ -1,0 +1,20 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
+  "name": "a4b00000000000000004",
+  "displayName": "Hành vi & Biểu phí",
+  "displayOption": "FitToPage",
+  "height": 900,
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "fcaaafe5ac51b3c8b75c",
+      "target": "af57a80d4b7f86f6e6e8",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fcaaafe5ac51b3c8b75c",
+      "target": "9657b882f37a3b4d307f",
+      "type": "DataFilter"
+    }
+  ]
+}

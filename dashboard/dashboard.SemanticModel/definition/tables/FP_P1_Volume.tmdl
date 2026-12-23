@@ -1,0 +1,48 @@
+table FP_P1_Volume
+	lineageTag: cbec2955-0cd6-44fa-b761-5ce7fbf87d54
+
+	column FP_P1_Volume
+		lineageTag: b384e6a3-6b40-4b8e-86ce-eb0437f8435d
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'FP_P1_Volume đơn hàng'
+
+		relatedColumnDetails
+			groupByColumn: 'FP_P1_Volume trường'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'FP_P1_Volume trường'
+		isHidden
+		lineageTag: a6175a44-6b49-430b-8f73-468e31902c0d
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'FP_P1_Volume đơn hàng'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'FP_P1_Volume đơn hàng'
+		isHidden
+		formatString: 0
+		lineageTag: 9c8d51de-b8bc-4322-9a1d-0dbef8df471e
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FP_P1_Volume = calculated
+		mode: import
+		source =
+				{
+				    ("Trips", NAMEOF('_Measures'[Trips]), 0),
+				    ("Passengers", NAMEOF('_Measures'[Passengers]), 1)
+				}
+
+	annotation PBI_Id = ff041e88e4d94fb3bc7a4fca77bbe284
+

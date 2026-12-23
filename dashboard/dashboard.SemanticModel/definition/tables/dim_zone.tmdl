@@ -1,0 +1,129 @@
+table dim_zone
+	lineageTag: ccba4185-21d3-4776-bc9a-10faa3f8d4b6
+
+	column ZoneKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 71331a7e-b26c-4932-98e6-6601365ae12d
+		summarizeBy: none
+		sourceColumn: ZoneKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column LocationID
+		dataType: int64
+		formatString: 0
+		lineageTag: 5288482c-26e4-4665-a7ea-050a66b96bcf
+		summarizeBy: count
+		sourceColumn: LocationID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ZoneName
+		dataType: string
+		lineageTag: 233d15ee-39df-4786-99ea-617d9c208478
+		summarizeBy: none
+		sourceColumn: ZoneName
+
+		annotation SummarizationSetBy = Automatic
+
+	column BoroughName
+		dataType: string
+		lineageTag: 1d16c717-c5d4-4681-846e-856be526b78c
+		summarizeBy: none
+		sourceColumn: BoroughName
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceZone
+		dataType: string
+		lineageTag: ff5858ea-b91a-4cdb-91de-f802faf568a6
+		summarizeBy: none
+		sourceColumn: ServiceZone
+
+		annotation SummarizationSetBy = Automatic
+
+	column HasGeometry
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8b4e2366-b8bb-488d-8fda-af3a718aa644
+		summarizeBy: none
+		sourceColumn: HasGeometry
+
+		annotation SummarizationSetBy = Automatic
+
+	column MappingStatus
+		dataType: string
+		lineageTag: 2ce25e3d-0a55-49bf-b64b-e09225b562e6
+		summarizeBy: none
+		sourceColumn: MappingStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column MetadataVersion
+		dataType: string
+		lineageTag: 502c11be-b784-4216-8c46-c4bd1d260ce8
+		summarizeBy: none
+		sourceColumn: MetadataVersion
+
+		annotation SummarizationSetBy = Automatic
+
+	column area_km2
+		dataType: double
+		lineageTag: 9fbd5f70-462f-48ef-9ca1-8b3eeeee1144
+		summarizeBy: sum
+		sourceColumn: area_km2
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column centroid_lon
+		dataType: double
+		lineageTag: 0780650e-bafe-48d6-ae55-7caeefade34f
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: centroid_lon
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column centroid_lat
+		dataType: double
+		lineageTag: f6ba5503-37d3-4ce4-a098-5b94950209d4
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: centroid_lat
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_nyc_zone
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 28955602-f1c1-497c-aa74-fade79d620af
+		summarizeBy: none
+		sourceColumn: is_nyc_zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column ZoneLabel = IF ( dim_zone[ZoneName] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" }, dim_zone[ZoneName] & " (#" & dim_zone[ZoneKey] & ")", dim_zone[ZoneName] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000002
+		summarizeBy: none
+
+	partition dim_zone = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_zone"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

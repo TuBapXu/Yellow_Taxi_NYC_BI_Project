@@ -1,0 +1,540 @@
+// =============================================================================
+// measures_v2_merged.dax — Bộ Measure DAX Hoàn Chỉnh v2.0 (NYC Yellow Taxi BI)
+// Đã gộp measures.dax gốc + bản vá A7 + Storytelling/Waterfall + Page 5 DataOps
+// Đã đối chiếu 100% tên bảng/cột thực tế trên DW_DB (22 bảng mart + dds + meta)
+//
+// CÁCH DÙNG TRONG POWER BI DESKTOP (DAX Query View):
+//   1. Tạo bảng rỗng '_Measures' (Trang chủ -> Nhập dữ liệu -> đặt tên _Measures -> Tải).
+//   2. Mở 'Dạng xem truy vấn DAX' (DAX query view - icon thứ 4 ở thanh trái).
+//   3. Ctrl+A -> Copy toàn bộ file này dán vào.
+//   4. Bấm 'Cập nhật mô hình với các thay đổi' (Update model with changes) ở góc trên.
+//   5. Bấm 'Chạy' (Run) để kiểm tra nhanh số liệu đối soát ở bảng kết quả phía dưới.
+//   6. Xóa 'Column1' trong bảng _Measures để đổi biểu tượng thành bảng Measure.
+// =============================================================================
+
+DEFINE
+
+    // =========================================================================
+    // 1. TẦNG A1: agg_trip_daily (Tổng quan, Doanh thu, Giá cước, Tăng trưởng)
+    // =========================================================================
+    MEASURE '_Measures'[Trips] =
+        SUM ( agg_trip_daily[trip_count] )
+
+    MEASURE '_Measures'[Passengers] =
+        SUM ( agg_trip_daily[passenger_sum] )
+
+    MEASURE '_Measures'[Trips Passenger Missing] =
+        SUM ( agg_trip_daily[trip_count_passenger_null] )
+
+    MEASURE '_Measures'[Avg Passengers] =
+        DIVIDE (
+            SUM ( agg_trip_daily[passenger_sum_valid] ),
+            SUM ( agg_trip_daily[trip_count_passenger_valid] )
+        )
+
+    MEASURE '_Measures'[Revenue Gross] =
+        SUM ( agg_trip_daily[revenue_gross] )
+
+    MEASURE '_Measures'[Revenue Net] =
+        SUM ( agg_trip_daily[revenue_net] )
+
+    MEASURE '_Measures'[Trips Amount OK] =
+        SUM ( agg_trip_daily[trip_count_amount_ok] )
+
+    MEASURE '_Measures'[Revenue Excluded] =
+        [Revenue Gross] - [Revenue Net]
+
+    MEASURE '_Measures'[Excluded Trips] =
+        [Trips] - [Trips Amount OK]
+
+    MEASURE '_Measures'[Excluded Trips %] =
+        DIVIDE ( [Excluded Trips], [Trips] )
+
+    MEASURE '_Measures'[Valid Trips %] =
+        DIVIDE ( [Trips Amount OK], [Trips] )
+
+    MEASURE '_Measures'[Net to Gross %] =
+        DIVIDE ( [Revenue Net], [Revenue Gross] )
+
+    MEASURE '_Measures'[Avg Revenue per Trip] =
+        DIVIDE ( [Revenue Net], [Trips Amount OK] )
+
+    // Thành phần doanh thu mỗi chuyến (MR03)
+    MEASURE '_Measures'[Avg Fare per Trip] =
+        DIVIDE ( SUM ( agg_trip_daily[fare_net] ), [Trips Amount OK] )
+
+    MEASURE '_Measures'[Avg Extra per Trip] =
+        DIVIDE ( SUM ( agg_trip_daily[extra_net] ), [Trips Amount OK] )
+
+    MEASURE '_Measures'[Avg MTA+Improvement per Trip] =
+        DIVIDE (
+            SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ),
+            [Trips Amount OK]
+        )
+
+    MEASURE '_Measures'[Avg Congestion per Trip] =
+        DIVIDE ( SUM ( agg_trip_daily[congestion_net] ), [Trips Amount OK] )
+
+    MEASURE '_Measures'[Avg Airport per Trip] =
+        DIVIDE ( SUM ( agg_trip_daily[airport_net] ), [Trips Amount OK] )
+
+    MEASURE '_Measures'[Avg Tolls per Trip] =
+        DIVIDE ( SUM ( agg_trip_daily[tolls_net] ), [Trips Amount OK] )
+
+    MEASURE '_Measures'[Avg Tip per Trip] =
+        DIVIDE ( SUM ( agg_trip_daily[tip_net] ), [Trips Amount OK] )
+
+    // Tỷ trọng thành phần trên doanh thu thuần (MR02)
+    MEASURE '_Measures'[Share Fare %] =
+        DIVIDE ( SUM ( agg_trip_daily[fare_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share Extra %] =
+        DIVIDE ( SUM ( agg_trip_daily[extra_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share MTA %] =
+        DIVIDE ( SUM ( agg_trip_daily[mta_tax_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share Improvement %] =
+        DIVIDE ( SUM ( agg_trip_daily[improvement_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share Congestion %] =
+        DIVIDE ( SUM ( agg_trip_daily[congestion_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share Airport %] =
+        DIVIDE ( SUM ( agg_trip_daily[airport_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share Tolls %] =
+        DIVIDE ( SUM ( agg_trip_daily[tolls_net] ), [Revenue Net] )
+
+    MEASURE '_Measures'[Share Tip %] =
+        DIVIDE ( SUM ( agg_trip_daily[tip_net] ), [Revenue Net] )
+
+    // Vận hành, cự ly, tốc độ, tip, DQ
+    MEASURE '_Measures'[Revenue per Day] =
+        DIVIDE ( [Revenue Net], COUNTROWS ( dim_date ) )
+
+    MEASURE '_Measures'[Fare per Mile] =
+        DIVIDE (
+            SUM ( agg_trip_daily[fare_sum_amt_dist_ok] ),
+            SUM ( agg_trip_daily[distance_sum_amt_dist_ok] )
+        )
+
+    MEASURE '_Measures'[Avg Distance] =
+        DIVIDE (
+            SUM ( agg_trip_daily[distance_sum_dist_ok] ),
+            SUM ( agg_trip_daily[trip_count_dist_ok] )
+        )
+
+    MEASURE '_Measures'[Avg Duration min] =
+        DIVIDE (
+            SUM ( agg_trip_daily[duration_sum_time_ok] ),
+            SUM ( agg_trip_daily[trip_count_time_ok] )
+        ) / 60
+
+    MEASURE '_Measures'[Avg Distance TD] =
+        DIVIDE (
+            SUM ( agg_trip_daily[distance_sum_td_ok] ),
+            SUM ( agg_trip_daily[trip_count_td_ok] )
+        )
+
+    MEASURE '_Measures'[Avg Duration TD] =
+        DIVIDE (
+            SUM ( agg_trip_daily[duration_sum_td_ok] ),
+            SUM ( agg_trip_daily[trip_count_td_ok] )
+        ) / 60
+
+    MEASURE '_Measures'[Avg Speed mph] =
+        DIVIDE (
+            3600 * SUM ( agg_trip_daily[distance_sum_td_ok] ),
+            SUM ( agg_trip_daily[duration_sum_td_ok] )
+        )
+
+    MEASURE '_Measures'[Tip Rate %] =
+        DIVIDE (
+            SUM ( agg_trip_daily[tip_sum_tip_base] ),
+            SUM ( agg_trip_daily[fare_sum_tip_base] )
+        )
+
+    MEASURE '_Measures'[DQ Issue Rate %] =
+        DIVIDE ( SUM ( agg_trip_daily[trip_count_dq_issue] ), [Trips] )
+
+    MEASURE '_Measures'[DQ Clean Rate %] =
+        1 - [DQ Issue Rate %]
+
+    // Chuyến nằm ngoài kỳ 2021-2023 (footer P1)
+    MEASURE '_Measures'[Trips Outside Period] =
+        CALCULATE (
+            [Trips],
+            REMOVEFILTERS ( dim_month ),
+            NOT dim_month[year_number] IN { 2021, 2022, 2023 }
+        )
+
+    // Tăng trưởng MoM / YoY (MR04)
+    MEASURE '_Measures'[Revenue Net LM] =
+        CALCULATE (
+            [Revenue Net],
+            DATEADD ( dim_date[FullDate], -1, MONTH ),
+            REMOVEFILTERS ( dim_month )
+        )
+
+    MEASURE '_Measures'[Revenue Net LY] =
+        CALCULATE (
+            [Revenue Net],
+            DATEADD ( dim_date[FullDate], -1, YEAR ),
+            REMOVEFILTERS ( dim_month )
+        )
+
+    MEASURE '_Measures'[Trips LM] =
+        CALCULATE (
+            [Trips],
+            DATEADD ( dim_date[FullDate], -1, MONTH ),
+            REMOVEFILTERS ( dim_month )
+        )
+
+    MEASURE '_Measures'[Trips LY] =
+        CALCULATE (
+            [Trips],
+            DATEADD ( dim_date[FullDate], -1, YEAR ),
+            REMOVEFILTERS ( dim_month )
+        )
+
+    MEASURE '_Measures'[Revenue Net MoM %] =
+        DIVIDE ( [Revenue Net] - [Revenue Net LM], [Revenue Net LM] )
+
+    MEASURE '_Measures'[Revenue Net YoY %] =
+        DIVIDE ( [Revenue Net] - [Revenue Net LY], [Revenue Net LY] )
+
+    MEASURE '_Measures'[Trips MoM %] =
+        DIVIDE ( [Trips] - [Trips LM], [Trips LM] )
+
+    MEASURE '_Measures'[Trips YoY %] =
+        DIVIDE ( [Trips] - [Trips LY], [Trips LY] )
+
+    MEASURE '_Measures'[Borough Share of Month %] =
+        DIVIDE ( [Revenue Net], CALCULATE ( [Revenue Net], REMOVEFILTERS ( dim_zone ) ) )
+
+    // =========================================================================
+    // 2. TẦNG A2: agg_trip_hourly (Doanh thu & Chuyến theo giờ đón - P3)
+    // =========================================================================
+    MEASURE '_Measures'[Trips Hourly] =
+        SUM ( agg_trip_hourly[trip_count] )
+
+    MEASURE '_Measures'[Revenue Net Hourly] =
+        SUM ( agg_trip_hourly[revenue_net] )
+
+    MEASURE '_Measures'[Avg Revenue per Trip Hourly] =
+        DIVIDE ( [Revenue Net Hourly], SUM ( agg_trip_hourly[trip_count_amount_ok] ) )
+
+    // =========================================================================
+    // 3. TẦNG A3 & A4: agg_zone_activity, agg_rhythm (Bản đồ & Heatmap 7x24h)
+    // =========================================================================
+    MEASURE '_Measures'[Selected Role] =
+        SELECTEDVALUE ( role_selector[role], "PICKUP" )
+
+    MEASURE '_Measures'[Pickups] =
+        CALCULATE (
+            SUM ( agg_zone_activity[trip_count] ),
+            agg_zone_activity[role] = "PICKUP"
+        )
+
+    MEASURE '_Measures'[Dropoffs] =
+        CALCULATE (
+            SUM ( agg_zone_activity[trip_count] ),
+            agg_zone_activity[role] = "DROPOFF"
+        )
+
+    MEASURE '_Measures'[Net Flow] =
+        [Dropoffs] - [Pickups]
+
+    MEASURE '_Measures'[Zone Trips by Role] =
+        VAR r = [Selected Role]
+        RETURN
+            CALCULATE (
+                SUM ( agg_zone_activity[trip_count] ),
+                agg_zone_activity[role] = r
+            )
+
+    MEASURE '_Measures'[Trips per km2] =
+        DIVIDE ( [Zone Trips by Role], SUM ( dim_zone[area_km2] ) )
+
+    MEASURE '_Measures'[Busiest Hour] =
+        VAR hrs =
+            FILTER (
+                VALUES ( dim_hour[hour_label] ),
+                CALCULATE ( MAX ( dim_hour[hour_key] ) ) >= 0
+            )
+        VAR top1 = TOPN ( 1, hrs, [Zone Trips by Role], DESC )
+        RETURN
+            CONCATENATEX ( top1, dim_hour[hour_label], ", " )
+
+    MEASURE '_Measures'[Rhythm Trips] =
+        VAR r = [Selected Role]
+        RETURN
+            CALCULATE ( SUM ( agg_rhythm[trip_count] ), agg_rhythm[role] = r )
+
+    MEASURE '_Measures'[Rhythm Share %] =
+        DIVIDE (
+            [Rhythm Trips],
+            CALCULATE (
+                [Rhythm Trips],
+                ALLSELECTED ( dim_date[DayName] ),
+                ALLSELECTED ( dim_hour )
+            )
+        )
+
+    // =========================================================================
+    // 4. TẦNG A5: agg_trip_profile (Hành vi, Biểu phí, Cự ly - P4)
+    // =========================================================================
+    MEASURE '_Measures'[Trips Profile] =
+        SUM ( agg_trip_profile[trip_count] )
+
+    MEASURE '_Measures'[Passengers Profile] =
+        SUM ( agg_trip_profile[passenger_sum] )
+
+    MEASURE '_Measures'[Avg Passengers Profile] =
+        DIVIDE (
+            SUM ( agg_trip_profile[passenger_sum_valid] ),
+            SUM ( agg_trip_profile[trip_count_passenger_valid] )
+        )
+
+    MEASURE '_Measures'[Avg Revenue per Trip Profile] =
+        DIVIDE (
+            SUM ( agg_trip_profile[revenue_net] ),
+            SUM ( agg_trip_profile[trip_count_amount_ok] )
+        )
+
+    MEASURE '_Measures'[Avg Distance Profile] =
+        DIVIDE (
+            SUM ( agg_trip_profile[distance_sum_dist_ok] ),
+            SUM ( agg_trip_profile[trip_count_dist_ok] )
+        )
+
+    MEASURE '_Measures'[Avg Speed Profile mph] =
+        DIVIDE (
+            3600 * SUM ( agg_trip_profile[distance_sum_td_ok] ),
+            SUM ( agg_trip_profile[duration_sum_td_ok] )
+        )
+
+    MEASURE '_Measures'[Tip Rate Profile %] =
+        DIVIDE (
+            SUM ( agg_trip_profile[tip_sum_tip_base] ),
+            SUM ( agg_trip_profile[fare_sum_tip_base] )
+        )
+
+    MEASURE '_Measures'[Tip Base Trips] =
+        SUM ( agg_trip_profile[trip_count_tip_base] )
+
+    // =========================================================================
+    // 5. TẦNG A6: agg_route_monthly + dim_route (Top N Tuyến - P3 & D1)
+    // =========================================================================
+    MEASURE '_Measures'[Route Trips] =
+        SUM ( agg_route_monthly[trip_count] )
+
+    MEASURE '_Measures'[Route Revenue Net] =
+        SUM ( agg_route_monthly[revenue_net] )
+
+    MEASURE '_Measures'[Route Avg Speed] =
+        DIVIDE (
+            3600 * SUM ( agg_route_monthly[distance_sum_td_ok] ),
+            SUM ( agg_route_monthly[duration_sum_td_ok] )
+        )
+
+    MEASURE '_Measures'[Route Avg Rev per Trip] =
+        DIVIDE (
+            SUM ( agg_route_monthly[revenue_net] ),
+            SUM ( agg_route_monthly[trip_count_amount_ok] )
+        )
+
+    MEASURE '_Measures'[Route Rank] =
+        IF (
+            HASONEVALUE ( dim_route[route_label] ),
+            RANKX ( ALLSELECTED ( dim_route[route_label] ), [Route Trips], , DESC, DENSE )
+        )
+
+    MEASURE '_Measures'[Is In Top N Routes] =
+        VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 10 )
+        RETURN
+            IF ( [Route Rank] <= N, 1, 0 )
+
+    MEASURE '_Measures'[Top 1 Route Trips] =
+        MAXX ( ALLSELECTED ( dim_route[route_label] ), [Route Trips] )
+
+    // =========================================================================
+    // 6. TẦNG A7: agg_payment_monthly (Bản vá v2.0 - Visual 4.1 & D1.4)
+    // =========================================================================
+    MEASURE '_Measures'[Payment Trips] =
+        SUM ( agg_payment_monthly[trip_count] )
+
+    MEASURE '_Measures'[Payment Share in Month %] =
+        DIVIDE (
+            [Payment Trips],
+            CALCULATE ( [Payment Trips], REMOVEFILTERS ( DimPaymentType ) )
+        )
+
+    MEASURE '_Measures'[Credit Card Share %] =
+        DIVIDE (
+            CALCULATE (
+                [Payment Trips],
+                DimPaymentType[PaymentTypeName] = "Credit card"
+            ),
+            CALCULATE ( [Payment Trips], REMOVEFILTERS ( DimPaymentType ) )
+        )
+
+    // =========================================================================
+    // 7. STORYTELLING & WATERFALL (Màu nhấn Vàng #F5C518 & Phân rã MR03 / MR02)
+    // =========================================================================
+    MEASURE '_Measures'[Peak Month Bar Color] =
+        VAR CurrentVal = [Trips]
+        VAR MaxVal = MAXX ( ALLSELECTED ( dim_month[year_month] ), [Trips] )
+        RETURN
+            IF ( CurrentVal = MaxVal, "#F5C518", "#C8C9CC" )
+
+    MEASURE '_Measures'[Top 1 Route Color] =
+        IF ( [Route Rank] = 1, "#F5C518", "#C8C9CC" )
+
+    // Waterfall 2.1a (MR03): Phân rã mức tăng $/chuyến từ 2022 -> 2023
+    MEASURE '_Measures'[MR03 Delta Per Trip 22_23] =
+        VAR Comp = SELECTEDVALUE ( fare_driver_bridge[Component] )
+        VAR V23 =
+            SWITCH (
+                Comp,
+                "Fare",            CALCULATE ( [Avg Fare per Trip], dim_month[year_number] = 2023 ),
+                "Tip",             CALCULATE ( [Avg Tip per Trip], dim_month[year_number] = 2023 ),
+                "Extra",           CALCULATE ( [Avg Extra per Trip], dim_month[year_number] = 2023 ),
+                "MTA+Improvement", CALCULATE ( [Avg MTA+Improvement per Trip], dim_month[year_number] = 2023 ),
+                "Tolls+Airport",   CALCULATE ( [Avg Tolls per Trip] + [Avg Airport per Trip], dim_month[year_number] = 2023 ),
+                "Congestion",      CALCULATE ( [Avg Congestion per Trip], dim_month[year_number] = 2023 )
+            )
+        VAR V22 =
+            SWITCH (
+                Comp,
+                "Fare",            CALCULATE ( [Avg Fare per Trip], dim_month[year_number] = 2022 ),
+                "Tip",             CALCULATE ( [Avg Tip per Trip], dim_month[year_number] = 2022 ),
+                "Extra",           CALCULATE ( [Avg Extra per Trip], dim_month[year_number] = 2022 ),
+                "MTA+Improvement", CALCULATE ( [Avg MTA+Improvement per Trip], dim_month[year_number] = 2022 ),
+                "Tolls+Airport",   CALCULATE ( [Avg Tolls per Trip] + [Avg Airport per Trip], dim_month[year_number] = 2022 ),
+                "Congestion",      CALCULATE ( [Avg Congestion per Trip], dim_month[year_number] = 2022 )
+            )
+        RETURN
+            V23 - V22
+
+    // Waterfall 2.1b (MR02): Phân rã chênh lệch tổng doanh thu T5 -> T6
+    MEASURE '_Measures'[MR02 Delta May_Jun] =
+        VAR Comp = SELECTEDVALUE ( fare_driver_bridge[Component] )
+        VAR VJun =
+            SWITCH (
+                Comp,
+                "Fare",            CALCULATE ( SUM ( agg_trip_daily[fare_net] ), dim_month[month_number] = 6 ),
+                "Tip",             CALCULATE ( SUM ( agg_trip_daily[tip_net] ), dim_month[month_number] = 6 ),
+                "Extra",           CALCULATE ( SUM ( agg_trip_daily[extra_net] ), dim_month[month_number] = 6 ),
+                "MTA+Improvement", CALCULATE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), dim_month[month_number] = 6 ),
+                "Tolls+Airport",   CALCULATE ( SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ), dim_month[month_number] = 6 ),
+                "Congestion",      CALCULATE ( SUM ( agg_trip_daily[congestion_net] ), dim_month[month_number] = 6 )
+            )
+        VAR VMay =
+            SWITCH (
+                Comp,
+                "Fare",            CALCULATE ( SUM ( agg_trip_daily[fare_net] ), dim_month[month_number] = 5 ),
+                "Tip",             CALCULATE ( SUM ( agg_trip_daily[tip_net] ), dim_month[month_number] = 5 ),
+                "Extra",           CALCULATE ( SUM ( agg_trip_daily[extra_net] ), dim_month[month_number] = 5 ),
+                "MTA+Improvement", CALCULATE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), dim_month[month_number] = 5 ),
+                "Tolls+Airport",   CALCULATE ( SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ), dim_month[month_number] = 5 ),
+                "Congestion",      CALCULATE ( SUM ( agg_trip_daily[congestion_net] ), dim_month[month_number] = 5 )
+            )
+        RETURN
+            VJun - VMay
+
+    MEASURE '_Measures'[May vs Jun Delta %] =
+        VAR RevMay = CALCULATE ( [Revenue Net], dim_month[month_number] = 5 )
+        VAR RevJun = CALCULATE ( [Revenue Net], dim_month[month_number] = 6 )
+        RETURN
+            DIVIDE ( RevJun - RevMay, RevMay )
+
+    // =========================================================================
+    // 8. PAGE 5 — GIÁM SÁT PIPELINE ETL & DATAOPS (Đọc trực tiếp từ meta.*)
+    // =========================================================================
+    MEASURE '_Measures'[ETL Total Runs] =
+        COUNTROWS ( v_pipeline_run_summary )
+
+    MEASURE '_Measures'[ETL Success Runs] =
+        CALCULATE (
+            COUNTROWS ( v_pipeline_run_summary ),
+            v_pipeline_run_summary[run_status] = "SUCCESS"
+        )
+
+    MEASURE '_Measures'[ETL Pass Ratio] =
+        [ETL Success Runs] & " / " & [ETL Total Runs]
+
+    MEASURE '_Measures'[ETL Published Files] =
+        CALCULATE (
+            COUNTROWS ( file_manifest ),
+            file_manifest[load_status] = "PUBLISHED"
+        )
+
+    MEASURE '_Measures'[ETL Total Fact Rows] =
+        SUM ( file_manifest[fact_rows] )
+
+    MEASURE '_Measures'[ETL Total Quarantine] =
+        SUM ( file_manifest[quarantine_rows] )
+
+    MEASURE '_Measures'[ETL Step Duration Min] =
+        DIVIDE (
+            SUMX (
+                FILTER ( pipeline_step_run, ISBLANK ( pipeline_step_run[file_id] ) ),
+                DATEDIFF ( pipeline_step_run[started_at], pipeline_step_run[finished_at], SECOND )
+            ),
+            60
+        )
+
+    MEASURE '_Measures'[ETL Latest Inc Duration Min] =
+        DIVIDE (
+            MAXX (
+                TOPN (
+                    1,
+                    FILTER (
+                        v_pipeline_run_summary,
+                        v_pipeline_run_summary[pipeline_name] = "master_etl_pipeline"
+                            && v_pipeline_run_summary[run_status] = "SUCCESS"
+                    ),
+                    v_pipeline_run_summary[finished_at],
+                    DESC
+                ),
+                v_pipeline_run_summary[total_duration_seconds]
+            ),
+            60
+        )
+
+    MEASURE '_Measures'[ETL Active DQ Rules] =
+        CALCULATE (
+            COUNTROWS ( dq_rule_config ),
+            dq_rule_config[is_active] = TRUE ()
+        )
+
+    MEASURE '_Measures'[ETL Run Duration Formatted] =
+        VAR TotalSec = SUM ( v_pipeline_run_summary[total_duration_seconds] )
+        VAR Hrs = INT ( DIVIDE ( TotalSec, 3600 ) )
+        VAR Mins = INT ( DIVIDE ( MOD ( TotalSec, 3600 ), 60 ) )
+        VAR Secs = INT ( MOD ( TotalSec, 60 ) )
+        RETURN
+            IF (
+                ISBLANK ( TotalSec ),
+                BLANK (),
+                IF (
+                    Hrs > 0,
+                    Hrs & "g " & Mins & "p",
+                    Mins & "p " & Secs & "s"
+                )
+            )
+
+// =============================================================================
+// KIỂM CHỨNG NHANH (Bấm Chạy/Run để đối soát ngay với DW_DB 36 tháng)
+// =============================================================================
+EVALUATE
+{
+    ( "Trips (toàn kho)",         FORMAT ( [Trips], "#,##0" ) ),
+    ( "Revenue Net (USD)",        FORMAT ( [Revenue Net], "$#,##0.00" ) ),
+    ( "Credit Card Share % (A7)", FORMAT ( [Credit Card Share %], "0.00%" ) ),
+    ( "DQ Clean Rate %",          FORMAT ( [DQ Clean Rate %], "0.00%" ) ),
+    ( "ETL Published Files",      FORMAT ( [ETL Published Files], "0" ) ),
+    ( "ETL Active DQ Rules",      FORMAT ( [ETL Active DQ Rules], "0" ) )
+}

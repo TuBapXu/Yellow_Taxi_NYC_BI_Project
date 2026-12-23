@@ -9,11 +9,13 @@
     ]
 ) }}
 
--- A7: Bảng phương thức thanh toán tách riêng khỏi A1 để giữ A1 gọn nhẹ (phục vụ CB03 visual 4.1 & Donut D1.4).
--- Grain: tháng đón x khu vực đón x phương thức thanh toán (~40k-55k dòng cho 36 tháng).
+-- A7: Bảng phương thức thanh toán tách riêng khỏi A1 (phục vụ CB03 visual 4.1 & Donut D1.4).
+-- Grain: tháng/ngày đón x khu vực đón x hãng x phương thức thanh toán.
 select
     d.month_key::int as month_key,
+    f."PickupDateKey"::int as pickup_date_key,
     f."PickupZoneKey"::int as pickup_zone_key,
+    f."VendorKey"::int as vendor_key,
     f."PaymentTypeKey"::int as payment_type_key,
     count(*)::bigint as trip_count,
     count(*) filter (where f."IsAmountUsable")::bigint as trip_count_amount_ok,
@@ -26,4 +28,4 @@ where f."PickupDateKey" in (
     where month_key in ({{ var('mart_month_keys') | join(', ') }})
 )
 {% endif %}
-group by 1, 2, 3
+group by 1, 2, 3, 4, 5

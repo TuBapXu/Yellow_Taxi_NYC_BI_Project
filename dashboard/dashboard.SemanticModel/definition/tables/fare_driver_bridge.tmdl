@@ -1,0 +1,41 @@
+table fare_driver_bridge
+	lineageTag: 34657f01-efd7-40cc-ba31-0a8ebe46480a
+
+	column Order
+		dataType: int64
+		formatString: 0
+		lineageTag: 22751fe3-52c5-41eb-8d09-d8939105a6bb
+		summarizeBy: none
+		sourceColumn: Order
+
+		annotation SummarizationSetBy = User
+
+	column Component
+		dataType: string
+		lineageTag: c2ba4fa4-a78f-4aff-8605-5754d2fd038d
+		summarizeBy: none
+		sourceColumn: Component
+		sortByColumn: Order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fare_driver_bridge = m
+		mode: import
+		source =
+				let
+				    Nguồn = #table(type table [Order = Int64.Type, Component = text], {
+				        {1, "Fare"},
+				        {2, "Tip"},
+				        {3, "Extra"},
+				        {4, "MTA+Improvement"},
+				        {5, "Tolls+Airport"},
+				        {6, "Congestion"},
+				        {7, "Khác & Điều chỉnh"}
+				    })
+				in
+				    Nguồn
+
+	annotation PBI_ResultType = Table
+

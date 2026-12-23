@@ -9,12 +9,14 @@
     ]
 ) }}
 
--- A6: Tổng hợp tuyến đón -> trả theo tháng (Top N CB07, D1.3).
+-- A6: Tổng hợp tuyến đón -> trả theo tháng/ngày x hãng (Top N CB07, D1.3).
 -- Giữ thêm pickup_zone_key để dim_zone lọc trực tiếp trên Power BI (không nối dim_route ngược về dim_zone).
 select
     d.month_key::int as month_key,
+    f."PickupDateKey"::int as pickup_date_key,
     (f."PickupZoneKey" * 1000 + f."DropoffZoneKey")::int as route_key,
     f."PickupZoneKey"::int as pickup_zone_key,
+    f."VendorKey"::int as vendor_key,
     count(*)::bigint as trip_count,
     count(*) filter (where f."IsAmountUsable")::bigint as trip_count_amount_ok,
     coalesce(sum(f."TotalAmount") filter (where f."IsAmountUsable"), 0)::numeric(18, 2) as revenue_net,
@@ -29,4 +31,4 @@ where f."PickupDateKey" in (
     where month_key in ({{ var('mart_month_keys') | join(', ') }})
 )
 {% endif %}
-group by 1, 2, 3
+group by 1, 2, 3, 4, 5

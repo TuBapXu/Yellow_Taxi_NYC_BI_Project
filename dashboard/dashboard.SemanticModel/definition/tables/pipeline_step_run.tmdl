@@ -1,0 +1,144 @@
+table pipeline_step_run
+	lineageTag: 8470b4db-35fa-4fe3-9dc0-aad861bef00d
+
+	column step_run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: b6aa4568-f020-4c25-82eb-2bee8cfc480e
+		summarizeBy: sum
+		sourceColumn: step_run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column pipeline_name
+		dataType: string
+		lineageTag: 8606c95f-dd37-476b-a318-41b30d41931f
+		summarizeBy: none
+		sourceColumn: pipeline_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: string
+		lineageTag: 7e7f443d-fa74-423f-a38b-2e4711d95354
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column block_uuid
+		dataType: string
+		lineageTag: 04caec86-17f9-4763-a50b-1a7b5bae71d3
+		summarizeBy: none
+		sourceColumn: block_uuid
+
+		annotation SummarizationSetBy = Automatic
+
+	column batch_id
+		dataType: string
+		lineageTag: 1e14738b-24ec-4d74-996f-682ceae610ec
+		summarizeBy: none
+		sourceColumn: batch_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column file_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e82cd768-a234-48ee-90c2-c56c27047f14
+		summarizeBy: none
+		sourceColumn: file_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column attempt_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 33bf4172-5342-45e3-b2cf-836211b509cf
+		summarizeBy: sum
+		sourceColumn: attempt_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 17237ec1-fbff-4b4d-91c5-bf3027ba793a
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: bd70b053-8da5-4cce-b03d-e5322681adfc
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column finished_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6ada5489-d0d9-4355-b518-f1f7b508b23b
+		summarizeBy: none
+		sourceColumn: finished_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column rows_in
+		dataType: int64
+		formatString: 0
+		lineageTag: 600c1aee-123c-4bea-8ec2-f445c3396813
+		summarizeBy: sum
+		sourceColumn: rows_in
+
+		annotation SummarizationSetBy = Automatic
+
+	column rows_out
+		dataType: int64
+		formatString: 0
+		lineageTag: 3c124da7-f77b-4423-887d-2933b04dddb3
+		summarizeBy: sum
+		sourceColumn: rows_out
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarantine_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 0565887a-5aab-4cb7-bc9f-05e64eaa3ea5
+		summarizeBy: sum
+		sourceColumn: quarantine_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column error_message
+		dataType: string
+		lineageTag: 85b3f416-b8bd-4239-b06d-484e3bddf4d9
+		summarizeBy: none
+		sourceColumn: error_message
+
+		annotation SummarizationSetBy = Automatic
+
+	column details
+		dataType: string
+		lineageTag: 41dfd7e5-372a-4978-940e-4f1b97ce5e3f
+		summarizeBy: none
+		sourceColumn: details
+
+		annotation SummarizationSetBy = Automatic
+
+	partition pipeline_step_run = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="meta",Item="pipeline_step_run"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

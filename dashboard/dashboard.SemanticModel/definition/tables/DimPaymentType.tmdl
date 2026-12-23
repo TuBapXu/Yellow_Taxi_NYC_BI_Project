@@ -1,0 +1,67 @@
+table DimPaymentType
+	lineageTag: 754af941-5e27-4fb0-a491-11ae1dfbabb1
+
+	column PaymentTypeKey
+		dataType: int64
+		formatString: 0
+		lineageTag: 8bcbf252-b437-4d36-ae12-b627fe6915b9
+		summarizeBy: none
+		sourceColumn: PaymentTypeKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column PaymentTypeCode
+		dataType: int64
+		formatString: 0
+		lineageTag: d328f716-7df0-4e9d-89d8-421987005aec
+		summarizeBy: count
+		sourceColumn: PaymentTypeCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column PaymentTypeName
+		dataType: string
+		lineageTag: 363b6618-086a-4825-af59-a008a791f4e7
+		summarizeBy: none
+		sourceColumn: PaymentTypeName
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsElectronicTipObservable
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: ec568235-15c0-4a81-8a5a-cefa24a4d0d7
+		summarizeBy: none
+		sourceColumn: IsElectronicTipObservable
+
+		annotation SummarizationSetBy = Automatic
+
+	column MappingStatus
+		dataType: string
+		lineageTag: 90714348-a05a-4e22-ac68-4f654d9b1901
+		summarizeBy: none
+		sourceColumn: MappingStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column MetadataVersion
+		dataType: string
+		lineageTag: d862c3b4-fb15-4af5-87e4-bccd23e5a3fb
+		summarizeBy: none
+		sourceColumn: MetadataVersion
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimPaymentType = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="dds",Item="DimPaymentType"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

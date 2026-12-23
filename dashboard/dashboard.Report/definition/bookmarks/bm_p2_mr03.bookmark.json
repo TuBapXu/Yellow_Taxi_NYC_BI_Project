@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "displayName": "MR03: 2022 -> 2023",
+  "name": "bm_p2_mr03",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "21ce2b8380522fda174c",
+      "b0a588fb2acec97e1f87"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "a2b00000000000000002",
+    "sections": {
+      "a2b00000000000000002": {
+        "visualContainers": {
+          "b0a588fb2acec97e1f87": {
+            "singleVisual": {
+              "visualType": "waterfallChart",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "21ce2b8380522fda174c": {
+            "singleVisual": {
+              "visualType": "waterfallChart"
+            }
+          }
+        }
+      }
+    }
+  }
+}

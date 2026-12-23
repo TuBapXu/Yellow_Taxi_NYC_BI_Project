@@ -1,0 +1,48 @@
+table FP_P1_MoM
+	lineageTag: fedc562a-7e77-4d2c-ae65-f8ec7fecc115
+
+	column FP_P1_MoM
+		lineageTag: 566f5498-6f27-47c4-866c-56b0264688ee
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'FP_P1_MoM đơn hàng'
+
+		relatedColumnDetails
+			groupByColumn: 'FP_P1_MoM trường'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'FP_P1_MoM trường'
+		isHidden
+		lineageTag: 16a06872-3dd7-4946-a1c2-f52d5c0c3dc4
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'FP_P1_MoM đơn hàng'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'FP_P1_MoM đơn hàng'
+		isHidden
+		formatString: 0
+		lineageTag: b9c708ed-bcec-40d1-a9be-e59270b127fe
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FP_P1_MoM = calculated
+		mode: import
+		source =
+				{
+				    ("Revenue Net MoM %", NAMEOF('_Measures'[Revenue Net MoM %]), 0),
+				    ("Trips MoM %", NAMEOF('_Measures'[Trips MoM %]), 1)
+				}
+
+	annotation PBI_Id = d82ef5490cae4f1c81e92740b7604dbc
+

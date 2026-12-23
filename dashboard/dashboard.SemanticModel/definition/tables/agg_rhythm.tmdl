@@ -1,0 +1,51 @@
+table agg_rhythm
+	lineageTag: f70e9739-3752-4aef-abde-d38dfa89b949
+
+	column role
+		dataType: string
+		lineageTag: 11e9345c-0dc2-4195-bc6c-a53edca98819
+		summarizeBy: none
+		sourceColumn: role
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 219f8ddb-b73f-4504-8400-da11fb2de2c8
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 4b8fc305-87ae-4f67-99b6-24509c952cf4
+		summarizeBy: none
+		sourceColumn: hour_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count
+		dataType: int64
+		formatString: 0
+		lineageTag: cef5db3f-148b-499e-bc31-fddde6bf5084
+		summarizeBy: sum
+		sourceColumn: trip_count
+
+		annotation SummarizationSetBy = Automatic
+
+	partition agg_rhythm = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_rhythm"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

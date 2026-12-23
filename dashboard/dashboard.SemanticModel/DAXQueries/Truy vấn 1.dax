@@ -1,0 +1,25 @@
+DEFINE
+    MEASURE '_Measures'[Peak Month Bar Color] = VAR CurrentVal = [Trips] VAR MaxVal = MAXX ( ALLSELECTED ( dim_month[year_month] ), [Trips] ) RETURN IF ( CurrentVal = MaxVal, "#F5C518", "#C8C9CC" )
+    MEASURE '_Measures'[Top 1 Route Color] = IF ( [Route Rank] = 1, "#F5C518", "#C8C9CC" )
+    MEASURE '_Measures'[May vs Jun Delta %] = VAR RevMay = CALCULATE ( [Revenue Net], dim_month[month_number] = 5 ) VAR RevJun = CALCULATE ( [Revenue Net], dim_month[month_number] = 6 ) RETURN DIVIDE ( RevJun - RevMay, RevMay )
+    MEASURE '_Measures'[MR03 Delta Per Trip 22_23] =
+        VAR Comp = SELECTEDVALUE ( fare_driver_bridge[Component] )
+        VAR V23 = SWITCH ( Comp, "Fare", CALCULATE ( [Avg Fare per Trip], dim_month[year_number] = 2023 ), "Tip", CALCULATE ( [Avg Tip per Trip], dim_month[year_number] = 2023 ), "Extra", CALCULATE ( [Avg Extra per Trip], dim_month[year_number] = 2023 ), "MTA+Improvement", CALCULATE ( [Avg MTA+Improvement per Trip], dim_month[year_number] = 2023 ), "Tolls+Airport", CALCULATE ( [Avg Tolls per Trip] + [Avg Airport per Trip], dim_month[year_number] = 2023 ), "Congestion", CALCULATE ( [Avg Congestion per Trip], dim_month[year_number] = 2023 ) )
+        VAR V22 = SWITCH ( Comp, "Fare", CALCULATE ( [Avg Fare per Trip], dim_month[year_number] = 2022 ), "Tip", CALCULATE ( [Avg Tip per Trip], dim_month[year_number] = 2022 ), "Extra", CALCULATE ( [Avg Extra per Trip], dim_month[year_number] = 2022 ), "MTA+Improvement", CALCULATE ( [Avg MTA+Improvement per Trip], dim_month[year_number] = 2022 ), "Tolls+Airport", CALCULATE ( [Avg Tolls per Trip] + [Avg Airport per Trip], dim_month[year_number] = 2022 ), "Congestion", CALCULATE ( [Avg Congestion per Trip], dim_month[year_number] = 2022 ) )
+        RETURN V23 - V22
+    MEASURE '_Measures'[MR02 Delta May_Jun] =
+        VAR Comp = SELECTEDVALUE ( fare_driver_bridge[Component] )
+        VAR VJun = SWITCH ( Comp, "Fare", CALCULATE ( SUM ( agg_trip_daily[fare_net] ), dim_month[month_number] = 6 ), "Tip", CALCULATE ( SUM ( agg_trip_daily[tip_net] ), dim_month[month_number] = 6 ), "Extra", CALCULATE ( SUM ( agg_trip_daily[extra_net] ), dim_month[month_number] = 6 ), "MTA+Improvement", CALCULATE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), dim_month[month_number] = 6 ), "Tolls+Airport", CALCULATE ( SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ), dim_month[month_number] = 6 ), "Congestion", CALCULATE ( SUM ( agg_trip_daily[congestion_net] ), dim_month[month_number] = 6 ) )
+        VAR VMay = SWITCH ( Comp, "Fare", CALCULATE ( SUM ( agg_trip_daily[fare_net] ), dim_month[month_number] = 5 ), "Tip", CALCULATE ( SUM ( agg_trip_daily[tip_net] ), dim_month[month_number] = 5 ), "Extra", CALCULATE ( SUM ( agg_trip_daily[extra_net] ), dim_month[month_number] = 5 ), "MTA+Improvement", CALCULATE ( SUM ( agg_trip_daily[mta_tax_net] ) + SUM ( agg_trip_daily[improvement_net] ), dim_month[month_number] = 5 ), "Tolls+Airport", CALCULATE ( SUM ( agg_trip_daily[tolls_net] ) + SUM ( agg_trip_daily[airport_net] ), dim_month[month_number] = 5 ), "Congestion", CALCULATE ( SUM ( agg_trip_daily[congestion_net] ), dim_month[month_number] = 5 ) )
+        RETURN VJun - VMay
+    MEASURE '_Measures'[ETL Total Runs] = COUNTROWS ( v_pipeline_run_summary )
+    MEASURE '_Measures'[ETL Success Runs] = CALCULATE ( COUNTROWS ( v_pipeline_run_summary ), v_pipeline_run_summary[run_status] = "SUCCESS" )
+    MEASURE '_Measures'[ETL Pass Ratio] = [ETL Success Runs] & " / " & [ETL Total Runs]
+    MEASURE '_Measures'[ETL Published Files] = CALCULATE ( COUNTROWS ( file_manifest ), file_manifest[load_status] = "PUBLISHED" )
+    MEASURE '_Measures'[ETL Total Fact Rows] = SUM ( file_manifest[fact_rows] )
+    MEASURE '_Measures'[ETL Total Quarantine] = SUM ( file_manifest[quarantine_rows] )
+    MEASURE '_Measures'[ETL Step Duration Min] = DIVIDE ( SUMX ( FILTER ( pipeline_step_run, ISBLANK ( pipeline_step_run[file_id] ) ), DATEDIFF ( pipeline_step_run[started_at], pipeline_step_run[finished_at], SECOND ) ), 60 )
+    MEASURE '_Measures'[ETL Latest Inc Duration Min] = DIVIDE ( MAXX ( TOPN ( 1, FILTER ( v_pipeline_run_summary, v_pipeline_run_summary[pipeline_name] = "master_etl_pipeline" && v_pipeline_run_summary[run_status] = "SUCCESS" ), v_pipeline_run_summary[finished_at], DESC ), v_pipeline_run_summary[total_duration_seconds] ), 60 )
+    MEASURE '_Measures'[ETL Active DQ Rules] = CALCULATE ( COUNTROWS ( dq_rule_config ), dq_rule_config[is_active] = TRUE () )
+    MEASURE '_Measures'[ETL Run Duration Formatted] = VAR s = SUM ( v_pipeline_run_summary[total_duration_seconds] ) VAR h = INT ( DIVIDE ( s, 3600 ) ) VAR m = INT ( DIVIDE ( MOD ( s, 3600 ), 60 ) ) VAR sc = INT ( MOD ( s, 60 ) ) RETURN IF ( ISBLANK ( s ), BLANK (), IF ( h > 0, h & "g " & m & "p", m & "p " & sc & "s" ) )
+EVALUATE { ( "Trips", FORMAT ( [Trips], "#,##0" ) ), ( "Revenue Net", FORMAT ( [Revenue Net], "$#,##0.00" ) ), ( "Published Files", FORMAT ( [ETL Published Files], "0" ) ), ( "Active DQ Rules", FORMAT ( [ETL Active DQ Rules], "0" ) ) }

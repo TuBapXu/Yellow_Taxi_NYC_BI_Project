@@ -9,9 +9,10 @@
     ]
 ) }}
 
--- A2: Tổng hợp theo tháng đón x giờ đón x khu vực đón x hãng (phục vụ MR05B_GIO, CB02 cấp giờ)
+-- A2: Tổng hợp theo tháng/ngày đón x giờ đón x khu vực đón x hãng (phục vụ MR05B_GIO, CB02 giao điểm ngày x giờ)
 select
     d.month_key::int as month_key,
+    f."PickupDateKey"::int as pickup_date_key,
     t."HourNumber"::int as pickup_hour_key,
     f."PickupZoneKey"::int as pickup_zone_key,
     f."VendorKey"::int as vendor_key,
@@ -27,4 +28,4 @@ where f."PickupDateKey" in (
     where month_key in ({{ var('mart_month_keys') | join(', ') }})
 )
 {% endif %}
-group by 1, 2, 3, 4
+group by 1, 2, 3, 4, 5

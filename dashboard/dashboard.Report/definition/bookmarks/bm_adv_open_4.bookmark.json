@@ -1,0 +1,148 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "displayName": "Bộ lọc nâng cao · Hành vi & Biểu phí",
+  "name": "bm_adv_open_4",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "1958673b6dbd41a50952",
+      "315afc7cd9753b047a97",
+      "585a9820464f8ff5e0d9",
+      "686caacf775e1f4f49f3",
+      "85265e0ebaad95efa122",
+      "bf32c7aea2eb9448b287",
+      "c3848e6500aab0ed6094",
+      "d572f8da03db313fdb1b",
+      "021cfbf810fa5003a0b4",
+      "ec3c1bdc738bfdd0bbb1",
+      "549dfadd095dd5d971a8",
+      "47b702032257b8bfadc7",
+      "712acd83c4acc0647dda",
+      "12da4949915e6b9c8a7e",
+      "30c22375ade9ed3fc3ff",
+      "5f03754aab9d1bf40eb0"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "a4b00000000000000004",
+    "sections": {
+      "a4b00000000000000004": {
+        "visualContainers": {
+          "1958673b6dbd41a50952": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "315afc7cd9753b047a97": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "585a9820464f8ff5e0d9": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "686caacf775e1f4f49f3": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "85265e0ebaad95efa122": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "bf32c7aea2eb9448b287": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "c3848e6500aab0ed6094": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "d572f8da03db313fdb1b": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "021cfbf810fa5003a0b4": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "ec3c1bdc738bfdd0bbb1": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "549dfadd095dd5d971a8": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "47b702032257b8bfadc7": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "712acd83c4acc0647dda": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "12da4949915e6b9c8a7e": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "30c22375ade9ed3fc3ff": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "5f03754aab9d1bf40eb0": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

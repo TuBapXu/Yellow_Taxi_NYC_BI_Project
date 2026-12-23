@@ -1,0 +1,47 @@
+model Model
+	culture: vi-VN
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["agg_payment_monthly","agg_rhythm","agg_route_monthly","agg_trip_daily","agg_trip_hourly","agg_trip_profile","agg_zone_activity","dim_route","dim_zone","dim_date","dim_hour","dim_month","DimVendor","DimRateCode","DimPaymentType","DimPassengerGroup","DimDistanceBand","v_pipeline_run_summary","pipeline_step_run","file_manifest","etl_watermark","dq_rule_config","role_selector","fare_driver_bridge","_Measures"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
+
+ref table agg_payment_monthly
+ref table agg_rhythm
+ref table agg_route_monthly
+ref table agg_trip_daily
+ref table agg_trip_hourly
+ref table agg_trip_profile
+ref table agg_zone_activity
+ref table dim_route
+ref table dim_zone
+ref table dim_date
+ref table dim_hour
+ref table dim_month
+ref table DimVendor
+ref table DimRateCode
+ref table DimPaymentType
+ref table DimPassengerGroup
+ref table DimDistanceBand
+ref table v_pipeline_run_summary
+ref table pipeline_step_run
+ref table file_manifest
+ref table etl_watermark
+ref table dq_rule_config
+ref table role_selector
+ref table fare_driver_bridge
+ref table TopN_Parameter
+ref table _Measures
+ref table FP_P1_Volume
+ref table FP_P1_MoM
+ref table FP_P3_Hourly
+
+ref cultureInfo vi-VN
+

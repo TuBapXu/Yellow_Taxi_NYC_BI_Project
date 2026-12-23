@@ -1,0 +1,102 @@
+table dim_route
+	lineageTag: 32b5e463-ad71-4d53-8064-6e3de2d16db3
+
+	column route_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 81d95820-58b7-4ffd-8caa-dc0e4fab2bf0
+		summarizeBy: none
+		sourceColumn: route_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 92b14171-8af4-419f-9da6-a76ed0735a4e
+		summarizeBy: none
+		sourceColumn: pickup_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column dropoff_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 0f132268-28b2-4b78-b9af-52cc0b8f7830
+		summarizeBy: none
+		sourceColumn: dropoff_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone_name
+		dataType: string
+		lineageTag: d93fc8a9-6d62-4ac6-ac0a-e3cbc69b4799
+		summarizeBy: none
+		sourceColumn: pickup_zone_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_borough
+		dataType: string
+		lineageTag: b1038869-352b-48e3-914c-8c4e842c572c
+		summarizeBy: none
+		sourceColumn: pickup_borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column dropoff_zone_name
+		dataType: string
+		lineageTag: 82679f0d-645e-474c-ba38-256388f309bc
+		summarizeBy: none
+		sourceColumn: dropoff_zone_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column dropoff_borough
+		dataType: string
+		lineageTag: 4cd79228-0fa0-4c7f-9933-5044b70eccd6
+		summarizeBy: none
+		sourceColumn: dropoff_borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_label
+		dataType: string
+		lineageTag: 2c535bba-ca6b-495c-99b5-31b0319ebdbb
+		summarizeBy: none
+		sourceColumn: route_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_nyc_route
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3b242500-83c8-4f2a-a445-40a5f6fee088
+		summarizeBy: none
+		sourceColumn: is_nyc_route
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_display = IF ( dim_route[pickup_zone_name] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" } || dim_route[dropoff_zone_name] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" }, dim_route[route_label] & " (#" & dim_route[route_key] & ")", dim_route[route_label] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000003
+		summarizeBy: none
+
+	column dropoff_zone_display = IF ( dim_route[dropoff_zone_name] IN { "Corona", "Governor's Island/Ellis Island/Liberty Island" }, dim_route[dropoff_zone_name] & " (#" & dim_route[dropoff_zone_key] & ")", dim_route[dropoff_zone_name] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000004
+		summarizeBy: none
+
+	partition dim_route = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_route"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

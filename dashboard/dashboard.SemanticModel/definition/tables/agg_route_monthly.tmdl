@@ -1,0 +1,118 @@
+table agg_route_monthly
+	lineageTag: c15f26df-0ad3-4ac9-8878-8fc7fdd3e42e
+
+	column month_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 73558c13-4103-4e48-9571-9a4ddb192851
+		summarizeBy: none
+		sourceColumn: month_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 65b65c79-4486-4064-ab79-2c2723cc69db
+		summarizeBy: none
+		sourceColumn: route_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_zone_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 89d16e59-157e-4cc2-b245-b5d259e42eaa
+		summarizeBy: none
+		sourceColumn: pickup_zone_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 30f19e9d-36f9-4e6f-8ab6-c1e87203ef8f
+		summarizeBy: sum
+		sourceColumn: trip_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_count_amount_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: a7fe0fff-ab8a-4341-8c44-8d321386f147
+		summarizeBy: sum
+		sourceColumn: trip_count_amount_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue_net
+		dataType: double
+		lineageTag: 995e71bd-8079-45f3-91b2-a5c4d6c530ac
+		summarizeBy: sum
+		sourceColumn: revenue_net
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column trip_count_td_ok
+		dataType: int64
+		formatString: 0
+		lineageTag: 157b9c00-16c3-4a31-9cf9-bd562530a075
+		summarizeBy: sum
+		sourceColumn: trip_count_td_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	column distance_sum_td_ok
+		dataType: double
+		lineageTag: 51be0259-6403-4df5-858b-7b85ba1f33fa
+		summarizeBy: sum
+		sourceColumn: distance_sum_td_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column duration_sum_td_ok
+		dataType: double
+		lineageTag: 7acc4266-6995-4ee5-887e-301380ea76c9
+		summarizeBy: sum
+		sourceColumn: duration_sum_td_ok
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pickup_date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b6c5a30-4c51-4e7a-9b21-300000000004
+		summarizeBy: none
+		sourceColumn: pickup_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column vendor_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b6c5a30-4c51-4e7a-9b21-300000000005
+		summarizeBy: none
+		sourceColumn: vendor_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition agg_route_monthly = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="agg_route_monthly"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+

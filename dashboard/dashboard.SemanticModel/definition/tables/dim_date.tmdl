@@ -1,0 +1,113 @@
+table dim_date
+	lineageTag: eecba015-fd47-44f7-bc17-06dd946c7b69
+
+	column DateKey
+		dataType: int64
+		formatString: 0
+		lineageTag: e49e2ea4-7295-40b8-ad64-b6c9fdf30b04
+		summarizeBy: none
+		sourceColumn: DateKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column FullDate
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: f42e228f-a96c-4905-bf48-6bd2ccd7bbc0
+		summarizeBy: none
+		sourceColumn: FullDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column YearNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: aea8def1-8b94-4bbb-94a6-b4d60445263a
+		summarizeBy: none
+		sourceColumn: YearNumber
+
+		annotation SummarizationSetBy = User
+
+	column YearMonth
+		dataType: string
+		lineageTag: 565f2bd5-02d6-4b6c-9ea8-ffa1b3c0d955
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 0f5a9418-a57b-431b-97ef-1aaf886373e0
+		summarizeBy: none
+		sourceColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column MonthName
+		dataType: string
+		lineageTag: 0d59f72a-a4f6-4838-b21a-a5fe6daacc46
+		summarizeBy: none
+		sourceColumn: MonthName
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayOfWeek
+		dataType: int64
+		formatString: 0
+		lineageTag: f3949b93-977e-4843-bb56-ce63e8002a7d
+		summarizeBy: sum
+		sourceColumn: DayOfWeek
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayName
+		dataType: string
+		lineageTag: ab275559-4e01-4618-bf1c-fa1b97cf7a17
+		summarizeBy: none
+		sourceColumn: DayName
+		sortByColumn: DayOfWeek
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsWeekend
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6ce2d3f0-b273-401d-9b4e-64e5be2e6b2f
+		summarizeBy: none
+		sourceColumn: IsWeekend
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_key
+		dataType: int64
+		formatString: 0
+		lineageTag: a331b2d6-db44-46e9-ae7a-ca18b006e846
+		summarizeBy: none
+		sourceColumn: month_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column QuarterLabel = "Q" & QUARTER ( dim_date[FullDate] )
+		dataType: string
+		lineageTag: 2b6c5a30-4c51-4e7a-9b21-200000000001
+		summarizeBy: none
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5433", "DW_DB", [CreateNavigationProperties=false]),
+				    Data = Source{[Schema="mart",Item="dim_date"]}[Data]
+				in
+				    Data
+
+	annotation PBI_NavigationStepName = Điều hướng
+
+	annotation PBI_ResultType = Table
+
