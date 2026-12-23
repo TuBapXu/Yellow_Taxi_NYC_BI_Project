@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "displayName": "Xóa lọc năm · Tổng quan",
+  "name": "bm_clear_1_0",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "2f40a5a2e29eea2de802"
+    ],
+    "suppressActiveSection": true,
+    "suppressDisplay": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "387ad7740016496eb658",
+    "sections": {
+      "387ad7740016496eb658": {
+        "visualContainers": {
+          "2f40a5a2e29eea2de802": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -521,7 +521,7 @@ table _Measures
 	measure 'Manifest Batch Color' = VAR fname = SELECTEDVALUE ( file_manifest[file_name] ) VAR ver = SELECTEDVALUE ( file_manifest[source_schema_version] ) RETURN IF ( CONTAINSSTRING ( fname, "2023-11" ) || CONTAINSSTRING ( fname, "2023-12" ), "#F5C518", IF ( ver = "v2_2023", "#8E937B", "#C8C9CC" ) )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000007
 
-	measure 'Zone Header Title' = "Hồ sơ Chi tiết Khu vực: " & SELECTEDVALUE ( dim_zone[ZoneLabel], "Tất cả Khu vực" ) & IF ( HASONEVALUE ( dim_zone[BoroughName] ), " (" & SELECTEDVALUE ( dim_zone[BoroughName] ) & ")", "" )
+	measure 'Zone Header Title' = "Khu vực · " & SELECTEDVALUE ( dim_zone[ZoneLabel], "Tất cả" )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000008
 
 	measure 'Dist & Pax Label' = FORMAT ( [Avg Distance Profile], "0.00" ) & " mi · " & FORMAT ( [Avg Passengers Profile], "0.00" )
@@ -610,7 +610,20 @@ table _Measures
 	measure 'ETL Run Status Color' = IF ( SELECTEDVALUE ( v_pipeline_run_summary[run_status] ) = "SUCCESS", "#2B8A4B", "#D04A3F" )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000022
 
-	measure 'T1 Period Header' = "T1 · " & IF ( HASONEVALUE ( dim_date[FullDate] ), FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "yyyy-MM-dd" ), COALESCE ( SELECTEDVALUE ( dim_month[year_month] ), IF ( HASONEVALUE ( dim_date[QuarterLabel] ) && HASONEVALUE ( dim_date[YearNumber] ), SELECTEDVALUE ( dim_date[YearNumber] ) & "-" & SELECTEDVALUE ( dim_date[QuarterLabel] ), IF ( HASONEVALUE ( dim_date[YearNumber] ), "Năm " & SELECTEDVALUE ( dim_date[YearNumber] ), "Giai đoạn 2021–2023" ) ) ) )
+	measure 'T1 Period Header' = ```
+			"T1 · " &
+			SWITCH (
+			    TRUE (),
+			    ISEMPTY ( dim_date ), "Kiểm tra bộ lọc ngày",
+			    HASONEVALUE ( dim_date[FullDate] ), FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
+			    ISFILTERED ( dim_date[FullDate] ), FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn",
+			    HASONEVALUE ( dim_month[year_month] ), SELECTEDVALUE ( dim_month[year_month] ),
+			    HASONEVALUE ( dim_date[QuarterLabel] ) && HASONEVALUE ( dim_date[YearNumber] ), SELECTEDVALUE ( dim_date[YearNumber] ) & "-" & SELECTEDVALUE ( dim_date[QuarterLabel] ),
+			    HASONEVALUE ( dim_date[YearNumber] ), "Năm " & SELECTEDVALUE ( dim_date[YearNumber] ),
+			    COUNTROWS ( dim_month ) = 36, "Giai đoạn 2021–2023",
+			    FORMAT ( COUNTROWS ( dim_month ), "0" ) & " tháng đã chọn"
+			)
+			```
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000023
 
 	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Đồng bộ Slicer toàn cục"
@@ -639,6 +652,42 @@ table _Measures
 			            )
 			```
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000026
+
+	measure 'Date Filter Status' = ```
+			SWITCH (
+			    TRUE (),
+			    ISEMPTY ( dim_month ), "Lệch kỳ · bấm ↺",
+			    ISEMPTY ( dim_date ), "Lệch ngày · bấm ×",
+			    NOT ISFILTERED ( dim_date[FullDate] ), "Ngày · Tất cả",
+			    HASONEVALUE ( dim_date[FullDate] ), "Ngày " & FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
+			    FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn"
+			)
+			```
+		lineageTag: b713ba15-7525-47fe-9107-f11e5d341c83
+
+	measure 'Vendor and TopN Status' = ```
+			VAR V = SELECTEDVALUE ( DimVendor[VendorKey] )
+			VAR VendorText =
+			    SWITCH (
+			        TRUE (),
+			        NOT ISFILTERED ( DimVendor[VendorName] ), "Tất cả hãng",
+			        V == 1, "CMT",
+			        V == 2, "VeriFone",
+			        HASONEVALUE ( DimVendor[VendorName] ), "Hãng khác",
+			        FORMAT ( COUNTROWS ( VALUES ( DimVendor[VendorName] ) ), "0" ) & " hãng"
+			    )
+			RETURN VendorText & " · Top " & FORMAT ( SELECTEDVALUE ( TopN_Parameter[TopN], 10 ), "0" )
+			```
+		lineageTag: 812795ca-f616-43b0-a2ab-33970844b911
+
+	measure 'T1 MoM Display' = VAR v = [Revenue Net MoM %] RETURN IF ( ISBLANK ( v ), "Không đủ kỳ", FORMAT ( v, "+0.00%;-0.00%;0.00%" ) )
+		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b0
+
+	measure 'T1 YoY Display' = VAR v = [Revenue Net YoY %] RETURN IF ( ISBLANK ( v ), "Không đủ kỳ", FORMAT ( v, "+0.00%;-0.00%;0.00%" ) )
+		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b1
+
+	measure 'T1 Trips Display' = VAR n = [Trips] RETURN IF ( ISBLANK ( n ), "—", FORMAT ( n, "#,0" ) )
+		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b2
 
 	partition _Measures = m
 		mode: import

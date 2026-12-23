@@ -3,8 +3,8 @@
   "name": "t1b00000000000000007",
   "displayName": "Tooltip Tháng",
   "displayOption": "ActualSize",
-  "height": 240,
-  "width": 320,
+  "height": 184,
+  "width": 240,
   "filterConfig": {
     "filters": [
       {

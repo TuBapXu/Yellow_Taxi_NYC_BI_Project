@@ -1,0 +1,142 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "displayName": "Đóng bộ lọc · Tổng quan",
+  "name": "bm_adv_close_1",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "035e0f0dab6b055cf986",
+      "22c1d0619a2a26084719",
+      "4334c1a0cbe6549171ea",
+      "66997f1e1fd32738706a",
+      "9502f681f72e95e41128",
+      "a5a80d7718fc7e6d6a39",
+      "a6c342bbd0dc7dea06a9",
+      "c08174c237bc8b86230d",
+      "57931b4fd394ed7f61cc",
+      "5bba29f6c641f87d9f17",
+      "02c2fc921b286fe1de98",
+      "e5b42cab4540ce4c666f",
+      "bf0871bd6cc2e1ddfbd2",
+      "5a42e448ab7d05095667",
+      "2a2a96357ec00e0bb37d",
+      "aa46fbf9469d2f7b620c"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "387ad7740016496eb658",
+    "sections": {
+      "387ad7740016496eb658": {
+        "visualContainers": {
+          "035e0f0dab6b055cf986": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "22c1d0619a2a26084719": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "4334c1a0cbe6549171ea": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "66997f1e1fd32738706a": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "9502f681f72e95e41128": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "a5a80d7718fc7e6d6a39": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "a6c342bbd0dc7dea06a9": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "c08174c237bc8b86230d": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "57931b4fd394ed7f61cc": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "5bba29f6c641f87d9f17": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "02c2fc921b286fe1de98": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "e5b42cab4540ce4c666f": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "bf0871bd6cc2e1ddfbd2": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "5a42e448ab7d05095667": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "2a2a96357ec00e0bb37d": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "aa46fbf9469d2f7b620c": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

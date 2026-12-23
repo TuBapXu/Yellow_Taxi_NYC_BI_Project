@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "9ac44505e36fc84a824e",
   "position": {
-    "x": 1220,
-    "y": 14,
+    "x": 12,
+    "y": 417,
     "z": 14,
-    "height": 50,
-    "width": 222,
+    "height": 55,
+    "width": 200,
     "tabOrder": 14
   },
   "visual": {
@@ -41,7 +41,7 @@
             "mode": {
               "expr": {
                 "Literal": {
-                  "Value": "'Between'"
+                  "Value": "'Dropdown'"
                 }
               }
             }
@@ -86,13 +86,20 @@
           }
         }
       ],
-      "slider": [
+      "selection": [
         {
           "properties": {
-            "show": {
+            "singleSelect": {
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "selectAllCheckboxEnabled": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }
@@ -121,5 +128,6 @@
       "filterChanges": true
     },
     "drillFilterOtherVisuals": true
-  }
+  },
+  "isHidden": true
 }

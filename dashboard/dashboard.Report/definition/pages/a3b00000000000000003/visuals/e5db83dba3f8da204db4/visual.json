@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "e5db83dba3f8da204db4",
   "position": {
-    "x": 584,
-    "y": 16,
+    "x": 687,
+    "y": 17,
     "z": 18,
-    "height": 26,
-    "width": 176,
+    "height": 28,
+    "width": 104,
     "tabOrder": 18
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Trang 3 / 5 · Không gian",
+                    "value": "Trang 3 / 5",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",

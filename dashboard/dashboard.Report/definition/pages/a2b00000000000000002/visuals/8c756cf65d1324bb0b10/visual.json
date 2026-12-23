@@ -6,7 +6,7 @@
     "y": 12,
     "z": 10,
     "height": 58,
-    "width": 650,
+    "width": 436,
     "tabOrder": 10
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Phân tích Doanh thu & Cơ cấu Giá cước",
+                    "value": "Doanh thu & cơ cấu giá cước",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bóc tách động lực tăng trưởng doanh thu/chuyến (MR03), chênh lệch Tháng 5–6 (MR02) và hiệu suất Quận × Vendor (CB02)",
+                    "value": "Động lực tăng trưởng, biến động tháng 5–6 và doanh thu theo quận",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",

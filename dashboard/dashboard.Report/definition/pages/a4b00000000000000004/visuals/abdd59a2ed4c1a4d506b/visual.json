@@ -10,7 +10,7 @@
     "tabOrder": 30
   },
   "visual": {
-    "visualType": "hundredPercentStackedAreaChart",
+    "visualType": "hundredPercentStackedColumnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -540,7 +540,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Credit Card (Vàng) đạt 75,7% · Cash (Xám) 19,1% · Hỗ trợ Drill-down xuống Quận'"
+                  "Value": "'T1 hiển thị tổng tháng · Drill-down từ tháng đến quận'"
                 }
               }
             },
@@ -585,7 +585,7 @@
             "type": {
               "expr": {
                 "Literal": {
-                  "Value": "'ReportPage'"
+                  "Value": "'Canvas'"
                 }
               }
             },

@@ -6,7 +6,7 @@
     "y": 12,
     "z": 10,
     "height": 58,
-    "width": 650,
+    "width": 436,
     "tabOrder": 10
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Giám sát Vận hành Pipeline & Chất lượng Kho",
+                    "value": "Giám sát ETL & chất lượng kho",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Theo dõi lịch sử Full Load & Incremental, hiệu năng từng block Mage AI, sổ tệp SHA-256 và sức khỏe DQ",
+                    "value": "Lịch sử nạp, hiệu năng từng bước và kiểm tra dữ liệu",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",

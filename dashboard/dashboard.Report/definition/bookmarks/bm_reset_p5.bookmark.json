@@ -1,0 +1,1525 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
+  "displayName": "Đặt lại và chuyển · Giám sát ETL",
+  "name": "bm_reset_p5",
+  "options": {
+    "suppressActiveSection": false
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "a5b00000000000000005",
+    "sections": {
+      "387ad7740016496eb658": {
+        "visualContainers": {
+          "06fbbe6e92dfe986ef30": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "f",
+                                "Entity": "FP_P1_MoM",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "f"
+                                            }
+                                          },
+                                          "Property": "FP_P1_MoM trường"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "'''_Measures''[Revenue Net MoM %]'"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                },
+                                "Annotations": {
+                                  "filterExpressionMetadata": {
+                                    "expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Entity": "FP_P1_MoM"
+                                            }
+                                          },
+                                          "Property": "FP_P1_MoM"
+                                        }
+                                      }
+                                    ],
+                                    "decomposedIdentities": {
+                                      "values": [
+                                        [
+                                          {
+                                            "0": [
+                                              {
+                                                "Literal": {
+                                                  "Value": "'''_Measures''[Revenue Net MoM %]'"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      ],
+                                      "columns": [
+                                        {
+                                          "value": {
+                                            "Column": {
+                                              "Expression": {
+                                                "SourceRef": {
+                                                  "Entity": "FP_P1_MoM"
+                                                }
+                                              },
+                                              "Property": "FP_P1_MoM trường"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "valueMap": [
+                                      {
+                                        "0": "Revenue Net MoM %"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "2f40a5a2e29eea2de802": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "317a4ff14f963b024bd3": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "f",
+                                "Entity": "FP_P1_Volume",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "f"
+                                            }
+                                          },
+                                          "Property": "FP_P1_Volume trường"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "'''_Measures''[Trips]'"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                },
+                                "Annotations": {
+                                  "filterExpressionMetadata": {
+                                    "expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Entity": "FP_P1_Volume"
+                                            }
+                                          },
+                                          "Property": "FP_P1_Volume"
+                                        }
+                                      }
+                                    ],
+                                    "decomposedIdentities": {
+                                      "values": [
+                                        [
+                                          {
+                                            "0": [
+                                              {
+                                                "Literal": {
+                                                  "Value": "'''_Measures''[Trips]'"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      ],
+                                      "columns": [
+                                        {
+                                          "value": {
+                                            "Column": {
+                                              "Expression": {
+                                                "SourceRef": {
+                                                  "Entity": "FP_P1_Volume"
+                                                }
+                                              },
+                                              "Property": "FP_P1_Volume trường"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "valueMap": [
+                                      {
+                                        "0": "Trips"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "aa581989e459cd0a5055": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "db3fb2f70fce6e7bdd3d": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "c08174c237bc8b86230d": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "9502f681f72e95e41128": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "66997f1e1fd32738706a": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "4334c1a0cbe6549171ea": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "035e0f0dab6b055cf986": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "a6c342bbd0dc7dea06a9": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "2a2a96357ec00e0bb37d": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "aa46fbf9469d2f7b620c": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "22c1d0619a2a26084719": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "a5a80d7718fc7e6d6a39": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "57931b4fd394ed7f61cc": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "5bba29f6c641f87d9f17": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "02c2fc921b286fe1de98": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "e5b42cab4540ce4c666f": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "bf0871bd6cc2e1ddfbd2": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "5a42e448ab7d05095667": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      },
+      "a2b00000000000000002": {
+        "visualContainers": {
+          "04b54324698c731422ea": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "21ce2b8380522fda174c": {
+            "singleVisual": {
+              "visualType": "waterfallChart"
+            }
+          },
+          "9ac44505e36fc84a824e": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              },
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "a5cb9e570bb1bbf3a59c": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "b0a588fb2acec97e1f87": {
+            "singleVisual": {
+              "visualType": "waterfallChart",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "def36bbd1480ad982e8c": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "01d813ae78a7e45847e7": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "b7c0149f20847070d26c": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "87395e3a3f691af29838": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "9a7b5d400ef3370c7f15": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "98119bb3116aa82d04fd": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "e9960c867d4dd11b6711": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "be7c922c0af08ffbf3dc": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "3c0b6ce2025826f02a23": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "e57cd6a0ba9a48052070": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "f3b7d6f1e152957687de": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "3df064769918a9e0a4b7": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "4da1d650c7c04f2b82ee": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "b00fd52e22d91d17fc15": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "33a71487177ab28dc61d": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "0dd47cba71f9a2990d44": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      },
+      "a3b00000000000000003": {
+        "visualContainers": {
+          "0bb45706d85f06c9c887": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "1a0022f1ae87983ae17f": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "s",
+                                "Entity": "role_selector",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "s"
+                                            }
+                                          },
+                                          "Property": "role_label"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "'Đón khách'"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "1e8a2b2c1e4821046df5": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "5008dd5eacce9695a3f1": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              },
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "85a5a69f5404baf1dc2e": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              },
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "8ed31ad71bb1503e5b7f": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "s",
+                                "Entity": "TopN_Parameter",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "s"
+                                            }
+                                          },
+                                          "Property": "TopN"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "10L"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "b54ee63f597193b5e385": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "f",
+                                "Entity": "FP_P3_Hourly",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "f"
+                                            }
+                                          },
+                                          "Property": "FP_P3_Hourly trường"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "'''_Measures''[Revenue Net Hourly]'"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                },
+                                "Annotations": {
+                                  "filterExpressionMetadata": {
+                                    "expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Entity": "FP_P3_Hourly"
+                                            }
+                                          },
+                                          "Property": "FP_P3_Hourly"
+                                        }
+                                      }
+                                    ],
+                                    "decomposedIdentities": {
+                                      "values": [
+                                        [
+                                          {
+                                            "0": [
+                                              {
+                                                "Literal": {
+                                                  "Value": "'''_Measures''[Revenue Net Hourly]'"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      ],
+                                      "columns": [
+                                        {
+                                          "value": {
+                                            "Column": {
+                                              "Expression": {
+                                                "SourceRef": {
+                                                  "Entity": "FP_P3_Hourly"
+                                                }
+                                              },
+                                              "Property": "FP_P3_Hourly trường"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "valueMap": [
+                                      {
+                                        "0": "Revenue Net Hourly"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "c378df5df49c88e44024": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "0beab9f448b6e7c54713": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "dcc7added20e2815887d": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "efd9c31c9ff4defb9bbf": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "b82d196e4d2c78fc82f4": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "30ba42ceefa523bc8a0d": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "2bc490dbcddfff6b8bc9": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "c9b311108548f01e34a6": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "dcd7a084798c9c0fab19": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "b514c74f9529bae34f92": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "27f5413f84ad5e9d5337": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "6c1668c2c0586e9e010f": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "60c9831cc1abbf55c25b": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "1ecc7ebcbda3316a50a8": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "489c8779a85ce927d1d2": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      },
+      "a4b00000000000000004": {
+        "visualContainers": {
+          "0413e7505e1b3ff920da": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "edfc9fafbd5e9a43c85d": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "fa8942e0d3c83077d289": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "315afc7cd9753b047a97": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "585a9820464f8ff5e0d9": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "85265e0ebaad95efa122": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "d572f8da03db313fdb1b": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "bf32c7aea2eb9448b287": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "686caacf775e1f4f49f3": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "30c22375ade9ed3fc3ff": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "5f03754aab9d1bf40eb0": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "1958673b6dbd41a50952": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "c3848e6500aab0ed6094": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "021cfbf810fa5003a0b4": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "ec3c1bdc738bfdd0bbb1": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "549dfadd095dd5d971a8": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "47b702032257b8bfadc7": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "712acd83c4acc0647dda": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "12da4949915e6b9c8a7e": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      },
+      "a5b00000000000000005": {
+        "visualContainers": {
+          "6e95abb965df74eac173": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "7bce0d70212022a4c1b7": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "e7a8ffdaa90a4b18f587": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "e0e572538e6b9c5d064b": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "89cbf511ba6ae1dc817c": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "cf35be03afacdfddd7e1": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "0a1fa25de2b27f9222fc": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "1fc7bc574ee83c12f48d": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "136b1e3c44c063114278": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "297539fbf4e55d57aa79": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "431c0a90d7773494de1b": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "6a071a227d7502693e41": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "72521bb30a45e99bcac4": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "937b12b4e33f1313031c": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "d176aee01d2ff025f0ee": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "0e1df0bd063908c2e173": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "d6649c7255445352f199": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "218eac0ba583a9aded68": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "faaf3c5ee45385db0b52": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      },
+      "d1b00000000000000006": {
+        "visualContainers": {
+          "5035565375cd598cce92": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "s",
+                                "Entity": "TopN_Parameter",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "s"
+                                            }
+                                          },
+                                          "Property": "TopN"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "10L"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "68013335e62b7a863d4e": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "2221aafd690cb9d42665": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "519fa755f7bcf85166f6": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "1302b7e595f7f672eea4": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "dc116566146c8e8e1303": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "2e46ab55cb97d2eccbb9": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "80dc82ddd60f2339ba75": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "7a05327f6f265c4e3da6": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "3c7a107ed0bd087bfde3": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "7d8636675cbe2b074a19": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "92f5601ffadf2cd5b012": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "c066770e5fd635b6e3b6": {
+            "singleVisual": {
+              "visualType": "textbox"
+            }
+          },
+          "556387c99783e3e4e9be": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "c86fe104b74ce1ecbffb": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "6bebc884782f460d11bd": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "c231c6e82bbd9f2204d3": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "6129a84716857ff44957": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "adb26890d9b4ae5f22c0": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@ table dim_date
 
 	column FullDate
 		dataType: dateTime
-		formatString: Long Date
+		formatString: dd/MM/yyyy
 		lineageTag: f42e228f-a96c-4905-bf48-6bd2ccd7bbc0
 		summarizeBy: none
 		sourceColumn: FullDate

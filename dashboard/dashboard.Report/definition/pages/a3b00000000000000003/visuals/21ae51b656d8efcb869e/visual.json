@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đặt lại toàn bộ bộ lọc về mặc định 3 năm (2021–2023) & bỏ toàn bộ Drill-down / Roll-up'"
+                  "Value": "'Đặt lại bộ lọc và giữ nguyên trang hiện tại'"
                 }
               }
             }

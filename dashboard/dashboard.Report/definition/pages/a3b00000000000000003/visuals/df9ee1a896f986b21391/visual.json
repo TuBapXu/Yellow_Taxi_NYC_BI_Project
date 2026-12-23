@@ -6,7 +6,7 @@
     "y": 12,
     "z": 10,
     "height": 58,
-    "width": 516,
+    "width": 436,
     "tabOrder": 10
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Không gian, Nhịp độ & Tuyến",
+                    "value": "Không gian & tuyến",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bản đồ 263 khu vực, nhịp độ 7×24h (CB04), xu hướng theo giờ (CB02/MR05B) và Top N tuyến (CB07)",
+                    "value": "Bản đồ, nhịp độ theo giờ và các tuyến phổ biến",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",

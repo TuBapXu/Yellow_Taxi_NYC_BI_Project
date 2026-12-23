@@ -314,14 +314,28 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "type": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bookmark'"
+                }
+              }
+            },
+            "bookmark": {
+              "expr": {
+                "Literal": {
+                  "Value": "'bm_help_open_6'"
                 }
               }
             },
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'NYC Yellow Taxi BI (Nhóm 09 · FIT HCMUS) · 108,87M chuyến · Chuột phải Zone để Drill-through D1'"
+                  "Value": "'Mở hướng dẫn cho trang này ở thanh bên trái'"
                 }
               }
             }

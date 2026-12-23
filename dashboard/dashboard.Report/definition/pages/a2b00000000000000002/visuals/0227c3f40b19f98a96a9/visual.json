@@ -328,7 +328,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Quay lại trang trước (Back)'"
+                  "Value": "'Quay lại trang vừa xem nếu có lịch sử'"
                 }
               }
             }

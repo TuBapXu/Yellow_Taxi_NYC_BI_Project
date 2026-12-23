@@ -2,7 +2,7 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "68013335e62b7a863d4e",
   "position": {
-    "x": 1142,
+    "x": 806,
     "y": 14,
     "z": 13,
     "height": 50,
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'KỲ KẾ THỪA'"
+                  "Value": "'NĂM'"
                 }
               }
             },

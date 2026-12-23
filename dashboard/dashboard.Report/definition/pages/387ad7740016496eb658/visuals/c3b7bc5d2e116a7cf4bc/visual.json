@@ -6,7 +6,7 @@
     "y": 12,
     "z": 10,
     "height": 58,
-    "width": 650,
+    "width": 436,
     "tabOrder": 10
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Tổng quan Điều hành & Tăng trưởng",
+                    "value": "Tổng quan & tăng trưởng",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Theo dõi sản lượng 108,87 triệu chuyến, tăng trưởng YoY/MoM và chất lượng doanh thu giai đoạn 2021–2023",
+                    "value": "Số chuyến, doanh thu và chất lượng dữ liệu trong kỳ",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",
