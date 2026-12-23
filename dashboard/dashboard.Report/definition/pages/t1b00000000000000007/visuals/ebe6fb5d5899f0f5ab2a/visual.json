@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "ebe6fb5d5899f0f5ab2a",
   "position": {
-    "x": 122,
-    "y": 83,
-    "height": 19,
-    "width": 112,
+    "x": 121.76470588235294,
+    "y": 78.82352941176471,
     "z": 23,
+    "height": 22.941176470588236,
+    "width": 112.35294117647059,
     "tabOrder": 23
   },
   "visual": {
@@ -17,17 +17,17 @@
           "properties": {
             "paragraphs": [
               {
-                "horizontalTextAlignment": "center",
                 "textRuns": [
                   {
                     "value": "YoY",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "8pt",
-                      "color": "#62563F"
+                      "color": "#62563f"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "center"
               }
             ]
           }

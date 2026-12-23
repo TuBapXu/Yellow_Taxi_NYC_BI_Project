@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "283d4887832205218dfd",
   "position": {
-    "x": 1204,
-    "y": 544,
+    "x": 1205.8359436506473,
+    "y": 543.74110119097475,
     "z": 34,
-    "height": 314,
-    "width": 376,
+    "height": 313.89470510393807,
+    "width": 375.64448315717181,
     "tabOrder": 34
   },
   "visual": {
@@ -430,5 +430,93 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "28979925a39e94db4928",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_month"
+              }
+            },
+            "Property": "year_number"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "55958d204c09e12431dc",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Trips"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "efc4f180da2630728406",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Revenue Gross"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "2b6fab7b002c7d02baec",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Revenue Net"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "7098b7c3023043b1e24c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Revenue Excluded"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "aa44ea95556de84a0103",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Valid Trips %"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

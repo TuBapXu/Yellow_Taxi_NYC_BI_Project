@@ -230,6 +230,17 @@
               }
             ]
           }
+        },
+        {
+          "properties": {
+            "borderShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
         }
       ],
       "legend": [
@@ -274,6 +285,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
             }
           }
         }
@@ -285,6 +303,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "layout": [
+        {
+          "properties": {
+            "clusteredGapSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -426,5 +457,65 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "554d3ad00ab1d08251dc",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "pipeline_step_run"
+              }
+            },
+            "Property": "block_uuid"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "bbf56c3125111793a8b2",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "pipeline_step_run"
+              }
+            },
+            "Property": "file_id"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "22e602940b5a0aa54516",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "pipeline_step_run"
+              }
+            },
+            "Property": "run_id"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "15be6c542462c978a494",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "ETL Step Duration Min"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

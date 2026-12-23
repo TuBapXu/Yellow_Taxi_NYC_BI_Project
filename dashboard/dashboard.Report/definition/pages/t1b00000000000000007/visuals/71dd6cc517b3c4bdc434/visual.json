@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "71dd6cc517b3c4bdc434",
   "position": {
-    "x": 122,
-    "y": 33,
-    "height": 19,
-    "width": 112,
+    "x": 121.76470588235294,
+    "y": 30,
     "z": 22,
+    "height": 21.764705882352942,
+    "width": 112.35294117647059,
     "tabOrder": 22
   },
   "visual": {
@@ -17,17 +17,17 @@
           "properties": {
             "paragraphs": [
               {
-                "horizontalTextAlignment": "center",
                 "textRuns": [
                   {
                     "value": "Doanh thu thuần",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "8pt",
-                      "color": "#62563F"
+                      "color": "#62563f"
                     }
                   }
-                ]
+                ],
+                "horizontalTextAlignment": "center"
               }
             ]
           }

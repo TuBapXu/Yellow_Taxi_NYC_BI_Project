@@ -65,7 +65,8 @@
                 }
               },
               "queryRef": "_Measures.Revenue Net Hourly",
-              "nativeQueryRef": "Revenue Net Hourly"
+              "nativeQueryRef": "Revenue Net Hourly",
+              "displayName": "Revenue Net Hourly"
             }
           ],
           "fieldParameters": [

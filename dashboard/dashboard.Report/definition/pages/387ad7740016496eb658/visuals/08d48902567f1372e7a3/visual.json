@@ -95,7 +95,8 @@
                 }
               },
               "queryRef": "_Measures.Trips",
-              "nativeQueryRef": "Trips"
+              "nativeQueryRef": "Trips",
+              "displayName": "Trips"
             }
           ],
           "fieldParameters": [

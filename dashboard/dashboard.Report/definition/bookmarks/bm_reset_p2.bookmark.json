@@ -2,9 +2,6 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
   "displayName": "Đặt lại và chuyển · Doanh thu & Giá",
   "name": "bm_reset_p2",
-  "options": {
-    "suppressActiveSection": false
-  },
   "explorationState": {
     "version": "1.0",
     "activeSection": "a2b00000000000000002",
@@ -15,12 +12,6 @@
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
                 "merge": {
                   "general": [
                     {
@@ -119,7 +110,13 @@
                       }
                     }
                   ]
-                }
+                },
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ]
               }
             }
           },
@@ -144,12 +141,6 @@
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
                 "merge": {
                   "general": [
                     {
@@ -248,7 +239,13 @@
                       }
                     }
                   ]
-                }
+                },
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ]
               }
             }
           },
@@ -599,12 +596,6 @@
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
                 "merge": {
                   "general": [
                     {
@@ -653,7 +644,13 @@
                       }
                     }
                   ]
-                }
+                },
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ]
               }
             }
           },
@@ -718,12 +715,6 @@
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
                 "merge": {
                   "general": [
                     {
@@ -772,7 +763,13 @@
                       }
                     }
                   ]
-                }
+                },
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ]
               },
               "display": {
                 "mode": "hidden"
@@ -783,12 +780,6 @@
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
                 "merge": {
                   "general": [
                     {
@@ -887,7 +878,13 @@
                       }
                     }
                   ]
-                }
+                },
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ]
               }
             }
           },
@@ -1322,12 +1319,6 @@
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
                 "merge": {
                   "general": [
                     {
@@ -1376,7 +1367,13 @@
                       }
                     }
                   ]
-                }
+                },
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  }
+                ]
               }
             }
           },

@@ -610,7 +610,7 @@ table _Measures
 	measure 'ETL Run Status Color' = IF ( SELECTEDVALUE ( v_pipeline_run_summary[run_status] ) = "SUCCESS", "#2B8A4B", "#D04A3F" )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000022
 
-	measure 'T1 Period Header' = ```
+	measure 'T1 Period Header' =
 			"T1 · " &
 			SWITCH (
 			    TRUE (),
@@ -623,7 +623,6 @@ table _Measures
 			    COUNTROWS ( dim_month ) = 36, "Giai đoạn 2021–2023",
 			    FORMAT ( COUNTROWS ( dim_month ), "0" ) & " tháng đã chọn"
 			)
-			```
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000023
 
 	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Đồng bộ Slicer toàn cục"
@@ -653,7 +652,7 @@ table _Measures
 			```
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000026
 
-	measure 'Date Filter Status' = ```
+	measure 'Date Filter Status' =
 			SWITCH (
 			    TRUE (),
 			    ISEMPTY ( dim_month ), "Lệch kỳ · bấm ↺",
@@ -662,10 +661,9 @@ table _Measures
 			    HASONEVALUE ( dim_date[FullDate] ), "Ngày " & FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
 			    FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn"
 			)
-			```
 		lineageTag: b713ba15-7525-47fe-9107-f11e5d341c83
 
-	measure 'Vendor and TopN Status' = ```
+	measure 'Vendor and TopN Status' =
 			VAR V = SELECTEDVALUE ( DimVendor[VendorKey] )
 			VAR VendorText =
 			    SWITCH (
@@ -677,7 +675,6 @@ table _Measures
 			        FORMAT ( COUNTROWS ( VALUES ( DimVendor[VendorName] ) ), "0" ) & " hãng"
 			    )
 			RETURN VendorText & " · Top " & FORMAT ( SELECTEDVALUE ( TopN_Parameter[TopN], 10 ), "0" )
-			```
 		lineageTag: 812795ca-f616-43b0-a2ab-33970844b911
 
 	measure 'T1 MoM Display' = VAR v = [Revenue Net MoM %] RETURN IF ( ISBLANK ( v ), "Không đủ kỳ", FORMAT ( v, "+0.00%;-0.00%;0.00%" ) )

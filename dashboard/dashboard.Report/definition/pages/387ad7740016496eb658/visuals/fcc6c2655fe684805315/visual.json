@@ -46,7 +46,8 @@
                 }
               },
               "queryRef": "_Measures.Revenue Net MoM %",
-              "nativeQueryRef": "Revenue Net MoM %"
+              "nativeQueryRef": "Revenue Net MoM %",
+              "displayName": "Revenue Net MoM %"
             }
           ],
           "fieldParameters": [
