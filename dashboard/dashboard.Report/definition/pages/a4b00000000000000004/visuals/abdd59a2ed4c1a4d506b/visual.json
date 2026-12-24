@@ -454,7 +454,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cơ cấu hình thức thanh toán qua 36 tháng (CB03 · Bảng A7)'"
+                  "Value": "'Cơ cấu thanh toán theo tháng (CB03)'"
                 }
               }
             },
@@ -540,7 +540,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'T1 hiển thị tổng tháng · Drill-down từ tháng đến quận'"
+                  "Value": "'T1 cộng mọi phương thức trong tháng · Không áp dụng lọc biểu phí'"
                 }
               }
             },

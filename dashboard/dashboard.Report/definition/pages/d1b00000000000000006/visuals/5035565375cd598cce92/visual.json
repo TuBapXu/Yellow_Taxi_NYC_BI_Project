@@ -132,7 +132,7 @@
                           [
                             {
                               "Literal": {
-                                "Value": "10L"
+                                "Value": "8L"
                               }
                             }
                           ]
@@ -162,11 +162,6 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
-    "syncGroup": {
-      "groupName": "SG_TopN",
-      "fieldChanges": true,
-      "filterChanges": true
-    }
+    "drillFilterOtherVisuals": true
   }
 }

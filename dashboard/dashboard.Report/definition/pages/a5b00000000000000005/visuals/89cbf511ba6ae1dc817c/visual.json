@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa bộ lọc và mở Tổng quan'"
+                  "Value": "'Mở Tổng quan · Đặt lại P1, gồm năm, tháng và quận dùng chung'"
                 }
               }
             }

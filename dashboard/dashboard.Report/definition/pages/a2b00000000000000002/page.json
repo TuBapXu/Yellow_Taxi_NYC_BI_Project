@@ -4,5 +4,107 @@
   "displayName": "Doanh thu & Giá",
   "displayOption": "FitToPage",
   "height": 900,
-  "width": 1600
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "9ac44505e36fc84a824e",
+      "target": "21ce2b8380522fda174c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9ac44505e36fc84a824e",
+      "target": "b0a588fb2acec97e1f87",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9ac44505e36fc84a824e",
+      "target": "c437aa7cba981485e265",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a5cb9e570bb1bbf3a59c",
+      "target": "21ce2b8380522fda174c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a5cb9e570bb1bbf3a59c",
+      "target": "b0a588fb2acec97e1f87",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a5cb9e570bb1bbf3a59c",
+      "target": "c437aa7cba981485e265",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ff021e4e8a2589675a9e",
+      "target": "21ce2b8380522fda174c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ff021e4e8a2589675a9e",
+      "target": "b0a588fb2acec97e1f87",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ff021e4e8a2589675a9e",
+      "target": "c437aa7cba981485e265",
+      "type": "NoFilter"
+    },
+    {
+      "source": "04b54324698c731422ea",
+      "target": "21ce2b8380522fda174c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9ac44505e36fc84a824e",
+      "target": "04b54324698c731422ea",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9ac44505e36fc84a824e",
+      "target": "a5cb9e570bb1bbf3a59c",
+      "type": "NoFilter"
+    },
+    {
+      "source": "21ce2b8380522fda174c",
+      "target": "a64207dc1fe943b07b00",
+      "type": "NoFilter"
+    },
+    {
+      "source": "21ce2b8380522fda174c",
+      "target": "33975538a85c123faf26",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a6b1c0f7a7d34fb13890",
+      "target": "a64207dc1fe943b07b00",
+      "type": "NoFilter"
+    },
+    {
+      "source": "a6b1c0f7a7d34fb13890",
+      "target": "33975538a85c123faf26",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b0a588fb2acec97e1f87",
+      "target": "a64207dc1fe943b07b00",
+      "type": "NoFilter"
+    },
+    {
+      "source": "b0a588fb2acec97e1f87",
+      "target": "33975538a85c123faf26",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ff021e4e8a2589675a9e",
+      "target": "a64207dc1fe943b07b00",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ff021e4e8a2589675a9e",
+      "target": "33975538a85c123faf26",
+      "type": "NoFilter"
+    }
+  ]
 }

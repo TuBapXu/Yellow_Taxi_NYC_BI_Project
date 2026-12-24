@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Khung giờ cao điểm nhất (CB04)'"
+                  "Value": "'Giờ cao điểm (CB04)'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đỉnh chiều Thứ 5 & Thứ 6'"
+                  "Value": "'Theo vai trò và vùng xác định'"
                 }
               }
             },

@@ -374,7 +374,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Theo giờ đón & Quận (A2)'"
+                  "Value": "'Theo giờ và quận'"
                 }
               }
             },
@@ -460,7 +460,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cấp Ngày × Giờ × Quận × Hãng (CB02 & MR05B)'"
+                  "Value": "'Đón · Gồm cả Unknown'"
                 }
               }
             },

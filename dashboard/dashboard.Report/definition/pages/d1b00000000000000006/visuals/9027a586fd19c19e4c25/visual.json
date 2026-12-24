@@ -20,13 +20,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_route"
+                      "Entity": "DestinationAxis"
                     }
                   },
                   "Property": "dropoff_zone_display"
                 }
               },
-              "queryRef": "dim_route.dropoff_zone_display",
+              "queryRef": "DestinationAxis.dropoff_zone_display",
               "nativeQueryRef": "dropoff_zone_display",
               "active": true,
               "displayName": "Điểm đến"
@@ -43,11 +43,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Route Avg Speed"
+                  "Property": "Destination Speed"
                 }
               },
-              "queryRef": "_Measures.Route Avg Speed",
-              "nativeQueryRef": "Route Avg Speed",
+              "queryRef": "_Measures.Destination Speed",
+              "nativeQueryRef": "Destination Speed",
               "displayName": "Vận tốc TB (mph)"
             },
             {
@@ -58,11 +58,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Route Avg Rev per Trip"
+                  "Property": "Destination Revenue per Trip"
                 }
               },
-              "queryRef": "_Measures.Route Avg Rev per Trip",
-              "nativeQueryRef": "Route Avg Rev per Trip",
+              "queryRef": "_Measures.Destination Revenue per Trip",
+              "nativeQueryRef": "Destination Revenue per Trip",
               "displayName": "$/Chuyến"
             }
           ]
@@ -77,11 +77,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Route Trips"
+                  "Property": "Destination Volume"
                 }
               },
-              "queryRef": "_Measures.Route Trips",
-              "nativeQueryRef": "Route Trips"
+              "queryRef": "_Measures.Destination Volume",
+              "nativeQueryRef": "Destination Volume",
+              "displayName": "Chuyến · mph · USD/chuyến"
             }
           ]
         }
@@ -96,7 +97,7 @@
                     "Entity": "_Measures"
                   }
                 },
-                "Property": "Route Trips"
+                "Property": "Destination Volume"
               }
             },
             "direction": "Descending"
@@ -145,6 +146,27 @@
                   "Value": "true"
                 }
               }
+            },
+            "labelOverflow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
             }
           }
         }
@@ -171,6 +193,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             }
           }
         }
@@ -190,7 +219,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top N Điểm đến phổ biến nhất xuất phát từ Khu vực (A6)'"
+                  "Value": "'Điểm đến từ khu vực đã chọn (A6)'"
                 }
               }
             },
@@ -276,7 +305,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Điều chỉnh Top N ở góc trên · Rê chuột xem Vận tốc & $/Chuyến'"
+                  "Value": "'Top 8 mặc định · Mọi tuyến từ điểm đón · Nhãn kèm mph và USD/chuyến'"
                 }
               }
             },

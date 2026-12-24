@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa bộ lọc và mở Hành vi & Biểu phí'"
+                  "Value": "'Mở Hành vi & Biểu phí · Đặt lại biểu phí và năm, tháng dùng chung'"
                 }
               }
             }

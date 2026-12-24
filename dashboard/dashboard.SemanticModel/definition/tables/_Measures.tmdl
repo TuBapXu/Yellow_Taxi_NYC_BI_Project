@@ -375,7 +375,7 @@ table _Measures
 		formatString: #,0
 		lineageTag: e4c91856-8ca4-4086-bbd3-b689e8c7e702
 
-	measure 'Top 1 Route Trips' = CALCULATE ( MAXX ( ALLSELECTED ( dim_route[route_display] ), [Route Trips] ), ALLSELECTED ( dim_zone[ZoneLabel] ) )
+	measure 'Top 1 Route Trips' = CALCULATE ( MAXX ( VALUES ( dim_route[route_display] ), [Route Trips] ), REMOVEFILTERS ( dim_route[route_display] ), REMOVEFILTERS ( dim_zone[ZoneLabel] ) )
 		formatString: #,0
 		lineageTag: b8e124ef-cd90-4ed8-9cc5-4f67da5a563b
 
@@ -407,7 +407,7 @@ table _Measures
 			```
 		lineageTag: e2df8ac9-49ad-437e-aac1-9b26525a7556
 
-	measure 'Top 1 Route Color' = VAR Cur = [Route Trips] VAR MaxVal = CALCULATE ( MAXX ( ALLSELECTED ( dim_route[route_display] ), [Route Trips] ), ALLSELECTED ( dim_zone[ZoneLabel] ) ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
+	measure 'Top 1 Route Color' = VAR Cur = [Route Trips] VAR MaxVal = CALCULATE ( MAXX ( VALUES ( dim_route[route_display] ), [Route Trips] ), REMOVEFILTERS ( dim_route[route_display] ), REMOVEFILTERS ( dim_zone[ZoneLabel] ) ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
 		lineageTag: b1e9a5c5-22b6-4e71-b1d7-5d929ad2e39b
 
 	measure 'May vs Jun Delta %' = ```
@@ -459,18 +459,18 @@ table _Measures
 
 		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
 
-	measure 'ETL Total Runs' = COUNTROWS ( v_pipeline_run_summary )
+	measure 'ETL Total Runs' = COALESCE ( COUNTROWS ( v_pipeline_run_summary ), 0 )
 		formatString: #,0
 		lineageTag: 7350d797-4188-4707-b500-af8379a4d11c
 
-	measure 'ETL Success Runs' = CALCULATE ( COUNTROWS ( v_pipeline_run_summary ), v_pipeline_run_summary[run_status] = "SUCCESS" )
+	measure 'ETL Success Runs' = CALCULATE ( [ETL Total Runs], KEEPFILTERS ( v_pipeline_run_summary[run_status] = "SUCCESS" ) )
 		formatString: #,0
 		lineageTag: 9e41df61-46a6-461c-aba8-54813f4ddd2c
 
-	measure 'ETL Pass Ratio' = [ETL Success Runs] & " / " & [ETL Total Runs]
+	measure 'ETL Pass Ratio' = IF ( [ETL Total Runs] > 0, [ETL Success Runs] & " / " & [ETL Total Runs], BLANK () )
 		lineageTag: 84b3a597-e5db-4e88-ac68-5fb0933291e2
 
-	measure 'ETL Published Files' = CALCULATE ( COUNTROWS ( file_manifest ), file_manifest[load_status] = "PUBLISHED" )
+	measure 'ETL Published Files' = COALESCE ( CALCULATE ( COUNTROWS ( file_manifest ), KEEPFILTERS ( file_manifest[load_status] = "PUBLISHED" ) ), 0 )
 		formatString: #,0
 		lineageTag: 7410c1a2-cc89-4e74-9c1b-c1f82275930f
 
@@ -497,19 +497,19 @@ table _Measures
 	measure 'ETL Run Duration Formatted' = VAR s = SUM ( v_pipeline_run_summary[total_duration_seconds] ) VAR h = INT ( DIVIDE ( s, 3600 ) ) VAR m = INT ( DIVIDE ( MOD ( s, 3600 ), 60 ) ) VAR sc = INT ( MOD ( s, 60 ) ) RETURN IF ( ISBLANK ( s ), BLANK (), IF ( h > 0, h & "g " & m & "p", m & "p " & sc & "s" ) )
 		lineageTag: d4c41582-75f5-4384-8511-92781f5f364d
 
-	measure 'Is In Top N Routes' = VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 10 ) RETURN IF ( [Route Rank] <= N, 1, 0 )
+	measure 'Is In Top N Routes' = VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 10 ) VAR Pos = [Route Rank] RETURN IF ( NOT ISBLANK ( Pos ) && Pos <= N && [Route Trips] > 0, 1, 0 )
 		formatString: 0
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000001
 
-	measure 'Destination Rank' = IF ( HASONEVALUE ( dim_route[dropoff_zone_display] ), RANKX ( ALLSELECTED ( dim_route[dropoff_zone_display] ), [Route Trips], , DESC, DENSE ) )
+	measure 'Destination Rank' = IF ( HASONEVALUE ( DestinationAxis[dropoff_zone_display] ), RANKX ( ALLSELECTED ( DestinationAxis[dropoff_zone_display] ), [Destination Volume], , DESC, DENSE ) )
 		formatString: #,0
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000002
 
-	measure 'Is In Top N Destinations' = VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 10 ) RETURN IF ( [Destination Rank] <= N, 1, 0 )
+	measure 'Is In Top N Destinations' = VAR N = SELECTEDVALUE ( TopN_Parameter[TopN], 8 ) VAR Pos = [Destination Rank] RETURN IF ( NOT ISBLANK ( Pos ) && Pos <= N && [Destination Volume] > 0, 1, 0 )
 		formatString: 0
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000003
 
-	measure 'Top 1 Destination Color' = VAR Cur = [Route Trips] VAR MaxVal = MAXX ( ALLSELECTED ( dim_route[dropoff_zone_display] ), [Route Trips] ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
+	measure 'Top 1 Destination Color' = VAR Cur = [Destination Volume] VAR MaxVal = MAXX ( ALLSELECTED ( DestinationAxis[dropoff_zone_display] ), [Destination Volume] ) RETURN IF ( NOT ISBLANK ( Cur ) && Cur = MaxVal, "#F5C518", "#C8C9CC" )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000004
 
 	measure 'MoM Diverging Color' = VAR SelOrder = SELECTEDVALUE ( FP_P1_MoM[FP_P1_MoM đơn hàng], 0 ) VAR v = IF ( SelOrder = 1, [Trips MoM %], [Revenue Net MoM %] ) RETURN IF ( ISBLANK ( v ), "#C8C9CC", IF ( v >= 0, "#2B8A4B", "#D04A3F" ) )
@@ -530,10 +530,10 @@ table _Measures
 	measure 'Watermark Status Text' = "Mốc Watermark (meta.etl_watermark): " & CONCATENATEX ( etl_watermark, etl_watermark[pipeline_name] & " → LSET " & FORMAT ( etl_watermark[lset], "yyyy-MM-dd HH:mm" ) & " (Khóa: " & IF ( ISBLANK ( etl_watermark[active_run_id] ), "Rảnh", "Đang chạy" ) & ")", "  ·  " )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000010
 
-	measure 'ETL Pass Label' = [ETL Success Runs] & " / " & [ETL Total Runs] & " PASS"
+	measure 'ETL Pass Label' = VAR n = [ETL Total Runs] RETURN IF ( n = 0, "Không có lượt chạy", [ETL Pass Ratio] & IF ( [ETL Success Runs] = n, " PASS", "" ) )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000011
 
-	measure 'ETL Published Files Label' = [ETL Published Files] & " / " & COUNTROWS ( file_manifest )
+	measure 'ETL Published Files Label' = VAR n = COUNTROWS ( file_manifest ) RETURN IF ( n > 0, [ETL Published Files] & " / " & n, "Không có tệp" )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000012
 
 	measure 'ETL Latest Inc Label' = VAR m = [ETL Latest Inc Duration Min] RETURN IF ( ISBLANK ( m ), "—", FORMAT ( m, "0.0" ) & " phút" )
@@ -607,7 +607,10 @@ table _Measures
 	measure 'ETL Pass Color' = IF ( [ETL Total Runs] = 0, "#6E6555", IF ( [ETL Success Runs] = [ETL Total Runs], "#2B8A4B", "#D04A3F" ) )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000021
 
-	measure 'ETL Run Status Color' = IF ( SELECTEDVALUE ( v_pipeline_run_summary[run_status] ) = "SUCCESS", "#2B8A4B", "#D04A3F" )
+	measure 'ETL Run Status Background' = SWITCH ( SELECTEDVALUE ( v_pipeline_run_summary[run_status] ), "SUCCESS", "#DFF4E4", "FAILED", "#FCE8E6", "#F2EFE7" )
+		lineageTag: 5732e53c-3bf7-4adc-8902-90bbf45bfbc4
+
+	measure 'ETL Run Status Color' = SWITCH ( SELECTEDVALUE ( v_pipeline_run_summary[run_status] ), "SUCCESS", "#1A7134", "FAILED", "#B42318", "#6E6555" )
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000022
 
 	measure 'T1 Period Header' =
@@ -618,6 +621,7 @@ table _Measures
 			    HASONEVALUE ( dim_date[FullDate] ), FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
 			    ISFILTERED ( dim_date[FullDate] ), FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn",
 			    HASONEVALUE ( dim_month[year_month] ), SELECTEDVALUE ( dim_month[year_month] ),
+			    HASONEVALUE ( dim_month[month_number] ), "Tháng " & FORMAT ( SELECTEDVALUE ( dim_month[month_number] ), "00" ) & " · " & FORMAT ( DISTINCTCOUNT ( dim_month[year_number] ), "0" ) & " năm",
 			    HASONEVALUE ( dim_date[QuarterLabel] ) && HASONEVALUE ( dim_date[YearNumber] ), SELECTEDVALUE ( dim_date[YearNumber] ) & "-" & SELECTEDVALUE ( dim_date[QuarterLabel] ),
 			    HASONEVALUE ( dim_date[YearNumber] ), "Năm " & SELECTEDVALUE ( dim_date[YearNumber] ),
 			    COUNTROWS ( dim_month ) = 36, "Giai đoạn 2021–2023",
@@ -625,10 +629,10 @@ table _Measures
 			)
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000023
 
-	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Đồng bộ Slicer toàn cục"
+	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Năm, tháng chung P1–P4 · Quận chung P1–P3"
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000024
 
-	measure 'D1 Density Footer' = "Mật độ hoạt động: " & FORMAT ( [Trips per km2], "#,0.0" ) & " chuyến/km² · Đồng bộ 100% Ngày, Tháng, Năm, Khu vực & Hãng trên toàn bộ A1/A3/A6/A7 · Bấm ← Quay lại"
+	measure 'D1 Density Footer' = "Mật độ hoạt động: " & FORMAT ( [Trips per km2], "#,0.0" ) & " chuyến/km² · Kế thừa bộ lọc từ trang gốc · Dùng ← để quay lại"
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000025
 
 	measure 'Zone Density Color' = ```
@@ -653,17 +657,30 @@ table _Measures
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000026
 
 	measure 'Date Filter Status' =
+			VAR InScope = COUNTROWS ( dim_date )
+			VAR SelectedDays = CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_month ) )
+			RETURN
 			SWITCH (
 			    TRUE (),
 			    ISEMPTY ( dim_month ), "Lệch kỳ · bấm ↺",
 			    ISEMPTY ( dim_date ), "Lệch ngày · bấm ×",
 			    NOT ISFILTERED ( dim_date[FullDate] ), "Ngày · Tất cả",
+			    InScope < SelectedDays, FORMAT ( InScope, "0" ) & "/" & FORMAT ( SelectedDays, "0" ) & " ngày trong kỳ",
 			    HASONEVALUE ( dim_date[FullDate] ), "Ngày " & FORMAT ( SELECTEDVALUE ( dim_date[FullDate] ), "dd/MM/yyyy" ),
-			    FORMAT ( COUNTROWS ( dim_date ), "#,0" ) & " ngày đã chọn"
+			    FORMAT ( InScope, "#,0" ) & " ngày đã chọn"
 			)
 		lineageTag: b713ba15-7525-47fe-9107-f11e5d341c83
 
-	measure 'Vendor and TopN Status' =
+	measure 'Date Status Color' =
+			SWITCH (
+			    TRUE (),
+			    ISEMPTY ( dim_date ), "#B42318",
+			    ISFILTERED ( dim_date[FullDate] ) && COUNTROWS ( dim_date ) < CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_month ) ), "#905500",
+			    "#2B2416"
+			)
+		lineageTag: e7682bf0-f7a1-4597-a6b9-6c03fdd365e9
+
+	measure 'Vendor Status' =
 			VAR V = SELECTEDVALUE ( DimVendor[VendorKey] )
 			VAR VendorText =
 			    SWITCH (
@@ -674,7 +691,10 @@ table _Measures
 			        HASONEVALUE ( DimVendor[VendorName] ), "Hãng khác",
 			        FORMAT ( COUNTROWS ( VALUES ( DimVendor[VendorName] ) ), "0" ) & " hãng"
 			    )
-			RETURN VendorText & " · Top " & FORMAT ( SELECTEDVALUE ( TopN_Parameter[TopN], 10 ), "0" )
+			RETURN VendorText
+		lineageTag: dc614ab6-3714-468b-9dcd-453880794bc1
+
+	measure 'Vendor and TopN Status' = [Vendor Status] & " · Top " & FORMAT ( SELECTEDVALUE ( TopN_Parameter[TopN], 10 ), "0" )
 		lineageTag: 812795ca-f616-43b0-a2ab-33970844b911
 
 	measure 'T1 MoM Display' = VAR v = [Revenue Net MoM %] RETURN IF ( ISBLANK ( v ), "Không đủ kỳ", FORMAT ( v, "+0.00%;-0.00%;0.00%" ) )
@@ -685,6 +705,94 @@ table _Measures
 
 	measure 'T1 Trips Display' = VAR n = [Trips] RETURN IF ( ISBLANK ( n ), "—", FORMAT ( n, "#,0" ) )
 		lineageTag: 8ef854ca-cd16-4eb7-b3e7-c5c488e956b2
+
+	measure 'Average Volume in Period' = ```
+			VAR ShowPax = SELECTEDVALUE ( FP_P1_Volume[FP_P1_Volume đơn hàng], 0 ) = 1
+			RETURN AVERAGEX ( VALUES ( dim_month[month_key] ), IF ( ShowPax, [Passengers], [Trips] ) )
+			```
+		formatString: #,0
+		lineageTag: f831068d-0376-53d2-b581-6e7e1f9c0a7e
+
+	measure 'Annual Revenue Bar' = ```
+			VAR NetValue = [Revenue Net]
+			VAR ScaleMax = MAXX ( ALLSELECTED ( dim_month[year_number] ), [Revenue Net] )
+			VAR WidthPx = ROUND ( DIVIDE ( NetValue, ScaleMax, 0 ) * 60, 0 )
+			RETURN IF ( HASONEVALUE ( dim_month[year_number] ) && NetValue > 0,
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 14' width='60' height='14'><rect y='3' width='60' height='8' rx='3' fill='%23F3ECD3'/><rect y='3' width='" & FORMAT ( WidthPx, "0" ) & "' height='8' rx='3' fill='%23D99200'/></svg>" )
+			```
+		dataCategory: ImageUrl
+		lineageTag: 85be8724-0773-5ae8-84ea-b33ae0b44a87
+
+	measure 'Date Scope Notice' = ```
+			SWITCH (
+			    TRUE (),
+			    ISEMPTY ( dim_date ), "Ngày ngoài kỳ · Bấm × cạnh ngày để bỏ lựa chọn hoặc chọn lại ngày trong kỳ.",
+			    ISFILTERED ( dim_date[FullDate] ) && COUNTROWS ( dim_date ) < CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_month ) ), "Chỉ tính các ngày thuộc kỳ đang chọn. Bấm × để xóa lọc ngày.",
+			    "Ngày và hãng chung với P2 · Đón / Trả áp dụng cho bản đồ và bảng nhiệt · Top N giới hạn danh sách tuyến"
+			)
+			```
+		lineageTag: 131e4ea0-d636-517d-9018-1bfdff0690b1
+
+	measure 'P2 Context' = ```
+			IF ( ISEMPTY ( dim_date ),
+			    "Ngày ngoài kỳ · Bấm × cạnh ngày để bỏ lọc. Biểu đồ so sánh vẫn dùng trọn kỳ.",
+			    "Gồm cả khu vực chưa xác định · Mở rộng quận để xem chi tiết · Tháng 5 và 6 được nhấn màu"
+			)
+			```
+		lineageTag: a12161bd-a22d-5c75-9e1b-3708e8363325
+
+	measure 'Comparison Month Ink' = IF ( ISINSCOPE ( dim_month[month_number] ) && SELECTEDVALUE ( dim_month[month_number] ) IN { 5, 6 }, "#6E3011", "#2B2416" )
+		lineageTag: 0cb7a968-9ae3-57d9-9fae-4f17f6fa3212
+
+	measure 'Reference Tip' = AVERAGEX ( FILTER ( ALLSELECTED ( DimRateCode[RateCodeName] ), NOT ( DimRateCode[RateCodeName] IN { "Group ride", "Unknown / Unmapped Rate", "Unknown" } ) && [Trips Profile] > 0 ), [Tip Rate Profile %] )
+		formatString: 0.00%
+		lineageTag: 8d12fd6d-7c1f-5ac9-a899-cbcf9f39d069
+
+	measure 'Reference Speed' = AVERAGEX ( FILTER ( ALLSELECTED ( DimRateCode[RateCodeName] ), NOT ( DimRateCode[RateCodeName] IN { "Group ride", "Unknown / Unmapped Rate", "Unknown" } ) && [Trips Profile] > 0 ), [Avg Speed Profile mph] )
+		formatString: 0.00
+		lineageTag: 8cdf81f1-762d-50bd-a428-39bd592e2069
+
+	measure 'Profile Revenue Label' = IF ( NOT ISBLANK ( [Avg Revenue per Trip Profile] ), "$" & FORMAT ( [Avg Revenue per Trip Profile], "#,0.00" ) & "/chuyến" )
+		lineageTag: 267a9f02-5b39-5f29-b719-53e8cb95d2b1
+
+	measure 'Destination Detail' = IF ( [Destination Volume] > 0, FORMAT ( [Destination Speed], "0.0" ) & " mph · $" & FORMAT ( [Destination Revenue per Trip], "0.00" ) )
+		lineageTag: 24eb4395-c108-5e59-82d3-ea8c49b94ec7
+
+	measure 'Route Performance SVG' = ```
+			VAR TripsNow = [Route Trips]
+			VAR PeakTrips = [Top 1 Route Trips]
+			VAR SpeedNow = [Route Avg Speed]
+			VAR UsdNow = [Route Avg Rev per Trip]
+			VAR W = FORMAT ( ROUND ( DIVIDE ( TripsNow, PeakTrips, 0 ) * 170, 0 ), "0" )
+			VAR Ink = IF ( TripsNow = PeakTrips, "%23F5C518", "%23D0D1CD" )
+			VAR SpeedPos = FORMAT ( 5 + ROUND ( 170 * MIN ( 1, DIVIDE ( SpeedNow, 60 ) ), 0 ), "0" )
+			VAR UsdPos = FORMAT ( 5 + ROUND ( 170 * MIN ( 1, DIVIDE ( UsdNow, 150 ) ), 0 ), "0" )
+			RETURN IF ( TripsNow > 0 && PeakTrips > 0,
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='16' viewBox='0 0 180 16'><rect x='5' y='3' width='170' height='10' rx='3' fill='%23F4F1E7'/><rect x='5' y='3' width='" & W & "' height='10' rx='3' fill='" & Ink & "'/>"
+			    & IF ( NOT ISBLANK ( SpeedNow ), "<circle cx='" & SpeedPos & "' cy='5' r='4' fill='%236F7F3C' stroke='white'/>" )
+			    & IF ( NOT ISBLANK ( UsdNow ), "<path transform='translate(" & UsdPos & " 11)' d='M0 -4.5L4.5 0L0 4.5L-4.5 0Z' fill='%23E59A4B' stroke='%23895319' stroke-width='.6'/>" )
+			    & "</svg>" )
+			```
+		dataCategory: ImageUrl
+		lineageTag: ae788851-3b71-572d-b95d-ce9edecaccee
+
+	measure 'Speed with Revenue' = [Avg Speed Profile mph]
+		lineageTag: 5b303add-b086-4ed0-a352-6152c604eaac
+
+		formatStringDefinition = IF ( ISINSCOPE ( DimRateCode[RateCodeName] ) && NOT ISBLANK ( [Profile Revenue Label] ), "0.00" & UNICHAR ( 34 ) & " · " & [Profile Revenue Label] & UNICHAR ( 34 ), "0.00" )
+
+	measure 'Destination Volume' = CALCULATE ( [Route Trips], REMOVEFILTERS ( dim_route ), TREATAS ( VALUES ( DestinationAxis[dropoff_zone_display] ), dim_route[dropoff_zone_display] ) )
+		lineageTag: 4b1b9476-b9e1-414c-b5b2-b9982e100135
+
+		formatStringDefinition = IF ( ISINSCOPE ( DestinationAxis[dropoff_zone_display] ) && NOT ISBLANK ( [Destination Detail] ), "#,0" & UNICHAR ( 34 ) & " · " & [Destination Detail] & UNICHAR ( 34 ), "#,0" )
+
+	measure 'Destination Speed' = CALCULATE ( [Route Avg Speed], REMOVEFILTERS ( dim_route ), TREATAS ( VALUES ( DestinationAxis[dropoff_zone_display] ), dim_route[dropoff_zone_display] ) )
+		formatString: 0.00
+		lineageTag: 4f50de71-6bce-42db-864e-adca12565350
+
+	measure 'Destination Revenue per Trip' = CALCULATE ( [Route Avg Rev per Trip], REMOVEFILTERS ( dim_route ), TREATAS ( VALUES ( DestinationAxis[dropoff_zone_display] ), dim_route[dropoff_zone_display] ) )
+		formatString: $#,0.00
+		lineageTag: 278a542f-e653-4162-a7f7-225de3a84246
 
 	partition _Measures = m
 		mode: import

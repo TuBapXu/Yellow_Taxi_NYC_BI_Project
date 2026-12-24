@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Biểu phí chỉ áp dụng trên trang này.",
+                    "value": "Biểu phí chỉ lọc hồ sơ chuyến, không lọc thanh toán.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

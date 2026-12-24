@@ -102,11 +102,6 @@
         }
       ]
     },
-    "syncGroup": {
-      "groupName": "SG_Year",
-      "fieldChanges": true,
-      "filterChanges": true
-    },
     "drillFilterOtherVisuals": true
   }
 }

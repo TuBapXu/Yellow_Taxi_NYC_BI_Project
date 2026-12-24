@@ -56,7 +56,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "16D"
                 }
               }
             },
@@ -112,7 +112,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Trạng thái Pipeline'"
+                  "Value": "'Lượt chạy thành công'"
                 }
               }
             },
@@ -198,7 +198,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'DataOps · Thành công / Tổng phiên'"
+                  "Value": "'Thành công / tổng lượt đã lọc'"
                 }
               }
             },

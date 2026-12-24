@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tổng bản ghi đã nạp'"
+                  "Value": "'Số dòng Fact đã nạp'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'3-Way Check · Quarantine: 0'"
+                  "Value": "'Theo schema nguồn đã chọn'"
                 }
               }
             },

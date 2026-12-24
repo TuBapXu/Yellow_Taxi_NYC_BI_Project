@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "283d4887832205218dfd",
   "position": {
-    "x": 1205.8359436506473,
-    "y": 543.74110119097475,
+    "x": 1095,
+    "y": 544,
     "z": 34,
-    "height": 313.89470510393807,
-    "width": 375.64448315717181,
+    "height": 314,
+    "width": 485,
     "tabOrder": 34
   },
   "visual": {
@@ -87,6 +87,22 @@
                       "Entity": "_Measures"
                     }
                   },
+                  "Property": "Annual Revenue Bar"
+                }
+              },
+              "queryRef": "_Measures.Annual Revenue Bar",
+              "nativeQueryRef": "Annual Revenue Bar",
+              "displayName": "Thuần",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
                   "Property": "Revenue Excluded"
                 }
               },
@@ -148,6 +164,20 @@
               "expr": {
                 "Literal": {
                   "Value": "5D"
+                }
+              }
+            },
+            "imageHeight": {
+              "expr": {
+                "Literal": {
+                  "Value": "14D"
+                }
+              }
+            },
+            "imageWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "60D"
                 }
               }
             }
@@ -310,7 +340,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đối soát doanh thu theo năm (CB08)'"
+                  "Value": "'Đối soát theo năm (CB08)'"
                 }
               }
             },
@@ -396,7 +426,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Gộp vs Thuần vs Bị loại · Chọn năm lọc 1.1 & 1.3'"
+                  "Value": "'Thanh vàng so sánh DT thuần theo năm'"
                 }
               }
             },

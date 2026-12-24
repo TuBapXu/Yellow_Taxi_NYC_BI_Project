@@ -20,6 +20,38 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
+                      "Entity": "v_pipeline_run_summary"
+                    }
+                  },
+                  "Property": "pipeline_name"
+                }
+              },
+              "queryRef": "v_pipeline_run_summary.pipeline_name",
+              "nativeQueryRef": "pipeline_name",
+              "active": false,
+              "displayName": "Pipeline"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_pipeline_run_summary"
+                    }
+                  },
+                  "Property": "run_id"
+                }
+              },
+              "queryRef": "v_pipeline_run_summary.run_id",
+              "nativeQueryRef": "run_id",
+              "active": false,
+              "displayName": "Lượt chạy"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
                       "Entity": "pipeline_step_run"
                     }
                   },
@@ -59,12 +91,13 @@
                       "Entity": "pipeline_step_run"
                     }
                   },
-                  "Property": "run_id"
+                  "Property": "run_series"
                 }
               },
-              "queryRef": "pipeline_step_run.run_id",
-              "nativeQueryRef": "run_id",
-              "active": true
+              "queryRef": "pipeline_step_run.run_series",
+              "nativeQueryRef": "run_series",
+              "active": true,
+              "displayName": "Lượt chạy · bước DQ"
             }
           ]
         },
@@ -135,7 +168,7 @@
                             "Entity": "pipeline_step_run"
                           }
                         },
-                        "Property": "run_id"
+                        "Property": "run_series"
                       }
                     },
                     "Right": {
@@ -176,7 +209,7 @@
                             "Entity": "pipeline_step_run"
                           }
                         },
-                        "Property": "run_id"
+                        "Property": "run_series"
                       }
                     },
                     "Right": {
@@ -217,12 +250,53 @@
                             "Entity": "pipeline_step_run"
                           }
                         },
-                        "Property": "run_id"
+                        "Property": "run_series"
                       }
                     },
                     "Right": {
                       "Literal": {
                         "Value": "'mage_run_3'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2B8A4B'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "pipeline_step_run"
+                          }
+                        },
+                        "Property": "run_series"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'mage_run_3 · DQ'"
                       }
                     }
                   }
@@ -337,7 +411,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Thời lượng Block theo phiên chạy (Drill Block → File ID)'"
+                  "Value": "'Thời lượng từng bước theo lượt chạy (phút)'"
                 }
               }
             },
@@ -423,7 +497,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Chọn dòng run_id ở bảng 5.4 hoặc slicer Pipeline để soi riêng từng phiên Full/Incremental'"
+                  "Value": "'Pipeline → Lượt chạy → Bước → Tệp · Chọn một lượt ở bảng bên phải để xem riêng.'"
                 }
               }
             },

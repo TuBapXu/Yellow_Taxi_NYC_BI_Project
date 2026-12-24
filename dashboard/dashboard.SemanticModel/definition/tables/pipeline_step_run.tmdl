@@ -129,6 +129,10 @@ table pipeline_step_run
 
 		annotation SummarizationSetBy = Automatic
 
+	column run_series = IF ( pipeline_step_run[block_uuid] = "quality_audit_and_tests" && pipeline_step_run[run_id] = "mage_run_3", pipeline_step_run[run_id] & " · DQ", pipeline_step_run[run_id] )
+		lineageTag: aaad9b77-32a0-490f-b64c-7615bcff67a5
+		summarizeBy: none
+
 	partition pipeline_step_run = m
 		mode: import
 		source =

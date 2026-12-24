@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bộ lọc quy trình, trạng thái và phiên bản dữ liệu chỉ dùng trên trang ETL. Lựa chọn ngày của chuyến xe không lọc trang này.",
+                    "value": "Pipeline và trạng thái lọc lần chạy. Schema lọc tệp nguồn. Biểu đồ DQ độc lập với bộ lọc ETL.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -58,7 +58,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "↺   Đặt lại, ở trang này.",
+                    "value": "↺   Đặt lại lọc của trang.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -97,7 +97,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Menu trên giữ bộ lọc chung. Menu dưới đặt lại khi chuyển. Trong Desktop, giữ Ctrl khi nhấp nút.",
+                    "value": "Menu trên giữ lựa chọn. Menu dưới đặt lại trang đích. Trong Desktop, giữ Ctrl khi nhấp nút.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

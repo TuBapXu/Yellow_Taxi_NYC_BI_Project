@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Quy tắc DQ đang kích hoạt'"
+                  "Value": "'Quy tắc DQ đang bật'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'meta.dq_rule_config động'"
+                  "Value": "'Toàn kho · Không lọc theo lượt'"
                 }
               }
             },

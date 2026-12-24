@@ -91,11 +91,12 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Avg Speed Profile mph"
+                  "Property": "Speed with Revenue"
                 }
               },
-              "queryRef": "_Measures.Avg Speed Profile mph",
-              "nativeQueryRef": "Avg Speed Profile mph"
+              "queryRef": "_Measures.Speed with Revenue",
+              "nativeQueryRef": "Speed with Revenue",
+              "displayName": "Vận tốc (mph) · USD/chuyến"
             }
           ]
         }
@@ -110,7 +111,7 @@
                     "Entity": "_Measures"
                   }
                 },
-                "Property": "Avg Speed Profile mph"
+                "Property": "Speed with Revenue"
               }
             },
             "direction": "Descending"
@@ -159,6 +160,27 @@
                   "Value": "true"
                 }
               }
+            },
+            "labelOverflow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
             }
           }
         }
@@ -185,6 +207,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             }
           }
         }
@@ -204,7 +233,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xếp hạng Vận tốc TB & Doanh thu/chuyến theo Biểu phí (MR01)'"
+                  "Value": "'Vận tốc trung bình theo biểu phí (mph)'"
                 }
               }
             },
@@ -290,7 +319,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Loại Group Ride & Unknown (đồng bộ 5 nhóm với 4.2) · Nassau #1 (Vàng), JFK (Ô-liu)'"
+                  "Value": "'Vàng là mức cao nhất trong lựa chọn · Nhãn phụ hiển thị USD/chuyến'"
                 }
               }
             },

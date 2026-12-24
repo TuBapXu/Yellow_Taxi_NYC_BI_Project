@@ -4,5 +4,57 @@
   "displayName": "Không gian & Tuyến",
   "displayOption": "FitToPage",
   "height": 900,
-  "width": 1600
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "85a5a69f5404baf1dc2e",
+      "target": "c378df5df49c88e44024",
+      "type": "NoFilter"
+    },
+    {
+      "source": "85a5a69f5404baf1dc2e",
+      "target": "1e8a2b2c1e4821046df5",
+      "type": "NoFilter"
+    },
+    {
+      "source": "110e14bcaf7c15015607",
+      "target": "8b5b353115057e78b092",
+      "type": "NoFilter"
+    },
+    {
+      "source": "110e14bcaf7c15015607",
+      "target": "dc899db66687b158bf91",
+      "type": "NoFilter"
+    },
+    {
+      "source": "44743983c1c0c01fcebe",
+      "target": "8b5b353115057e78b092",
+      "type": "NoFilter"
+    },
+    {
+      "source": "44743983c1c0c01fcebe",
+      "target": "dc899db66687b158bf91",
+      "type": "NoFilter"
+    },
+    {
+      "source": "be9e68aabb638f79a02f",
+      "target": "8b5b353115057e78b092",
+      "type": "NoFilter"
+    },
+    {
+      "source": "be9e68aabb638f79a02f",
+      "target": "dc899db66687b158bf91",
+      "type": "NoFilter"
+    },
+    {
+      "source": "fc829fda46f844e9588f",
+      "target": "8b5b353115057e78b092",
+      "type": "NoFilter"
+    },
+    {
+      "source": "fc829fda46f844e9588f",
+      "target": "dc899db66687b158bf91",
+      "type": "NoFilter"
+    }
+  ]
 }

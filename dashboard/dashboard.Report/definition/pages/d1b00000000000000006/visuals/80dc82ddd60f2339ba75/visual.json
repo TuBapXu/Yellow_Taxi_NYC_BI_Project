@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa bộ lọc và mở Giám sát ETL'"
+                  "Value": "'Mở Giám sát ETL · Chỉ đặt lại bộ lọc ETL'"
                 }
               }
             }

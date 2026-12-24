@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tốc độ Incremental gần nhất'"
+                  "Value": "'Lần nạp tăng gần nhất'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Phiên master_etl_pipeline mới nhất'"
+                  "Value": "'Lượt thành công trong bộ lọc'"
                 }
               }
             },

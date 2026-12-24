@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Credit Card áp đảo toàn kỳ'"
+                  "Value": "'Tất cả biểu phí trong kỳ'"
                 }
               }
             },

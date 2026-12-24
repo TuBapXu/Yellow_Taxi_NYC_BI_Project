@@ -301,6 +301,22 @@
                   }
                 }
               }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "ETL Run Status Background"
+                    }
+                  }
+                }
+              }
             }
           },
           "selector": {
@@ -372,7 +388,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Nhật ký Phiên chạy Pipeline (meta.v_pipeline_run_summary)'"
+                  "Value": "'Nhật ký chạy ETL'"
                 }
               }
             },
@@ -458,7 +474,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bấm chọn 1 dòng run_id để lọc chi tiết từng block/file trên biểu đồ 5.1'"
+                  "Value": "'Chọn một lượt chạy để lọc thời lượng từng bước ở biểu đồ bên trái.'"
                 }
               }
             },

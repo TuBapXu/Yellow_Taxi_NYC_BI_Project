@@ -373,7 +373,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lịch sử nạp 36 tệp nguồn (meta.file_manifest · 100% PUBLISHED)'"
+                  "Value": "'Lịch sử nạp theo tệp nguồn'"
                 }
               }
             },
@@ -459,7 +459,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xám: Full v1 · Ô-liu: Full v2 · Vàng: Incremental T11–T12/2023 · Rê chuột xem SHA-256'"
+                  "Value": "'Xám · v1     Ô-liu · v2     Vàng · Nạp tăng     Rê chuột xem SHA-256'"
                 }
               }
             },

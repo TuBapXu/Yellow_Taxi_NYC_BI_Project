@@ -3,9 +3,9 @@
   "name": "33a71487177ab28dc61d",
   "position": {
     "x": 12,
-    "y": 535,
+    "y": 608,
     "z": 56,
-    "height": 89,
+    "height": 48,
     "width": 200,
     "tabOrder": 56
   },
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Ngày dùng chung với P3. Đóng bảng vẫn giữ ngày đã chọn.",
+                    "value": "Năm, tháng, ngày, quận và hãng dùng chung với P3.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

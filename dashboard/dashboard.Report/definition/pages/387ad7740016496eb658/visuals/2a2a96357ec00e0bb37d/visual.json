@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Rê chuột trên cột tháng để xem số chuyến, doanh thu và mức tăng giảm. Dùng mũi tên trên biểu đồ để thay đổi cấp thời gian.",
+                    "value": "Tháng 1–12 dùng chung với P2–P4. Chọn nhiều năm để so cùng tháng. Biểu đồ so sánh năm luôn đủ 3 năm.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -58,7 +58,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "↺   Đặt lại, ở trang này.",
+                    "value": "↺   Đặt lại cả lọc chung.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -97,7 +97,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Menu trên giữ bộ lọc chung. Menu dưới đặt lại khi chuyển. Trong Desktop, giữ Ctrl khi nhấp nút.",
+                    "value": "Menu trên giữ lựa chọn. Menu dưới đặt lại trang đích. Trong Desktop, giữ Ctrl khi nhấp nút.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

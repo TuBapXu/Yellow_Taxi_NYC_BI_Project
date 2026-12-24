@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa bộ lọc và mở Không gian & Tuyến'"
+                  "Value": "'Mở Không gian & Tuyến · Đặt lại P3 và các bộ lọc chung với P2'"
                 }
               }
             }

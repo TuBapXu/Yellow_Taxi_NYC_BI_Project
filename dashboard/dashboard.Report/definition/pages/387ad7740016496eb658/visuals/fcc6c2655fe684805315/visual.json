@@ -6,7 +6,7 @@
     "y": 544,
     "z": 32,
     "height": 314,
-    "width": 740,
+    "width": 600,
     "tabOrder": 32
   },
   "visual": {
@@ -245,7 +245,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Biến động tăng trưởng theo tháng (MoM %)'"
+                  "Value": "'Tăng trưởng theo tháng (MoM)'"
                 }
               }
             },
@@ -331,7 +331,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xanh: tăng trưởng dương · Đỏ: suy giảm theo mùa (T1 sau lễ, T7–T8 hè)'"
+                  "Value": "'Tăng màu xanh · Giảm màu đỏ · Kỳ đầu không có số so sánh'"
                 }
               }
             },

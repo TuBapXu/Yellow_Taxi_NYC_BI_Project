@@ -145,7 +145,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xu hướng tỷ lệ cảnh báo chất lượng DQ theo thời gian (Năm → Tháng)'"
+                  "Value": "'Tỷ lệ chuyến có cảnh báo chất lượng'"
                 }
               }
             },
@@ -231,7 +231,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Hỗ trợ Roll-up Năm ↔ Tháng · 0 lỗi ép kiểu Quarantine'"
+                  "Value": "'Năm → Tháng · 2021–2023 · Độc lập với bộ lọc ETL'"
                 }
               }
             },

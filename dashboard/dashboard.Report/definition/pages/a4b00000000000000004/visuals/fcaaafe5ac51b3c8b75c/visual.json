@@ -373,14 +373,19 @@
             "displayName": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mốc Tip 18%'"
+                  "Value": "'TB tip'"
                 }
               }
             },
             "value": {
               "expr": {
-                "Literal": {
-                  "Value": "0.18D"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Reference Tip"
                 }
               }
             },
@@ -446,14 +451,19 @@
             "displayName": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mốc 18 mph'"
+                  "Value": "'TB mph'"
                 }
               }
             },
             "value": {
               "expr": {
-                "Literal": {
-                  "Value": "18.0D"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Reference Speed"
                 }
               }
             },
@@ -561,7 +571,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bản đồ góc phần tư Biểu phí: Tỷ lệ Tip vs Vận tốc (MR01)'"
+                  "Value": "'Tỷ lệ tip và vận tốc theo biểu phí (MR01)'"
                 }
               }
             },
@@ -647,7 +657,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Standard rate (Vàng) tip cao nhất · JFK (Ô-liu) & Newark (Hổ phách) vận tốc cao gấp 2×'"
+                  "Value": "'Nét đứt là trung bình các nhóm đang xem · Kích thước theo số chuyến'"
                 }
               }
             },

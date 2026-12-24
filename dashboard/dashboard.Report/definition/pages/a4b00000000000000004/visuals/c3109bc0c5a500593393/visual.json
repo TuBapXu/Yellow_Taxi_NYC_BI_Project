@@ -328,14 +328,14 @@
             "bookmark": {
               "expr": {
                 "Literal": {
-                  "Value": "'bm_reset_all'"
+                  "Value": "'bm_reset_p4'"
                 }
               }
             },
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đặt lại bộ lọc và giữ nguyên trang hiện tại'"
+                  "Value": "'Đặt lại biểu phí và năm, tháng dùng chung'"
                 }
               }
             }

@@ -339,7 +339,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Treemap phân cấp: Nhóm hành khách → Biểu phí → Cự ly (CB05 · Bảng A5)'"
+                  "Value": "'Phân khúc chuyến xe (CB05)'"
                 }
               }
             },
@@ -425,7 +425,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đi 1 mình (Vàng 71,3%) + chặng ngắn 0–2 dặm thống trị · Hỗ trợ Drill-down 3 cấp'"
+                  "Value": "'Đi sâu theo nhóm khách → Biểu phí → Dải cự ly'"
                 }
               }
             },

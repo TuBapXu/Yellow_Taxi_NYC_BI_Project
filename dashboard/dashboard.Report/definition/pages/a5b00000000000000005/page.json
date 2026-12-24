@@ -4,5 +4,12 @@
   "displayName": "Giám sát ETL",
   "displayOption": "FitToPage",
   "height": 900,
-  "width": 1600
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "002f40295a0deef668c2",
+      "target": "a0c3f3039262d44b3521",
+      "type": "DataFilter"
+    }
+  ]
 }

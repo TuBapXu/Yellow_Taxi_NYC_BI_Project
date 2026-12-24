@@ -146,7 +146,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Phân rã chênh lệch doanh thu Tháng 5 → Tháng 6 (MR02)'"
+                  "Value": "'Biến động doanh thu từ tháng 5 sang tháng 6 (MR02)'"
                 }
               }
             },
@@ -232,7 +232,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tổng doanh thu giảm do ít hơn 1 ngày lịch & sản lượng giảm đầu hè · Dùng nút góc phải về MR03'"
+                  "Value": "'Trọn tháng 5 và 6 của năm chọn gần nhất · Theo quận và hãng'"
                 }
               }
             },
