@@ -540,7 +540,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'T1 cộng mọi phương thức trong tháng · Không áp dụng lọc biểu phí'"
+                  "Value": "'Tỷ trọng theo tháng · Không lọc theo hồ sơ · Nhấp phải tháng để xem chuyến'"
                 }
               }
             },

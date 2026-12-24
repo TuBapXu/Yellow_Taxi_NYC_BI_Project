@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "8ed31ad71bb1503e5b7f",
   "position": {
-    "x": 12,
-    "y": 608,
+    "x": 1237,
+    "y": 10,
     "z": 16,
-    "height": 46,
-    "width": 200,
+    "height": 57,
+    "width": 204,
     "tabOrder": 16
   },
   "visual": {
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'TOP N'"
+                  "Value": "'TOP TUYẾN'"
                 }
               }
             },
@@ -163,6 +163,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "isHidden": true
+  }
 }

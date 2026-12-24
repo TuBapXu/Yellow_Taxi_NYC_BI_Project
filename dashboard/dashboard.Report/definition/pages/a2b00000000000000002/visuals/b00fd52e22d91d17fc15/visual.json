@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "b00fd52e22d91d17fc15",
   "position": {
-    "x": 12,
-    "y": 475,
-    "z": 55,
-    "height": 34,
-    "width": 96,
-    "tabOrder": 55
+    "z": 61,
+    "tabOrder": 61,
+    "x": 178,
+    "y": 604,
+    "width": 34,
+    "height": 36
   },
   "visual": {
     "visualType": "actionButton",
@@ -67,7 +67,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFF8DC'"
+                      "Value": "'#FFF4CC'"
                     }
                   }
                 }
@@ -130,7 +130,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#DEC97A'"
+                      "Value": "'#EAC963'"
                     }
                   }
                 }
@@ -173,7 +173,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa ngày'"
+                  "Value": "'×'"
                 }
               }
             },
@@ -198,7 +198,7 @@
             "bold": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa ngày ở P2 và P3, giữ năm và tháng'"
+                  "Value": "'Bỏ riêng ngày đã chọn trên P2 và P3'"
                 }
               }
             }
@@ -343,6 +343,5 @@
         }
       ]
     }
-  },
-  "isHidden": true
+  }
 }

@@ -3,9 +3,9 @@
   "name": "5008dd5eacce9695a3f1",
   "position": {
     "x": 12,
-    "y": 514,
+    "y": 650,
     "z": 15,
-    "height": 50,
+    "height": 53,
     "width": 200,
     "tabOrder": 15
   },
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'HÃNG'"
+                  "Value": "'HÃNG   ·   P1–P3'"
                 }
               }
             },
@@ -108,6 +108,5 @@
       "fieldChanges": true,
       "filterChanges": true
     }
-  },
-  "isHidden": true
+  }
 }

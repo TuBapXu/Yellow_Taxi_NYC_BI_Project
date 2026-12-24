@@ -1,32 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
-  "displayName": "Đặt lại · Tổng quan",
+  "displayName": "Đặt lại lọc riêng · Tổng quan",
   "name": "bm_reset_p1",
   "options": {
     "applyOnlyToTargetVisuals": true,
     "targetVisualNames": [
-      "06fbbe6e92dfe986ef30",
-      "2f40a5a2e29eea2de802",
+      "75340b4e75a421f897e3",
       "317a4ff14f963b024bd3",
-      "aa581989e459cd0a5055",
-      "db3fb2f70fce6e7bdd3d",
-      "c08174c237bc8b86230d",
-      "9502f681f72e95e41128",
-      "66997f1e1fd32738706a",
-      "4334c1a0cbe6549171ea",
-      "035e0f0dab6b055cf986",
-      "a6c342bbd0dc7dea06a9",
-      "2a2a96357ec00e0bb37d",
-      "aa46fbf9469d2f7b620c",
-      "22c1d0619a2a26084719",
-      "a5a80d7718fc7e6d6a39",
-      "57931b4fd394ed7f61cc",
-      "5bba29f6c641f87d9f17",
-      "02c2fc921b286fe1de98",
-      "e5b42cab4540ce4c666f",
-      "bf0871bd6cc2e1ddfbd2",
-      "5a42e448ab7d05095667"
-    ]
+      "06fbbe6e92dfe986ef30"
+    ],
+    "suppressActiveSection": true,
+    "suppressDisplay": true
   },
   "explorationState": {
     "version": "1.0",
@@ -34,119 +18,7 @@
     "sections": {
       "387ad7740016496eb658": {
         "visualContainers": {
-          "06fbbe6e92dfe986ef30": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  }
-                ],
-                "merge": {
-                  "general": [
-                    {
-                      "properties": {
-                        "filter": {
-                          "filter": {
-                            "Version": 2,
-                            "From": [
-                              {
-                                "Name": "f",
-                                "Entity": "FP_P1_MoM",
-                                "Type": 0
-                              }
-                            ],
-                            "Where": [
-                              {
-                                "Condition": {
-                                  "In": {
-                                    "Expressions": [
-                                      {
-                                        "Column": {
-                                          "Expression": {
-                                            "SourceRef": {
-                                              "Source": "f"
-                                            }
-                                          },
-                                          "Property": "FP_P1_MoM trường"
-                                        }
-                                      }
-                                    ],
-                                    "Values": [
-                                      [
-                                        {
-                                          "Literal": {
-                                            "Value": "'''_Measures''[Revenue Net MoM %]'"
-                                          }
-                                        }
-                                      ]
-                                    ]
-                                  }
-                                },
-                                "Annotations": {
-                                  "filterExpressionMetadata": {
-                                    "expressions": [
-                                      {
-                                        "Column": {
-                                          "Expression": {
-                                            "SourceRef": {
-                                              "Entity": "FP_P1_MoM"
-                                            }
-                                          },
-                                          "Property": "FP_P1_MoM"
-                                        }
-                                      }
-                                    ],
-                                    "decomposedIdentities": {
-                                      "values": [
-                                        [
-                                          {
-                                            "0": [
-                                              {
-                                                "Literal": {
-                                                  "Value": "'''_Measures''[Revenue Net MoM %]'"
-                                                }
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      ],
-                                      "columns": [
-                                        {
-                                          "value": {
-                                            "Column": {
-                                              "Expression": {
-                                                "SourceRef": {
-                                                  "Entity": "FP_P1_MoM"
-                                                }
-                                              },
-                                              "Property": "FP_P1_MoM trường"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    },
-                                    "valueMap": [
-                                      {
-                                        "0": "Revenue Net MoM %"
-                                      }
-                                    ]
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "2f40a5a2e29eea2de802": {
+          "75340b4e75a421f897e3": {
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
@@ -275,7 +147,7 @@
               }
             }
           },
-          "aa581989e459cd0a5055": {
+          "06fbbe6e92dfe986ef30": {
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
@@ -283,133 +155,107 @@
                   {
                     "object": "general",
                     "property": "selfFilter"
-                  },
-                  {
-                    "object": "general",
-                    "property": "filter"
                   }
-                ]
-              }
-            }
-          },
-          "db3fb2f70fce6e7bdd3d": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  },
-                  {
-                    "object": "general",
-                    "property": "filter"
-                  }
-                ]
-              }
-            }
-          },
-          "c08174c237bc8b86230d": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "9502f681f72e95e41128": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "66997f1e1fd32738706a": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "4334c1a0cbe6549171ea": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "035e0f0dab6b055cf986": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "a6c342bbd0dc7dea06a9": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "2a2a96357ec00e0bb37d": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "aa46fbf9469d2f7b620c": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "22c1d0619a2a26084719": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "a5a80d7718fc7e6d6a39": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "57931b4fd394ed7f61cc": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "5bba29f6c641f87d9f17": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "02c2fc921b286fe1de98": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "e5b42cab4540ce4c666f": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "bf0871bd6cc2e1ddfbd2": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "5a42e448ab7d05095667": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
+                ],
+                "merge": {
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "f",
+                                "Entity": "FP_P1_MoM",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "f"
+                                            }
+                                          },
+                                          "Property": "FP_P1_MoM trường"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "'''_Measures''[Revenue Net MoM %]'"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                },
+                                "Annotations": {
+                                  "filterExpressionMetadata": {
+                                    "expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Entity": "FP_P1_MoM"
+                                            }
+                                          },
+                                          "Property": "FP_P1_MoM"
+                                        }
+                                      }
+                                    ],
+                                    "decomposedIdentities": {
+                                      "values": [
+                                        [
+                                          {
+                                            "0": [
+                                              {
+                                                "Literal": {
+                                                  "Value": "'''_Measures''[Revenue Net MoM %]'"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      ],
+                                      "columns": [
+                                        {
+                                          "value": {
+                                            "Column": {
+                                              "Expression": {
+                                                "SourceRef": {
+                                                  "Entity": "FP_P1_MoM"
+                                                }
+                                              },
+                                              "Property": "FP_P1_MoM trường"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "valueMap": [
+                                      {
+                                        "0": "Revenue Net MoM %"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             }
           }

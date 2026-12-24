@@ -1,7 +1,7 @@
-# Bản Thiết Kế Nâng Cấp Hệ Thống Dashboard Power BI — NYC Yellow Taxi (v2.0)
+# Bản Thiết Kế Nâng Cấp Hệ Thống Dashboard Power BI — NYC Yellow Taxi (v2.1)
 
-> **Phiên bản 2.0 · Đính chính ngày 24/12/2026.** Kho `DW_DB` chứa 108.870.632 dòng Fact từ 36 tệp. Kỳ phân tích 2021–2023 có 108.869.708 chuyến theo ngày đón.
-> **Phạm vi** gồm các câu hỏi cơ bản và mở rộng của `CSC12107 — cq_BI_PROJECT_LAB_2627.pdf`, cùng trang giám sát ETL (P5). [Báo cáo đối soát chính thức](./verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md) ghi kết quả kiểm thử và sai khác.
+> **Phiên bản 2.1 · Bộ lọc và chi tiết chuyến theo tháng.** Kho `DW_DB` chứa 108.870.632 dòng Fact từ 36 tệp. Kỳ phân tích 2021–2023 có 108.869.708 chuyến theo ngày đón.
+> **Phạm vi** gồm các câu hỏi cơ bản và mở rộng của `CSC12107 — cq_BI_PROJECT_LAB_2627.pdf`, cùng trang giám sát ETL (P5). [Báo cáo đối soát chính thức](./verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md) ghi kết quả kiểm thử phiên bản 2.1 và giữ lại số liệu đối chứng của phiên bản 2.0.
 > **Tài liệu tham chiếu** gồm [bảng màu](./powerbi_theme_nyc_yellow_taxi.json) và [sáu ảnh thiết kế ban đầu](./dashboard_mockups/). Các ảnh minh họa giữ bố cục gốc. Mục 4 ghi phương án triển khai trong [dự án Power BI](../dashboard/dashboard.pbip).
 
 ---
@@ -13,7 +13,7 @@ Bản v2.0 kế thừa cách phân công câu hỏi và cách tính chỉ số t
 | Khía cạnh | Bản v1.0 (Trước nâng cấp) | Bản v2.0 (Nâng cấp BA/DA chuyên sâu) | Giá trị mang lại |
 | :--- | :--- | :--- | :--- |
 | **Bảng màu & Nhận diện** | Xanh dương công sở (`#257DE0`) + 8 màu cầu vồng | **Kem ấm `#FDFBF2` + Vàng NYC Taxi `#F5C518` + Xám trung tính `#C8C9CC`** + Ô-liu `#6F7F3C` & Hổ phách `#E59A4B` | Đúng nhận diện NYC Yellow Taxi; áp dụng *Pre-attentive Highlight* (chỉ tô Vàng Top 1/đỉnh để mắt tập trung tức thì) |
-| **Điều hướng trang** | Thanh tab nằm ngang trên Header | **Thanh Sidebar cố định bên trái (`224 px`)** chia 2 nhóm: *Phân tích & Vận hành (P1–P5)* và *OLAP Drill-through (D1)* | Gọn không gian dọc cho biểu đồ, cảm giác như sản phẩm BI SaaS thực thụ |
+| **Điều hướng trang** | Tab ngang trên đầu trang | Thanh bên rộng 224 px gồm P1–P5, bộ lọc chung và mốc cập nhật kho. | Các bộ lọc riêng nằm ở góc trên phải. Hai trang D1, D2 mở từ điểm dữ liệu. |
 | **Chống trùng biểu đồ** | Lặp 3× Line, 3× Matrix, 3× Table, 2× 100% Stacked Column | **20+ hình thức trực quan khác biệt hoàn toàn giữa 6 trang** (Waterfall Bridge, NYC PostGIS Map, Combo Bar+Dot, Quadrant Scatter, Treemap 3 cấp, Diverging MoM, Stacked Area Stream...) | Mỗi trang có 1 "dấu ấn thị giác" riêng, không trùng lặp nội dung hay kiểu biểu đồ |
 | **Giải mã MR02 & MR03** | Cột chồng 7–8 màu khó đọc chênh lệch tuyệt đối | **Waterfall Bridge** kèm bookmark đổi sang tháng 5 và 6, đóng khung T5–T6 trên ma trận nhiệt | Cước cơ bản chiếm **4,90 USD/chuyến (69,1%)** trong mức tăng bình quân 7,09 USD/chuyến |
 | **Tuyến lộ trình CB07** | Bảng văn bản thuần | **Combo Horizontal Bar + Dual-Dot Overlay** (cột = Số chuyến, chấm Ô-liu = Vận tốc, thoi Hổ phách = `$/Chuyến`) + Top-N động | Thể hiện đồng thời 3 chiều định lượng trên cùng 1 visual (lấy cảm hứng từ mẫu thiết kế nhóm chọn) |
@@ -30,6 +30,7 @@ Bản v2.0 kế thừa cách phân công câu hỏi và cách tính chỉ số t
 | **Hành vi, Thanh toán & Biểu phí** | **P4** | Chuyên viên Phân tích | `CB03`, `CB05`, `MR01` | Roll-up/Drill-down (`Tháng → Quận`; `Nhóm khách → Biểu phí → Cự ly`), Cross-filter |
 | **Giám sát Pipeline ETL & DataOps** | **P5** | Kỹ sư Dữ liệu / GV | **Nâng cao (DataOps)** — theo dõi lịch sử nạp, hiệu năng block, SHA-256 & DQ | Roll-up/Drill-down (`Pipeline → Lượt chạy → Block → Tệp`), Slicer Pipeline & Schema v1/v2 |
 | **Hồ sơ Chi tiết Khu vực** *(ẩn trên menu)* | **D1** | Cả 3 nhóm | **OLAP Drill-through** (không tranh sở hữu yêu cầu) | Kế thừa toàn bộ bộ lọc từ `P2`/`P3` theo `dim_zone[ZoneLabel]` + nút `← Quay lại` |
+| **Chi tiết chuyến** (ẩn trên menu) | **D2** | Phân tích và vận hành | Drill-through theo tháng đón | Dữ liệu từng chuyến từ PostgreSQL, có thể thu hẹp theo ngày, thanh toán và hãng. |
 | **Tooltip Tháng** *(trang ẩn 240×184, ban đầu 320×240)* | **T1** | Dùng chung | Tooltip ngữ cảnh đa chỉ số khi rê chuột lên trục Tháng | Tự động hiển thị `Trips`, `Revenue Net`, `MoM %`, `YoY %`, `Avg $/Trip`, `DQ Clean %` |
 
 ---
@@ -52,33 +53,29 @@ Bản v2.0 kế thừa cách phân công câu hỏi và cách tính chỉ số t
 | **Màu ngữ nghĩa (Tăng / Giảm)** | `#2B8A4B` · `#D04A3F` | Tăng trưởng dương/âm (`YoY`, `MoM`, `Net Flow`), trạng thái `SUCCESS`/`FAILED` trên P5 |
 | **Thang nhiệt tuần tự (Heatmap)** | `#FAF8EE → #FCE484 → #F5C518 → #D99200` | Ma trận Doanh thu (P2), Heatmap 7×24h (P3), mật độ bản đồ PostGIS |
 
-### 2.2. Khung bố cục chuẩn `1600 × 900` (16:9) với Thanh Sidebar bên trái
+### 2.2. Bố cục 1600 × 900 và phạm vi bộ lọc
 
-```text
-┌──────────────────┬────────────────────────────────────────────────────────────────┐
-│  [NYC] YELLOW    │  TIÊU ĐỀ TRANG  [Badge]      [Năm▾] [Tháng▾] [Riêng▾] [☰][↺][i]│
-│   TAXI BI        ├────────────────────────────────────────────────────────────────┤
-│                  │  [ KPI 1 ★ ]   [ KPI 2 ]   [ KPI 3 ★ ]   [ KPI 4 ]   [ KPI 5 ] │
-│ PHÂN TÍCH        ├───────────────────────────────────────┬────────────────────────┤
-│ ▌ Tổng quan (P1) │                                       │                        │
-│   Doanh thu (P2) │           VISUAL TRỌNG TÂM            │       VISUAL 2         │
-│   Không gian(P3) │        (Góc trên trái — lớn)          │                        │
-│   Hành vi   (P4) ├───────────────────────────────────────┼────────────────────────┤
-│   Giám sát  (P5) │                                       │                        │
-│                  │              VISUAL 3                 │       VISUAL 4         │
-│ DRILL-THROUGH    │                                       │                        │
-│   Chi tiết  (D1) ├───────────────────────────────────────┴────────────────────────┤
-│ [● DW_DB 36/36]  │  Chú thích kỳ báo cáo & nguồn dữ liệu (mart A1–A7 / meta)      │
-└──────────────────┴────────────────────────────────────────────────────────────────┘
-```
+Thanh bên rộng 224 px. Dưới danh sách P1–P5 là các bộ lọc có tác dụng liên trang. Phía trên bên phải là bộ lọc riêng. D1 và D2 giữ ngữ cảnh drill-through, các lựa chọn bổ sung ở đây không ghi ngược về trang gốc.
 
-- **Cách dựng Sidebar trái trong Power BI Desktop (100% native):** Tạo 1 hình chữ nhật (`Shape`, fill `#F8F4E6`, width `224 px`), đặt **Page Navigator** dọc (`Grid layout: 5 rows × 1 column`) kèm **Default/Hover/Selected fill** là `#FFF5C2` + viền trái `#F5C518`, hoặc dùng 5 **Action Buttons (Page navigation)** để kiểm soát icon + dòng phụ đề cực sắc nét. Sau khi hoàn thiện ở P1, **Duplicate page** sang P2–P5 để giữ vị trí khớp từng pixel.
+| Trang | Dùng chung ở thanh bên | Dùng riêng ở góc trên phải |
+| --- | --- | --- |
+| P1 · Tổng quan | Năm, tháng, quận, hãng | Khu vực đón, chỉ số xu hướng và chỉ số tăng trưởng tháng |
+| P2 · Doanh thu | Năm, tháng, quận, ngày, hãng | Khu vực đón và thứ trong tuần |
+| P3 · Không gian | Năm, tháng, quận, ngày, hãng | Vai trò đón/trả, chỉ số theo giờ và số tuyến đứng đầu |
+| P4 · Hành vi | Năm, tháng | Biểu phí, nhóm khách và cự ly, áp dụng cho hồ sơ chuyến |
+| P5 · Giám sát ETL | Năm, tháng chỉ tác động đến chất lượng chuyến trên 5.3 | Pipeline, trạng thái lượt chạy và phiên bản cấu trúc tệp |
+| D1 · Chi tiết khu vực | Nhận điều kiện trang gốc. Năm và tháng bổ sung chỉ áp dụng tại D1 | Số điểm đến đứng đầu, hãng và ngày đón |
+| D2 · Chi tiết chuyến | Nhận tháng đón và ngữ cảnh từ điểm đã chọn | Ngày đón, thanh toán và hãng |
+
+**Xóa lọc chung** đặt lại các lựa chọn có trên thanh bên của trang đang mở và đồng bộ thay đổi sang các trang cùng dùng chúng. **↺ Lọc riêng** đặt lại các điều khiển góc phải của trang hiện tại. Trên P2 và P3, bấm **×** cạnh ngày để bỏ riêng ngày khi đổi kỳ. Khi xem D1 hoặc D2, dùng **← Quay lại** để trở về trang gốc.
+
+**Cập nhật kho** hiển thị thời điểm công bố gần nhất của các tệp có trạng thái `PUBLISHED` trong `meta.file_manifest` tại lần nhập dữ liệu gần nhất. Các bộ lọc không làm thay đổi mốc này. Sau một đợt ETL mới, cần **Refresh** mô hình để cập nhật thẻ và các bảng tổng hợp.
 
 ---
 
 ## 3. Kiến trúc mô hình ngữ nghĩa Power BI trên `DW_DB`
 
-Power BI nhập dữ liệu từ PostgreSQL (`DW_DB`) ở chế độ **Import**, gồm 7 bảng tổng hợp và các bảng chiều của `mart`, 5 bảng chiều của `dds` và 5 bảng/view `meta`. Bảng `FactTaxiTrip` chỉ dùng để đối chứng ngoài Power BI. Sơ đồ dưới tóm tắt [quan hệ trong mô hình](../dashboard/dashboard.SemanticModel/definition/relationships.tmdl).
+Mô hình kết hợp **Import** và **DirectQuery**. Các bảng tổng hợp A1–A7, các chiều và dữ liệu giám sát ETL được nhập vào mô hình. Riêng [TripDetail](../dashboard/dashboard.SemanticModel/definition/tables/TripDetail.tmdl) truy vấn trực tiếp từ PostgreSQL. Chiều tháng lọc bảng chuyến qua `dim_date[DateKey]` → `TripDetail[PickupDateKey]`. Khóa ngày đón quyết định kỳ phân tích, kể cả khi ngày đón lệch tháng của tệp nguồn.
 
 ```mermaid
 flowchart LR
@@ -116,6 +113,10 @@ flowchart LR
     DR --> A6
     DS --> A1 & A2 & A3 & A5 & A6 & A7
     M1 & M3 --> M2
+    TD["TripDetail · DirectQuery · dds.FactTaxiTrip"]
+    DD --> TD
+    DZ --> TD
+    DS --> TD
 ```
 
 **Lưu ý tránh lỗi vòng lặp mô hình (Circular Dependency) khi nối quan hệ trong Power BI:**
@@ -128,7 +129,7 @@ flowchart LR
 
 ## 4. Thiết kế từng trang và phương án triển khai
 
-Thiết kế gốc dùng New Card. Bản triển khai sử dụng `card` cho các KPI. Ba bộ lọc đầu trang có vị trí thống nhất và trường lọc theo nghiệp vụ của từng trang.
+Thẻ KPI dùng `card`. Các bộ lọc riêng từng trang nằm trong vùng bên phải tiêu đề. Các ảnh dưới đây là thiết kế ban đầu, xem mục 2.2 để xác định vị trí hiện tại.
 
 ### Trang 1 (`P1`) — Tổng quan Điều hành & Tăng trưởng (`CB01`, `CB08`, `MR04` + Tooltip `T1`)
 
@@ -158,7 +159,7 @@ Thiết kế gốc dùng New Card. Bản triển khai sử dụng `card` cho cá
 
 | Mã | Loại Visual Power BI | Nguồn | Trục & Giá trị (DAX) | OLAP & Tương tác |
 | :---: | :--- | :---: | :--- | :--- |
-| **KPI** | 4 thẻ | `A1` | `[Revenue Net]`, `[Avg Revenue per Trip]`, `[Fare per Mile]`, `[May vs Jun Delta %]` | Ngày và hãng nằm trong bộ lọc nâng cao, đồng bộ P2–P3. Ngày dùng danh sách thả xuống thay cho `Between` trong thiết kế gốc. KPI tháng 5–6 áp dụng quy tắc MR02. |
+| **KPI** | 4 thẻ | `A1` | `[Revenue Net]`, `[Avg Revenue per Trip]`, `[Fare per Mile]`, `[May vs Jun Delta %]` | Ngày đồng bộ P2–P3, hãng đồng bộ P1–P3. MR02 và MR03 tính trọn kỳ, bỏ ngày và thứ trong tuần. |
 | **2.1a / 2.1b** | **Waterfall**, chuyển bằng bookmark | `A1` + `fare_driver_bridge` | **MR03** so sánh cả năm 2023 với 2022. **MR02** trừ doanh thu tháng 5 khỏi tháng 6 của năm gần nhất trong tập chọn. Cả hai phân rã 7 mục, gồm phần điều chỉnh. | Cả hai nhận quận và hãng, bỏ lọc tháng và ngày. MR03 bỏ thêm lọc năm. Tăng xanh, giảm đỏ. |
 | **2.2** | **Stacked Bar Chart (Quận × Hãng)** | `A1` | `dim_zone[BoroughName]` → `dim_zone[ZoneLabel]`, `DimVendor[VendorName]`, `[Revenue Net]` | Giữ nhóm `Unknown` như KPI và 2.3. Nhóm này đóng góp 46.684.300,92 USD trong kỳ. Xem theo giờ ở 3.3. |
 | **2.3** | **Matrix Heatmap (Quận × Tháng)** | `A1` | Hàng `BoroughName` → `ZoneLabel`, cột `year_number` → `month_number`, giá trị `[Revenue Net]` gồm cả `Unknown`. Bản gốc yêu cầu viền T5–T6. Bản triển khai nhấn bằng màu chữ `[Comparison Month Ink]`. | Roll-up và drill-down trên hai trục. Tại cấp khu vực có thể mở D1. |
@@ -191,7 +192,7 @@ Thiết kế gốc dùng New Card. Bản triển khai sử dụng `card` cho cá
 
 | Mã | Loại Visual Power BI | Nguồn | Trục & Giá trị (DAX) | OLAP & Tương tác |
 | :---: | :--- | :---: | :--- | :--- |
-| **KPI** | 4 thẻ | `A5`, `A7` | `[Tip Rate Profile %]`, `[Avg Speed Profile mph]`, `[Credit Card Share %]` (`A7`), `[Avg Distance Profile]` & `[Avg Passengers Profile]` | Slicer **Biểu phí** lọc `4.2–4.4` (không lọc `4.1`) |
+| **KPI** | 4 thẻ | `A5`, `A7` | `[Tip Rate Profile %]`, `[Avg Speed Profile mph]`, `[Credit Card Share %]` (`A7`), `[Avg Distance Profile]` & `[Avg Passengers Profile]` | Biểu phí, nhóm khách, cự ly chỉ lọc hồ sơ chuyến A5. Biểu đồ 4.1 và KPI thẻ dùng A7. |
 | **4.1** | **Cột chồng 100%** theo lựa chọn đã thống nhất, thay biểu đồ vùng 100% ban đầu | **`A7`** | `dim_month[year_month]` → `dim_zone[BoroughName]`, phân nhóm `DimPaymentType`, giá trị `[Payment Trips]` | Giữ trục Tháng → Quận. Tooltip T1 nhận đúng tháng và hiển thị tổng tháng của các phương thức. |
 | **4.2** | **Quadrant Bubble Scatter Plot** | `A5` | Mỗi điểm là một biểu phí. Trục X là `[Tip Rate Profile %]`, trục Y là `[Avg Speed Profile mph]`, kích thước theo `[Trips Profile]`. 4.2 và 4.4 loại `Group ride` và nhóm không xác định. | `[Reference Tip]` và `[Reference Speed]` là trung bình cộng của các nhóm đang chọn có chuyến, mỗi nhóm một trọng số bằng nhau. Chọn điểm để lọc 4.3 và 4.4. |
 | **4.3** | **Hierarchy Treemap (3 cấp)** | `A5` | Group: **`DimPassengerGroup` → `DimRateCode` → `DimDistanceBand`**; Values: `[Trips Profile]`; Tooltip: `[Avg Revenue per Trip Profile]`, `[Avg Distance Profile]` | **Roll-up / Drill-down 3 cấp** thay thế hoàn toàn Matrix trùng lặp của v1.0 |
@@ -211,7 +212,7 @@ Thiết kế gốc dùng New Card. Bản triển khai sử dụng `card` cho cá
 | **KPI** | 5 thẻ | `meta.*` | `[ETL Pass Label]` (3 / 3 PASS), `[ETL Published Files Label]` (36 / 36), `[ETL Total Fact Rows]` (108.870.632), `[ETL Latest Inc Label]` (42,3 phút), `[ETL Active Rules Label]` (26 quy tắc) khi chưa lọc. | Pipeline và trạng thái lọc lượt chạy. Schema lọc tệp. Tập rỗng hiện “Không có lượt chạy” hoặc “Không có tệp”. Chỉ hiện PASS khi có ít nhất một lượt và tất cả đều thành công. |
 | **5.1** | **Thanh ngang so sánh thời lượng** | `meta.pipeline_step_run` và `meta.v_pipeline_run_summary` | Phân cấp Pipeline → Lượt chạy → Block → Tệp, thời lượng `[ETL Step Duration Min]`, chú giải phân biệt lượt chạy. | Thiết kế gốc yêu cầu nhấn xanh `quality_audit_and_tests` để so sánh 16,2 và 3,0 phút. Cột `run_series` tách riêng bước này của lượt 3 để nhấn xanh, thời lượng vẫn tính từ thời điểm bắt đầu và kết thúc thực tế. Mở tới `file_id` khi có dữ liệu tệp. |
 | **5.2** | **Clustered Column (36-File Manifest Timeline)** | `meta.file_manifest` | Trục X dùng `file_id` theo thứ tự 36 tệp từ 01/2021 đến 12/2023, giá trị `[ETL Total Fact Rows]`. Màu theo đợt & schema (`Full v1` Xám, `Full v2` Xám ô-liu, `Incremental` Vàng) | Vạch chia mốc đổi tên cột `Airport_fee` (T02/2023) & mốc chuyển sang Incremental |
-| **5.3** | **Area-Line Chart (DQ Health Trend)** | `A1` | `[DQ Issue Rate %]` tính theo tổng số chuyến có cờ chia tổng số chuyến. Phân cấp Năm → Tháng. | Độc lập với bộ lọc ETL. Tỷ lệ này phản ánh chất lượng chuyến trong kỳ. |
+| **5.3** | **Area-Line Chart (DQ Health Trend)** | `A1` | `[DQ Issue Rate %]` tính theo tổng số chuyến có cờ chia tổng số chuyến. Phân cấp Năm → Tháng. | Nhận năm, tháng dùng chung và độc lập với bộ lọc ETL. |
 | **5.4** | **Audit Table + Watermark Status Banner** | `meta.v_pipeline_run_summary` + `meta.etl_watermark` | Cột: `run_id`, đợt nạp, `run_status` (màu chữ và nền ô theo trạng thái, thiết kế gốc dùng nhãn bo tròn), `success_steps`, `total_rows_out`, `total_quarantine_rows`, `[ETL Run Duration Formatted]`, `finished_at`; Banner đáy hiển thị `LSET` và trạng thái `active_run_id` | Bấm chọn 1 `run_id` → **Filter** biểu đồ `5.1` để soi từng bước của phiên đó |
 
 ---
@@ -233,6 +234,14 @@ Thiết kế gốc dùng New Card. Bản triển khai sử dụng `card` cho cá
 
 ---
 
+### Trang D2 · Chi tiết chuyến theo tháng
+
+**D2 · Chi tiết chuyến** nhận tháng từ `dim_month[year_month]`. Trên P1, nhấp chuột phải vào một cột tháng ở biểu đồ 1.1 hoặc 1.3 rồi chọn **Truy xuất nguồn gốc → Chi tiết chuyến**. Nếu biểu đồ đang ở cấp năm hoặc quý, đi xuống cấp tháng trước. Cũng có thể dùng điểm dữ liệu ở cấp tháng trên P4.1, P5.3 và D1.1. Khi chọn một phần cột trên P4.1, ngữ cảnh có thể bao gồm cả phương thức thanh toán.
+
+Mỗi dòng ứng với một `TripKey`, gồm ngày giờ đón và trả theo phút, khu vực, số khách, khoảng cách, thời lượng, tổng tiền, tiền boa, thanh toán và hãng. D2 dùng **DirectQuery** đọc [`mart.v_trip_detail`](../dbt_project/models/marts/bi/v_trip_detail.sql) trên PostgreSQL `DW_DB`. View này nối `dds.FactTaxiTrip` với các bảng chiều và dùng quyền đọc của người truy vấn. Với kho đã nạp, tạo view bằng `dbt run --select v_trip_detail --profiles-dir .` trong thư mục `dbt_project` của môi trường dbt. Khi dựng mới, bước `tag:bi_mart` đã bao gồm view này. Máy xem cần kết nối được cơ sở dữ liệu và có quyền đọc Fact cùng các bảng chiều. Giới hạn thêm theo ngày để giảm thời gian truy vấn. Sau khi ETL cập nhật dữ liệu, số liệu trực tiếp có thể khác số tổng đã nhập cho đến khi làm mới mô hình.
+
+**Kiểm tra trên dữ liệu 03/2022.** Từ P1 với các bộ lọc khác đã xóa, so sánh số chuyến với 3.627.891 và doanh thu thuần với 75.046.179,62 USD. Thu hẹp về 01/03/2022 để đối chiếu 113.959 chuyến. Mã `202203000000001` có điểm đón Flatiron, điểm trả Seaport và tổng tiền 13,80 USD.
+
 ## 5. Tổng hợp kỹ thuật OLAP và tính năng nâng cao
 
 | Kỹ thuật OLAP / Power BI | Vị trí triển khai cụ thể | Mục đích phân tích |
@@ -241,11 +250,11 @@ Thiết kế gốc dùng New Card. Bản triển khai sử dụng `card` cho cá
 | **Drill-through** | `2.3` (P2), `3.1` và `3.4` (P3) → `D1` theo `dim_zone[ZoneLabel]` (`Keep all filters`) | Phân biệt 266 khóa khu vực, gồm các khu vực trùng tên. |
 | **Field Parameters** | `1.1` (`Chuyến \| Khách`) · `1.3` (`Doanh thu \| Chuyến`) · `3.3` (`Doanh thu giờ \| Chuyến giờ`) | Giảm số lượng biểu đồ dư thừa, tăng mật độ thông tin mà vẫn giữ trang thoáng |
 | **Slicer Vai trò động** | `3.1` & `3.2`: Toggle `[Đón khách \| Trả khách]` qua bảng ngắt kết nối `role_selector` | Đổi toàn bộ bản đồ PostGIS & Heatmap 7×24h giữa chiều Đón và chiều Trả trong 1 cú click |
-| **Bookmark và đặt lại** | `2.1` chuyển giữa MR03 và MR02. Menu trên giữ bộ lọc chung, nút ↺ và menu dưới đặt lại theo trang đích. | Thiết kế gốc đặt lại toàn bộ. Bản triển khai đặt lại các slicer trên trang đích, gồm các bộ lọc đồng bộ của trang đó. D1 giữ ngữ cảnh nguồn. |
+| **Bookmark và đặt lại** | P2 chuyển giữa MR03 và MR02. Thanh bên xóa lọc chung, góc phải đặt lại lọc riêng. | Nút × trên P2, P3 chỉ xóa ngày. |
 | **Dynamic Top-N Parameter** | `3.4` và `D1.3` dùng `TopN_Parameter` (5, 8, 10, 15, 20) | Hai lựa chọn độc lập. Mặc định P3 là 10 tuyến và D1 là 8 điểm đến. |
 | **Report Tooltip Page T1** | `1.1`, `1.2`, `1.3`, `2.3`, `4.1`, `D1.1` | Tiêu đề động và sáu KPI căn giữa trong khung 240 × 184. Khi thiếu kỳ so sánh, MoM/YoY hiện “Không đủ kỳ”. |
 | **Conditional Highlight** | `1.1`, `1.3`, `2.3`, `3.2`, `3.4`, `4.4`, `5.1` | Tự động tô Vàng Top #1 / Xanh–Đỏ âm dương / thang nhiệt tuần tự |
-| **Sync Slicers** | Năm và số tháng đồng bộ P1–P4. Quận đồng bộ P1–P3, mở rộng từ P2–P3 ban đầu. Ngày và hãng đồng bộ P2–P3. | Đóng bộ lọc nâng cao vẫn giữ lựa chọn. Khi ngày nằm ngoài kỳ, bấm × ở ngày hoặc chọn lại ngày thuộc kỳ. |
+| **Sync Slicers** | Năm và tháng P1–P5, quận và hãng P1–P3, ngày P2–P3. | Nhóm riêng của mỗi trang giữ trạng thái độc lập. |
 
 ---
 

@@ -1,35 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
-  "displayName": "Đặt lại · Doanh thu & Giá",
+  "displayName": "Đặt lại lọc riêng · Doanh thu & Giá",
   "name": "bm_reset_p2",
   "options": {
     "applyOnlyToTargetVisuals": true,
     "targetVisualNames": [
-      "04b54324698c731422ea",
+      "bff4aa2eedb9e134f26b",
+      "5bb2044c07f5b0f8c936",
       "21ce2b8380522fda174c",
-      "9ac44505e36fc84a824e",
-      "a5cb9e570bb1bbf3a59c",
-      "b0a588fb2acec97e1f87",
-      "def36bbd1480ad982e8c",
-      "01d813ae78a7e45847e7",
-      "b7c0149f20847070d26c",
-      "87395e3a3f691af29838",
-      "9a7b5d400ef3370c7f15",
-      "98119bb3116aa82d04fd",
-      "e9960c867d4dd11b6711",
-      "be7c922c0af08ffbf3dc",
-      "3c0b6ce2025826f02a23",
-      "e57cd6a0ba9a48052070",
-      "f3b7d6f1e152957687de",
-      "3df064769918a9e0a4b7",
-      "4da1d650c7c04f2b82ee",
-      "b00fd52e22d91d17fc15",
-      "33a71487177ab28dc61d",
-      "0dd47cba71f9a2990d44",
-      "408ee38244f83f733db1",
-      "6ea0b0d52562c7bc39c9",
-      "14f15b7bb023d8d49ca2"
-    ]
+      "b0a588fb2acec97e1f87"
+    ],
+    "suppressActiveSection": true
   },
   "explorationState": {
     "version": "1.0",
@@ -37,7 +18,24 @@
     "sections": {
       "a2b00000000000000002": {
         "visualContainers": {
-          "04b54324698c731422ea": {
+          "bff4aa2eedb9e134f26b": {
+            "singleVisual": {
+              "visualType": "slicer",
+              "objects": {
+                "remove": [
+                  {
+                    "object": "general",
+                    "property": "selfFilter"
+                  },
+                  {
+                    "object": "general",
+                    "property": "filter"
+                  }
+                ]
+              }
+            }
+          },
+          "5bb2044c07f5b0f8c936": {
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
@@ -59,195 +57,9 @@
               "visualType": "waterfallChart"
             }
           },
-          "9ac44505e36fc84a824e": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  },
-                  {
-                    "object": "general",
-                    "property": "filter"
-                  }
-                ]
-              },
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "a5cb9e570bb1bbf3a59c": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  },
-                  {
-                    "object": "general",
-                    "property": "filter"
-                  }
-                ]
-              }
-            }
-          },
           "b0a588fb2acec97e1f87": {
             "singleVisual": {
               "visualType": "waterfallChart",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "def36bbd1480ad982e8c": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  },
-                  {
-                    "object": "general",
-                    "property": "filter"
-                  }
-                ]
-              }
-            }
-          },
-          "01d813ae78a7e45847e7": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "b7c0149f20847070d26c": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "87395e3a3f691af29838": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "9a7b5d400ef3370c7f15": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "98119bb3116aa82d04fd": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "e9960c867d4dd11b6711": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "be7c922c0af08ffbf3dc": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "3c0b6ce2025826f02a23": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "e57cd6a0ba9a48052070": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "f3b7d6f1e152957687de": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "3df064769918a9e0a4b7": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "4da1d650c7c04f2b82ee": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "b00fd52e22d91d17fc15": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "33a71487177ab28dc61d": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "0dd47cba71f9a2990d44": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "408ee38244f83f733db1": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "selfFilter"
-                  },
-                  {
-                    "object": "general",
-                    "property": "filter"
-                  }
-                ]
-              },
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "6ea0b0d52562c7bc39c9": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "14f15b7bb023d8d49ca2": {
-            "singleVisual": {
-              "visualType": "actionButton",
               "display": {
                 "mode": "hidden"
               }

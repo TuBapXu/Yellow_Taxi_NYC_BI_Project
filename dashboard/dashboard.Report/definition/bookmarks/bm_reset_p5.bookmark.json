@@ -1,30 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
-  "displayName": "Đặt lại · Giám sát ETL",
+  "displayName": "Đặt lại lọc riêng · Giám sát ETL",
   "name": "bm_reset_p5",
   "options": {
     "applyOnlyToTargetVisuals": true,
     "targetVisualNames": [
       "6e95abb965df74eac173",
       "7bce0d70212022a4c1b7",
-      "e7a8ffdaa90a4b18f587",
-      "e0e572538e6b9c5d064b",
-      "89cbf511ba6ae1dc817c",
-      "cf35be03afacdfddd7e1",
-      "0a1fa25de2b27f9222fc",
-      "1fc7bc574ee83c12f48d",
-      "136b1e3c44c063114278",
-      "297539fbf4e55d57aa79",
-      "431c0a90d7773494de1b",
-      "6a071a227d7502693e41",
-      "72521bb30a45e99bcac4",
-      "937b12b4e33f1313031c",
-      "d176aee01d2ff025f0ee",
-      "0e1df0bd063908c2e173",
-      "d6649c7255445352f199",
-      "218eac0ba583a9aded68",
-      "faaf3c5ee45385db0b52"
-    ]
+      "e7a8ffdaa90a4b18f587"
+    ],
+    "suppressActiveSection": true,
+    "suppressDisplay": true
   },
   "explorationState": {
     "version": "1.0",
@@ -80,110 +66,6 @@
                     "property": "filter"
                   }
                 ]
-              }
-            }
-          },
-          "e0e572538e6b9c5d064b": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "89cbf511ba6ae1dc817c": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "cf35be03afacdfddd7e1": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "0a1fa25de2b27f9222fc": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "1fc7bc574ee83c12f48d": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "136b1e3c44c063114278": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "297539fbf4e55d57aa79": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "431c0a90d7773494de1b": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "6a071a227d7502693e41": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "72521bb30a45e99bcac4": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "937b12b4e33f1313031c": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "d176aee01d2ff025f0ee": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "0e1df0bd063908c2e173": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "d6649c7255445352f199": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "218eac0ba583a9aded68": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "faaf3c5ee45385db0b52": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
               }
             }
           }

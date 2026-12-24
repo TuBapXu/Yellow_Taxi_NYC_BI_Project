@@ -3,10 +3,10 @@
   "name": "9ac44505e36fc84a824e",
   "position": {
     "x": 12,
-    "y": 417,
+    "y": 590,
     "z": 14,
     "height": 53,
-    "width": 200,
+    "width": 160,
     "tabOrder": 14
   },
   "visual": {
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'NGÀY CỤ THỂ'"
+                  "Value": "'NGÀY   ·   P2–P3'"
                 }
               }
             },
@@ -128,6 +128,5 @@
       "filterChanges": true
     },
     "drillFilterOtherVisuals": true
-  },
-  "isHidden": true
+  }
 }

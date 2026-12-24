@@ -2,154 +2,55 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
   "items": [
     {
-      "name": "bm_p2_mr03"
-    },
-    {
       "name": "bm_p2_mr02"
     },
     {
-      "name": "bm_help_open_1"
-    },
-    {
-      "name": "bm_help_close_1"
-    },
-    {
-      "name": "bm_help_open_2"
-    },
-    {
-      "name": "bm_help_close_2"
-    },
-    {
-      "name": "bm_help_open_3"
-    },
-    {
-      "name": "bm_help_close_3"
-    },
-    {
-      "name": "bm_help_open_4"
-    },
-    {
-      "name": "bm_help_close_4"
-    },
-    {
-      "name": "bm_help_open_5"
-    },
-    {
-      "name": "bm_help_close_5"
-    },
-    {
-      "name": "bm_help_open_6"
-    },
-    {
-      "name": "bm_help_close_6"
+      "name": "bm_p2_mr03"
     },
     {
       "name": "bm_reset_p1"
     },
     {
-      "name": "bm_reset_p2"
-    },
-    {
-      "name": "bm_reset_p3"
-    },
-    {
-      "name": "bm_reset_p4"
-    },
-    {
-      "name": "bm_reset_p5"
-    },
-    {
-      "name": "bm_clear_1_0"
-    },
-    {
-      "name": "bm_clear_1_1"
-    },
-    {
-      "name": "bm_clear_1_2"
-    },
-    {
-      "name": "bm_adv_open_1"
-    },
-    {
-      "name": "bm_adv_close_1"
+      "name": "bm_common_1"
     },
     {
       "name": "bm_clear_date_2"
     },
     {
-      "name": "bm_adv_open_2"
+      "name": "bm_reset_p2"
     },
     {
-      "name": "bm_adv_close_2"
+      "name": "bm_common_2"
     },
     {
       "name": "bm_clear_date_3"
     },
     {
-      "name": "bm_adv_open_3"
+      "name": "bm_reset_p3"
     },
     {
-      "name": "bm_adv_close_3"
+      "name": "bm_common_3"
     },
     {
-      "name": "bm_clear_4_0"
+      "name": "bm_reset_p4"
     },
     {
-      "name": "bm_clear_4_1"
+      "name": "bm_common_4"
     },
     {
-      "name": "bm_clear_4_2"
+      "name": "bm_reset_p5"
     },
     {
-      "name": "bm_adv_open_4"
-    },
-    {
-      "name": "bm_adv_close_4"
-    },
-    {
-      "name": "bm_clear_5_0"
-    },
-    {
-      "name": "bm_clear_5_1"
-    },
-    {
-      "name": "bm_clear_5_2"
-    },
-    {
-      "name": "bm_adv_open_5"
-    },
-    {
-      "name": "bm_adv_close_5"
-    },
-    {
-      "name": "bm_clear_6_0"
-    },
-    {
-      "name": "bm_clear_6_1"
-    },
-    {
-      "name": "bm_clear_6_2"
-    },
-    {
-      "name": "bm_adv_open_6"
-    },
-    {
-      "name": "bm_adv_close_6"
-    },
-    {
-      "name": "bm_clear_period_2"
-    },
-    {
-      "name": "bm_clear_vendor_2"
-    },
-    {
-      "name": "bm_clear_period_3"
-    },
-    {
-      "name": "bm_clear_vendor_3"
+      "name": "bm_common_5"
     },
     {
       "name": "bm_reset_d1"
+    },
+    {
+      "name": "bm_common_6"
+    },
+    {
+      "name": "bm_reset_d2"
     }
   ]
 }

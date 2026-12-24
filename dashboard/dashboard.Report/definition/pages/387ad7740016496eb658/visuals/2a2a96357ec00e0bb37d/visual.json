@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "2a2a96357ec00e0bb37d",
   "position": {
-    "x": 12,
-    "y": 381,
-    "z": 44,
-    "height": 293,
-    "width": 200,
-    "tabOrder": 44
+    "z": 41,
+    "tabOrder": 41,
+    "x": 13,
+    "y": 699,
+    "width": 198,
+    "height": 91
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "HƯỚNG DẪN",
+                    "value": "CHI TIẾT CHUYẾN",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",
-                      "color": "#7A5300",
+                      "color": "#6F5514",
                       "fontWeight": "bold"
                     }
                   }
@@ -32,76 +32,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "Tháng 1–12 dùng chung với P2–P4. Chọn nhiều năm để so cùng tháng. Biểu đồ so sánh năm luôn đủ 3 năm.",
+                    "value": "Nhấp phải một cột tháng, chọn Truy xuất nguồn gốc rồi chọn Chi tiết chuyến.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
-                      "color": "#2B2416",
-                      "fontWeight": "normal"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": " ",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "5pt",
-                      "color": "#2B2416",
-                      "fontWeight": "normal"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "↺   Đặt lại cả lọc chung.",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "9pt",
-                      "color": "#2B2416",
-                      "fontWeight": "bold"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "←   Về trang vừa xem.",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "9pt",
-                      "color": "#2B2416",
-                      "fontWeight": "bold"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": " ",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "5pt",
-                      "color": "#2B2416",
-                      "fontWeight": "normal"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Menu trên giữ lựa chọn. Menu dưới đặt lại trang đích. Trong Desktop, giữ Ctrl khi nhấp nút.",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "9pt",
-                      "color": "#584F3E",
+                      "color": "#615846",
                       "fontWeight": "normal"
                     }
                   }
@@ -166,6 +101,5 @@
         }
       ]
     }
-  },
-  "isHidden": true
+  }
 }

@@ -1,30 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.3.0/schema.json",
-  "displayName": "Đặt lại · Hành vi & Biểu phí",
+  "displayName": "Đặt lại lọc riêng · Hành vi & Biểu phí",
   "name": "bm_reset_p4",
   "options": {
     "applyOnlyToTargetVisuals": true,
     "targetVisualNames": [
       "0413e7505e1b3ff920da",
-      "edfc9fafbd5e9a43c85d",
-      "fa8942e0d3c83077d289",
-      "315afc7cd9753b047a97",
-      "585a9820464f8ff5e0d9",
-      "85265e0ebaad95efa122",
-      "d572f8da03db313fdb1b",
-      "bf32c7aea2eb9448b287",
-      "686caacf775e1f4f49f3",
-      "30c22375ade9ed3fc3ff",
-      "5f03754aab9d1bf40eb0",
-      "1958673b6dbd41a50952",
-      "c3848e6500aab0ed6094",
-      "021cfbf810fa5003a0b4",
-      "ec3c1bdc738bfdd0bbb1",
-      "549dfadd095dd5d971a8",
-      "47b702032257b8bfadc7",
-      "712acd83c4acc0647dda",
-      "12da4949915e6b9c8a7e"
-    ]
+      "78d13280faf5d857f342",
+      "c25a40c2a772c28793af"
+    ],
+    "suppressActiveSection": true,
+    "suppressDisplay": true
   },
   "explorationState": {
     "version": "1.0",
@@ -49,7 +35,7 @@
               }
             }
           },
-          "edfc9fafbd5e9a43c85d": {
+          "78d13280faf5d857f342": {
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
@@ -66,7 +52,7 @@
               }
             }
           },
-          "fa8942e0d3c83077d289": {
+          "c25a40c2a772c28793af": {
             "singleVisual": {
               "visualType": "slicer",
               "objects": {
@@ -80,110 +66,6 @@
                     "property": "filter"
                   }
                 ]
-              }
-            }
-          },
-          "315afc7cd9753b047a97": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "585a9820464f8ff5e0d9": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "85265e0ebaad95efa122": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "d572f8da03db313fdb1b": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "bf32c7aea2eb9448b287": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "686caacf775e1f4f49f3": {
-            "singleVisual": {
-              "visualType": "actionButton"
-            }
-          },
-          "30c22375ade9ed3fc3ff": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "5f03754aab9d1bf40eb0": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "1958673b6dbd41a50952": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "c3848e6500aab0ed6094": {
-            "singleVisual": {
-              "visualType": "textbox"
-            }
-          },
-          "021cfbf810fa5003a0b4": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "ec3c1bdc738bfdd0bbb1": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "549dfadd095dd5d971a8": {
-            "singleVisual": {
-              "visualType": "textbox",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "47b702032257b8bfadc7": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "712acd83c4acc0647dda": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
-              }
-            }
-          },
-          "12da4949915e6b9c8a7e": {
-            "singleVisual": {
-              "visualType": "actionButton",
-              "display": {
-                "mode": "hidden"
               }
             }
           }
