@@ -385,7 +385,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cột vàng là đỉnh · Nét đứt là bình quân tháng trong kỳ đang chọn'"
+                  "Value": "'Vàng là đỉnh · Nét đứt là trung bình · Chuột phải một tháng để xem từng chuyến'"
                 }
               }
             },

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "def36bbd1480ad982e8c",
   "position": {
-    "x": 1102,
-    "y": 14,
+    "x": 12,
+    "y": 530,
     "z": 13,
-    "height": 50,
-    "width": 140,
+    "height": 53,
+    "width": 200,
     "tabOrder": 13
   },
   "visual": {
@@ -61,7 +61,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'QUẬN'"
+                  "Value": "'QUẬN   ·   P1–P3'"
                 }
               }
             },

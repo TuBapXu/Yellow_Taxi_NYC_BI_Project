@@ -46,5 +46,77 @@
     "acceptsFilterContext": "Default"
   },
   "visibility": "HiddenInViewMode",
-  "type": "Drillthrough"
+  "type": "Drillthrough",
+  "visualInteractions": [
+    {
+      "source": "5035565375cd598cce92",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "5035565375cd598cce92",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ce7865c07f297c55124c",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "ce7865c07f297c55124c",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    },
+    {
+      "source": "67c3c042348b36ea14e6",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "67c3c042348b36ea14e6",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    },
+    {
+      "source": "276b247e87cc97c9fb7e",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "276b247e87cc97c9fb7e",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    },
+    {
+      "source": "86d2cc96590cff22cdc8",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "86d2cc96590cff22cdc8",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    },
+    {
+      "source": "897f585aff54eec49eed",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "897f585aff54eec49eed",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9027a586fd19c19e4c25",
+      "target": "68013335e62b7a863d4e",
+      "type": "NoFilter"
+    },
+    {
+      "source": "9027a586fd19c19e4c25",
+      "target": "7d8636675cbe2b074a19",
+      "type": "NoFilter"
+    }
+  ]
 }

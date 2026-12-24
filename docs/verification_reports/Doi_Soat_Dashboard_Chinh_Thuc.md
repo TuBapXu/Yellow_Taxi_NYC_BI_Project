@@ -2,6 +2,75 @@
 
 **Ngày kiểm tra 24/12/2026** · Kỳ phân tích **01/2021–12/2023** · PostgreSQL `DW_DB` · Power BI Desktop
 
+<a id="v21"></a>
+
+## Phiên bản 2.1 · Bộ lọc và chi tiết chuyến
+
+**Đã kiểm tra trên Power BI Desktop ngày 24/12/2026.** [PBIX](../../dashboard/dashboard.pbix) và [PBIP](../../dashboard/dashboard.pbip) mở mặc định tại P1. Năm, tháng, quận và hãng đều để **Tất cả**. Kỳ đón 2021–2023 gồm **108.869.708 chuyến**. Xem [phạm vi bộ lọc từng trang](../../README.md#bộ-lọc-khi-chuyển-trang) và [đặc tả](../BI_DASHBOARD_DESIGN_SPEC.md).
+
+### Bộ lọc và thời điểm cập nhật
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Giao diện Desktop | Chọn năm 2022 trên P2 rồi chuyển qua P3, P4, P5 và P1. Cả bốn trang đều nhận năm đã chọn. P1 và P2 cùng hiện 862,62 triệu USD doanh thu thuần. Bỏ chọn 2022 ở P1 trả về 108,87 triệu chuyến. |
+| Phạm vi thời gian | Năm và tháng dùng chung P1–P5. P5.3 chỉ hiện 12 tháng của 2022 trong phép thử. KPI vận hành vẫn hiện 3/3 lượt chạy thành công và 36/36 tệp đồng bộ. |
+| Bộ lọc theo nghiệp vụ | Quận và hãng đồng bộ P1–P3. Ngày đón chỉ đồng bộ P2–P3. Các slicer ở góc phải thuộc trang đang mở. D1 và D2 giữ ngữ cảnh truyền vào từ điểm dữ liệu. |
+| Mốc cập nhật kho | Thẻ trên 7 trang ngoài T1 hiện **23/12/2026 01:21** (UTC+7) ở lần nhập đã kiểm tra. Measure dùng giá trị lớn nhất của `meta.file_manifest.last_updated_at` với trạng thái `PUBLISHED`, bỏ qua các bộ lọc. Thử lọc theo một tháng và một phiên bản nguồn không tồn tại vẫn cho cùng mốc. Sau khi ETL công bố dữ liệu mới, cần làm mới mô hình Import. |
+| Kiểm tra định nghĩa | 8 trang, 225 visual, 40 slicer, 5 nhóm đồng bộ và 17 bookmark. Các nút có đích hợp lệ. Đã kiểm tra riêng phạm vi của **Xóa lọc chung**, **↺ Lọc riêng**, các tương tác và vị trí điều khiển ở thanh bên cùng hàng trên. |
+
+### Từ tháng đến từng chuyến
+
+Trên **P1.1**, nhấp chuột phải vào cột **2022-03** rồi chọn **Truy xuất nguồn gốc → Chi tiết chuyến**. [D2](../../dashboard/dashboard.Report/definition/pages/d2b00000000000000008/page.json) có 3 KPI và bảng 15 cột. Chọn **01/03/2022** ở góc phải để thu hẹp tập kết quả, rồi bỏ ngày để trở lại cả tháng. Bảng lấy trực tiếp dữ liệu từ [view PostgreSQL](../../dbt_project/models/marts/bi/v_trip_detail.sql) qua [TripDetail](../../dashboard/dashboard.SemanticModel/definition/tables/TripDetail.tmdl).
+
+| Điều kiện kiểm tra | Số chuyến | Doanh thu thuần (USD) | Kiểm chứng |
+| --- | ---: | ---: | --- |
+| 03/2022 | 3.627.891 | 75.046.179,62 | Desktop, DAX Import, DirectQuery và PostgreSQL khớp. Tổng tiền gốc 74.711.893,56 USD. |
+| 01/03/2022 | 113.959 | 2.299.650,10 | Đã chọn ngày và bỏ chọn trên Desktop. Số chuyến trở về 3.627.891 khi bỏ ngày. |
+| Quận đón Manhattan, 03/2022 | 3.259.742 | 57.334.762,49 | Truy vấn DAX trên mô hình kết hợp, kiểm tra quan hệ từ quận đón đến chuyến. |
+| Không xác định duy nhất một tháng | — | — | Measure số chuyến và doanh thu thuần của D2 trả về trống. |
+
+Đối chiếu chuyến `202203000000001` ngày 01/03/2022 cho kết quả Flatiron 00:13 → Seaport 00:24, 2,4 dặm, 687 giây, hãng CMT, thanh toán tiền mặt, tổng tiền 13,80 USD. Thời điểm đón và trả hiển thị đến phút. Thời lượng lấy theo giây từ Fact.
+
+<details>
+<summary>Truy vấn để kiểm tra lại tháng 03/2022</summary>
+
+Chạy trên PostgreSQL với quyền đọc kho. Đổi hai cận thành `20220301` và `20220302` để kiểm tra riêng ngày đầu tháng.
+
+```sql
+SELECT COUNT(*) AS trips,
+       SUM("TotalAmount") AS gross_usd,
+       SUM("TotalAmount") FILTER (WHERE "IsAmountUsable") AS net_usd
+FROM dds."FactTaxiTrip"
+WHERE "PickupDateKey" >= 20220301 AND "PickupDateKey" < 20220401;
+```
+
+Trong DAX Query View, đối chiếu với KPI của D2 ở cùng kỳ.
+
+```dax
+EVALUATE
+CALCULATETABLE(
+    ROW("Trips", [Trip Detail Count],
+        "Gross", [Trip Detail Gross],
+        "Net", [Trip Detail Net]),
+    dim_month[year_month] = "2022-03"
+)
+```
+
+</details>
+
+### Phạm vi xác nhận
+
+- Đã chạy lại 167 truy vấn DAX và đối chiếu **1.138/1.138** giá trị với bộ kết quả PostgreSQL lưu ngày 24/12/2026. Tám truy vấn bổ sung trên bản sạch kiểm tra mốc công bố, số liệu Import, phạm vi tháng, ngày, quận và chuyến mẫu đều thành công.
+- Power BI Desktop đã mở lại PBIP và PBIX từ bản sạch. Cả hai đều tải đủ năm thẻ KPI và các biểu đồ trên P1. PBIX do Desktop xuất qua kiểm tra CRC, có DataModel và không giữ tháng thử trên D2. **254/254** tệp JSON của báo cáo khớp PBIP sau khi chuẩn hóa `pageBinding.acceptsFilterContext = Default` mà PBIX lược bỏ ở D1 và D2. SHA-256 của PBIX là `6bf4f2ac9b3726ea2db62eecbf86e83e5db36d9030e876abe40ad656c226161c`.
+- Dùng chuột mở D2 từ P1.1 trong PBIP và P1.3 trong PBIX. Cả hai lần đều nhận đúng tháng 03/2022, tải đủ ba KPI cùng bảng chuyến. Đã xác nhận trường tháng ở P4.1, P5.3 và D1.1 bằng định nghĩa báo cáo. Chưa thử bằng chuột tất cả các đường vào, nút đặt lại hoặc mọi tổ hợp bộ lọc. Bản đồ P3 hiển thị kèm cảnh báo sắp ngừng hỗ trợ. Chưa làm mới toàn bộ mô hình hoặc xuất bản lên Power BI Service.
+- Đã tạo view trên kho cục bộ bằng SQL và đối chiếu phần SELECT với mã dbt sau khi thay các tham chiếu bảng. Chưa chạy lại toàn bộ pipeline dbt. D2 cần kết nối tới `localhost:5433/DW_DB` và quyền đọc view cùng các bảng nguồn. Truy vấn đầu tiên cho cả tháng mất khoảng một phút trên máy thử. Có thể lọc thêm ngày. Mốc công bố và các trang tổng hợp dùng Import, vì vậy có thể lệch với D2 sau một lần ETL cho đến khi làm mới mô hình.
+
+---
+
+## Hồ sơ đối soát phiên bản 2.0
+
+> Các mục 1–8 dưới đây lưu kết quả trước khi bổ sung D2. Số lượng thành phần, cách điều hướng, bộ lọc và mã SHA-256 trong phần này thuộc bản cũ. Dùng [kết quả phiên bản 2.1](#v21) để kiểm tra bản hiện tại.
+
 **Kết quả sau sửa.** Đã sửa KPI trạng thái P5, lỗi tải biểu đồ 5.1 và chênh lệch giữa tổng với chi tiết P2. Cả **1.138/1.138 giá trị** trong bộ đối chiếu chính khớp PostgreSQL ở ngưỡng đã đặt. Mục 6 ghi rõ các khác biệt còn giữ, mục 8 tách kiểm thử giao diện khỏi kiểm thử dữ liệu.
 
 | Mục cần xem | Kết quả chính |

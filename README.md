@@ -78,7 +78,7 @@ flowchart LR
 2. **Kiểm tra trước khi chạy tiếp.** Sau gián đoạn, [mã phục hồi](lab_project/utils/master_recovery.py) kiểm tra dữ liệu đã lưu tại các mốc `STAGED`, `FACT_LOADED` và `AUDITED`. Nếu dữ liệu không còn khớp, pipeline quay về mốc còn hợp lệ hoặc đọc lại tệp.
 3. **Công bố sau đối soát.** Pipeline chỉ chuyển tệp sang `PUBLISHED` và cập nhật mốc thành công sau khi kiểm tra dữ liệu và hoàn tất các bảng tổng hợp. [Nhật ký từng bước](lab_project/utils/step_tracker.py) và [các view giám sát](postgres/init/03_pipeline_monitor_view.sql) cho phép truy lại từng lần chạy.
 
-[Dự án dbt](dbt_project/) gồm 26 mô hình và 176 kiểm thử dữ liệu. [Quy tắc chất lượng](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) và [lịch sử tối ưu Fact, BI Mart](docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md) giải thích các quyết định thiết kế.
+[Dự án dbt](dbt_project/) gồm 26 mô hình đã nghiệm thu với 176 kiểm thử dữ liệu và một view tra cứu chuyến bổ sung cho D2. [Quy tắc chất lượng](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) và [lịch sử tối ưu Fact, BI Mart](docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md) giải thích các quyết định thiết kế.
 
 <a id="chay-etl"></a>
 
@@ -147,7 +147,7 @@ Toàn kho có 2.509.685 chuyến gắn cờ bất thường nghiệp vụ. Doanh
 
 **[Tải PBIX](dashboard/dashboard.pbix)** · [Mã nguồn PBIP](dashboard/dashboard.pbip) · [Đặc tả thiết kế](docs/BI_DASHBOARD_DESIGN_SPEC.md) · [Đối soát dashboard](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md)
 
-Chọn **Download raw file** trên GitHub rồi mở PBIX bằng Power BI Desktop. Tệp đã chứa dữ liệu, nên có thể xem ngay khi chưa chạy Docker. Bản lưu mở tại P1. Để xem **nhật ký ETL, trạng thái và thời lượng từng bước**, chuyển đến **P5 · Giám sát ETL**. Trong chế độ chỉnh sửa, giữ **Ctrl** khi nhấp nút điều hướng.
+Chọn **Download raw file** trên GitHub rồi mở PBIX bằng Power BI Desktop. Các trang tổng hợp dùng dữ liệu đã nhập. Trang chi tiết chuyến D2 cần kết nối PostgreSQL. Bản lưu mở tại P1. Để xem **nhật ký ETL, trạng thái và thời lượng từng bước**, chuyển đến **P5 · Giám sát ETL**. Trong chế độ chỉnh sửa, giữ **Ctrl** khi nhấp nút điều hướng.
 
 Kho có **108.870.632 dòng**, còn dashboard phân tích **108.869.708 chuyến** theo năm đón khách 2021–2023. Kho giữ lại 924 dòng ngoài kỳ để truy vết.
 
@@ -162,27 +162,32 @@ Kho có **108.870.632 dòng**, còn dashboard phân tích **108.869.708 chuyến
 | **P4 · Hành vi & Biểu phí** | Tỷ trọng các hình thức thanh toán thay đổi ra sao? | Dùng biểu đồ cột chồng 100% để xem theo tháng, rồi đi sâu xuống quận. |
 | **P5 · Giám sát ETL** | Đợt nạp nào mất nhiều thời gian và chậm ở bước nào? | Chọn một lượt chạy trong nhật ký để xem KPI và thời lượng từng bước. Khi bộ lọc không có kết quả, KPI hiện **Không có lượt chạy**. |
 
-### Hai trang hỗ trợ
+### Ba trang hỗ trợ
 
 - **T1 · Tooltip Tháng** hiển thị số chuyến, doanh thu thuần, tăng trưởng theo tháng và cùng kỳ năm trước, doanh thu trung bình mỗi chuyến và tỷ lệ dữ liệu sạch. Rê chuột tại P1.1, P1.2, P1.3, P2.3, P4.1 hoặc D1.1 để xem theo ngữ cảnh.
 - **D1 · Chi tiết Khu vực** mở từ ô khu vực sau khi mở rộng quận trên P2.3, bong bóng bản đồ P3.1 hoặc cột **Điểm đón** trên P3.4. Nhấp chuột phải, chọn **Truy xuất nguồn gốc → Chi tiết Khu vực** (*Drill through*). Trang hiển thị 8 điểm đến theo mặc định. Dùng **←** để quay lại.
 
+- **D2 · Chi tiết chuyến** nhận tháng từ `dim_month[year_month]`. Trên P1, nhấp chuột phải vào một cột tháng ở biểu đồ 1.1 hoặc 1.3 rồi chọn **Truy xuất nguồn gốc → Chi tiết chuyến**. Nếu biểu đồ đang ở cấp năm hoặc quý, đi xuống cấp tháng trước. Cũng có thể dùng điểm dữ liệu ở cấp tháng trên P4.1, P5.3 và D1.1. Khi chọn một phần cột trên P4.1, ngữ cảnh có thể bao gồm cả phương thức thanh toán.
+
+Mỗi dòng ứng với một `TripKey`, gồm ngày giờ đón và trả theo phút, khu vực, số khách, khoảng cách, thời lượng, tổng tiền, tiền boa, thanh toán và hãng. D2 dùng **DirectQuery** đọc [`mart.v_trip_detail`](dbt_project/models/marts/bi/v_trip_detail.sql) trên PostgreSQL `DW_DB`. View này nối `dds.FactTaxiTrip` với các bảng chiều và dùng quyền đọc của người truy vấn. Với kho đã nạp, tạo view bằng `dbt run --select v_trip_detail --profiles-dir .` trong thư mục `dbt_project` của môi trường dbt. Khi dựng mới, bước `tag:bi_mart` đã bao gồm view này. Máy xem cần kết nối được cơ sở dữ liệu và có quyền đọc Fact cùng các bảng chiều. Giới hạn thêm theo ngày để giảm thời gian truy vấn. Sau khi ETL cập nhật dữ liệu, số liệu trực tiếp có thể khác số tổng đã nhập cho đến khi làm mới mô hình.
+
 ### Bộ lọc khi chuyển trang
 
-| Bộ lọc | Phạm vi tác động |
-| --- | --- |
-| Năm và tháng | P1–P4. Chọn tháng 5 và hai năm để so sánh cùng tháng giữa hai năm. |
-| Quận | P1–P3. P4 dùng năm, tháng và biểu phí cho hồ sơ chuyến. |
-| Ngày cụ thể và hãng | P2 và P3 dùng chung trong **Bộ lọc nâng cao**. Thanh bên hiển thị lựa chọn ngay cả khi đóng bảng lọc. |
-| Vai trò đón/trả và Top N | Vai trò đón/trả điều khiển bản đồ và bảng nhiệt P3. Số tuyến trên P3 và số điểm đến trên D1 được chọn riêng. |
-| Biểu phí | Chỉ lọc hồ sơ chuyến trên P4. Cơ cấu thanh toán và KPI thẻ vẫn tính mọi biểu phí. |
-| Pipeline, trạng thái và schema | Chỉ dùng trong P5. Pipeline và trạng thái lọc lượt chạy, schema lọc tệp. Biểu đồ chất lượng chuyến ở P5 giữ toàn kỳ. |
+| Trang | Dùng chung ở thanh bên | Dùng riêng ở góc trên phải |
+| --- | --- | --- |
+| P1 · Tổng quan | Năm, tháng, quận, hãng | Khu vực đón, chỉ số xu hướng và chỉ số tăng trưởng tháng |
+| P2 · Doanh thu | Năm, tháng, quận, ngày, hãng | Khu vực đón và thứ trong tuần |
+| P3 · Không gian | Năm, tháng, quận, ngày, hãng | Vai trò đón/trả, chỉ số theo giờ và số tuyến đứng đầu |
+| P4 · Hành vi | Năm, tháng | Biểu phí, nhóm khách và cự ly, áp dụng cho hồ sơ chuyến |
+| P5 · Giám sát ETL | Năm, tháng chỉ tác động đến chất lượng chuyến trên 5.3 | Pipeline, trạng thái lượt chạy và phiên bản cấu trúc tệp |
+| D1 · Chi tiết khu vực | Nhận điều kiện trang gốc. Năm và tháng bổ sung chỉ áp dụng tại D1 | Số điểm đến đứng đầu, hãng và ngày đón |
+| D2 · Chi tiết chuyến | Nhận tháng đón và ngữ cảnh từ điểm đã chọn | Ngày đón, thanh toán và hãng |
 
-Menu trên giữ các lựa chọn đang áp dụng. Nút **↺** đặt lại các bộ lọc của trang hiện tại, kể cả bộ lọc dùng chung. Menu dưới đặt lại bộ lọc trên trang đích. Đặt lại P5 không ảnh hưởng đến P1–P4. Lọc thêm ở D1 không thay đổi trang gốc.
+**Xóa lọc chung** đặt lại các lựa chọn có trên thanh bên của trang đang mở và đồng bộ thay đổi sang các trang cùng dùng chúng. **↺ Lọc riêng** đặt lại các điều khiển góc phải của trang hiện tại. Trên P2 và P3, bấm **×** cạnh ngày để bỏ riêng ngày khi đổi kỳ. Khi xem D1 hoặc D2, dùng **← Quay lại** để trở về trang gốc.
 
-Khi ngày đã chọn nằm ngoài kỳ mới, nhấn **×** cạnh cảnh báo đỏ để bỏ riêng ngày. Màu hổ phách cho biết chỉ một phần số ngày đã chọn thuộc kỳ hiện tại. **Xóa cả kỳ** bỏ năm, tháng và ngày, đồng thời giữ quận và hãng.
+**Cập nhật kho** hiển thị thời điểm công bố gần nhất của các tệp có trạng thái `PUBLISHED` trong `meta.file_manifest` tại lần nhập dữ liệu gần nhất. Các bộ lọc không làm thay đổi mốc này. Sau một đợt ETL mới, cần **Refresh** mô hình để cập nhật thẻ và các bảng tổng hợp.
 
-Biểu đồ so sánh cùng kỳ ở P1 luôn dùng đủ 3 năm. Ở P2, MR02 so sánh trọn tháng 5 và 6 của năm gần nhất trong lựa chọn, còn MR03 so sánh trọn năm 2022 và 2023. Cả hai vẫn áp dụng quận và hãng đã chọn.
+Biểu đồ so sánh cùng kỳ ở P1 luôn dùng đủ 3 năm. Ở P2, MR02 so sánh trọn tháng 5 và 6 của năm gần nhất trong lựa chọn, còn MR03 so sánh trọn năm 2022 và 2023. Cả hai giữ bộ lọc địa lý và hãng. Bộ lọc thứ trong tuần không tác động đến các so sánh trọn kỳ.
 
 </details>
 
@@ -199,17 +204,18 @@ Tháng 6/2023, doanh thu thuần giảm **5,85%** so với tháng 5, từ **102,
 - **Chênh lệch 924 bản ghi** gồm 900 dòng có năm quy ước 1900 và 24 dòng thuộc các năm khác ngoài kỳ. Xem [đối soát theo năm CB08](reports/b03/results/CB08.csv).
 - **Phạm vi địa lý** cũng ảnh hưởng đến tổng. P2 tính cả 1.321.781 chuyến thuộc nhóm Unknown với 46.684.300,92 USD doanh thu thuần. Ở vai trò đón khách, KPI và bản đồ P3 chỉ tính 107.547.927 chuyến có vùng đón thuộc tập khu vực NYC.
 
-### Kết quả kiểm thử ngày 24/12/2026
+### Kết quả kiểm thử dashboard 2.1 · 24/12/2026
 
 [Báo cáo đối soát chính thức](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md) ghi phạm vi kiểm thử, số liệu từng tháng, các khác biệt so với thiết kế và cách tái kiểm.
 
 | Hạng mục | Kết quả |
 | --- | --- |
 | [SQL và DAX](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#dulieu) | Đã chạy 167 truy vấn DAX. **1.138/1.138** giá trị khớp kết quả PostgreSQL đã lưu theo ngưỡng đối chiếu. Kiểm tra riêng T1 cũng khớp 216/216 giá trị theo tháng. |
-| [Bộ lọc và điều hướng](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#loc) | Đã rà 5 nhóm bộ lọc đồng bộ và mở được D1 từ cả 3 nguồn trên P2 và P3. |
-| [PBIX và PBIP](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#nguon) | 348/348 tệp JSON định nghĩa báo cáo khớp sau khi chuẩn hóa một giá trị mặc định ở D1. |
+| [Bộ lọc và điều hướng](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#v21) | Chọn 2022 ở P2, kiểm tra lựa chọn trên P3, P4, P5 và P1. P5 giữ nguyên KPI vận hành. Đã kiểm tra cấu hình 40 slicer và 17 bookmark. |
+| [Chi tiết chuyến D2](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#v21) | Từ P1.1 mở được tháng 03/2022 với 3.627.891 chuyến và 75.046.179,62 USD thuần. Lọc ngày 01/03 còn 113.959 chuyến. |
+| [PBIX và PBIP](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#v21) | 254/254 tệp JSON định nghĩa báo cáo khớp sau khi chuẩn hóa giá trị mặc định ở D1 và D2. |
 
-Bản đồ Map trên P3 đã hiển thị trong Power BI Desktop và còn cảnh báo vòng đời. Một số tổ hợp bộ lọc chưa được thử bằng chuột. Lần kiểm tra này chưa làm mới toàn bộ mô hình hoặc xuất bản lên Power BI Service. Xem [giới hạn](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#ton) và [danh sách tái kiểm](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#laplai).
+Lần đầu tải đủ tháng trên D2 mất khoảng một phút trên máy thử. Bản đồ Map trên P3 đã hiển thị trong Power BI Desktop và còn cảnh báo vòng đời. Một số tổ hợp bộ lọc chưa được thử bằng chuột. Lần kiểm tra này chưa làm mới toàn bộ mô hình hoặc xuất bản lên Power BI Service. Xem [giới hạn](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#v21) và [danh sách tái kiểm](docs/verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#laplai).
 
 </details>
 
@@ -224,7 +230,7 @@ Nếu bản clone chỉ có tệp con trỏ PBIX, cài Git LFS và chạy tại 
 git lfs pull --include="dashboard/dashboard.pbix"
 ```
 
-Mô hình kết nối `DW_DB` tại `localhost:5433`, trong khi `.env.example` dùng `POSTGRES_PORT=5432`. Sau khi ETL hoàn tất, kiểm tra cổng thực tế bằng `docker compose port postgres 5432`. Trong Power BI Desktop, vào **Data source settings** để điều chỉnh kết nối, đăng nhập rồi chọn **Refresh**. P5 dùng chế độ Import nên phản ánh lần làm mới gần nhất.
+Mô hình kết nối `DW_DB` tại `localhost:5433`, trong khi `.env.example` dùng `POSTGRES_PORT=5432`. Sau khi ETL hoàn tất, kiểm tra cổng thực tế bằng `docker compose port postgres 5432`. Trong Power BI Desktop, vào **Data source settings** để điều chỉnh kết nối, đăng nhập rồi chọn **Refresh**. P1–P5, D1 và T1 dùng dữ liệu Import. D2 truy vấn trực tiếp theo tháng đón đã chọn.
 
 </details>
 
@@ -234,7 +240,7 @@ Mô hình kết nối `DW_DB` tại `localhost:5433`, trong khi `.env.example` d
 | --- | --- |
 | [PostgreSQL](postgres/init/) · [Mage AI](lab_project/) · [dbt](dbt_project/) | [Hợp đồng dữ liệu](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md), [từ điển và quan hệ giữa các mô hình](docs/dbt_docs/index.html), [lịch sử tối ưu Fact và BI Mart](docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md). |
 | [Truy vấn SQL](sql/) · [Script kiểm thử](scripts/) | [Kết quả nghiệp vụ B03](reports/b03/results/), [đối soát tài chính B04](reports/b04/reconciliation_summary.md) và [phân tích chất lượng dữ liệu nguồn](docs/B04_BAO_CAO_STAGING_DQ.md). |
-| [Power BI](dashboard/) | [Đặc tả v2.0](docs/BI_DASHBOARD_DESIGN_SPEC.md), [6 bản thiết kế](docs/dashboard_mockups/), [theme JSON](docs/powerbi_theme_nyc_yellow_taxi.json) và [định nghĩa các trang](dashboard/dashboard.Report/definition/pages/). |
+| [Power BI](dashboard/) | [Đặc tả v2.1](docs/BI_DASHBOARD_DESIGN_SPEC.md), [6 bản thiết kế](docs/dashboard_mockups/), [theme JSON](docs/powerbi_theme_nyc_yellow_taxi.json) và [định nghĩa các trang](dashboard/dashboard.Report/definition/pages/). |
 
 ## Nhóm 09 · FIT – HCMUS
 

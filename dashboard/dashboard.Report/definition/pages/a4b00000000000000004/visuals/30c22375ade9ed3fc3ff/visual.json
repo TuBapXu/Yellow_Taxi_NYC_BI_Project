@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "30c22375ade9ed3fc3ff",
   "position": {
-    "x": 12,
-    "y": 381,
-    "z": 41,
-    "height": 293,
-    "width": 200,
-    "tabOrder": 41
+    "z": 38,
+    "tabOrder": 38,
+    "x": 13,
+    "y": 590,
+    "width": 198,
+    "height": 200
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "HƯỚNG DẪN",
+                    "value": "PHẠM VI LỌC",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",
-                      "color": "#7A5300",
+                      "color": "#6F5514",
                       "fontWeight": "bold"
                     }
                   }
@@ -32,11 +32,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "Năm và tháng chung P1–P4. Biểu phí chỉ lọc hồ sơ chuyến. Thanh toán tính trên mọi biểu phí.",
+                    "value": "Biểu phí, nhóm khách và cự ly chỉ lọc hồ sơ chuyến.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
-                      "color": "#2B2416",
+                      "color": "#615846",
                       "fontWeight": "normal"
                     }
                   }
@@ -48,8 +48,8 @@
                     "value": " ",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "5pt",
-                      "color": "#2B2416",
+                      "fontSize": "9pt",
+                      "color": "#615846",
                       "fontWeight": "normal"
                     }
                   }
@@ -58,25 +58,12 @@
               {
                 "textRuns": [
                   {
-                    "value": "↺   Đặt lại cả lọc chung.",
+                    "value": "Biểu đồ thanh toán và tỷ lệ thẻ dùng cả kỳ đã chọn.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
-                      "color": "#2B2416",
-                      "fontWeight": "bold"
-                    }
-                  }
-                ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "←   Về trang vừa xem.",
-                    "textStyle": {
-                      "fontFamily": "Segoe UI",
-                      "fontSize": "9pt",
-                      "color": "#2B2416",
-                      "fontWeight": "bold"
+                      "color": "#615846",
+                      "fontWeight": "normal"
                     }
                   }
                 ]
@@ -87,8 +74,8 @@
                     "value": " ",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "5pt",
-                      "color": "#2B2416",
+                      "fontSize": "9pt",
+                      "color": "#615846",
                       "fontWeight": "normal"
                     }
                   }
@@ -97,11 +84,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "Menu trên giữ lựa chọn. Menu dưới đặt lại trang đích. Trong Desktop, giữ Ctrl khi nhấp nút.",
+                    "value": "Nhấp phải cột tháng để xem chi tiết chuyến.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
-                      "color": "#584F3E",
+                      "color": "#615846",
                       "fontWeight": "normal"
                     }
                   }
@@ -166,6 +153,5 @@
         }
       ]
     }
-  },
-  "isHidden": true
+  }
 }
