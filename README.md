@@ -1,15 +1,47 @@
-# NYC Yellow Taxi — Kho Dữ Liệu & Nền Tảng BI (2021–2023)
+# NYC Yellow Taxi · Kho dữ liệu và dashboard Power BI (2021–2023)
 
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16_+_PostGIS_3.4-336791?style=flat-square&logo=postgresql&logoColor=white)
 ![dbt Core](https://img.shields.io/badge/dbt_Core-1.8.0-FF694B?style=flat-square&logo=dbt&logoColor=white)
 ![Mage AI](https://img.shields.io/badge/Mage_AI-Orchestration-6B4FBB?style=flat-square)
 ![PyArrow](https://img.shields.io/badge/PyArrow-16.1.0-007396?style=flat-square)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Power BI](https://img.shields.io/badge/Power_BI-Ready_(265_MB_Mart)-F2C811?style=flat-square&logo=powerbi&logoColor=black)
+[![Power BI](https://img.shields.io/badge/Power_BI-PBIX_%2B_PBIP-F2C811?style=flat-square&logo=powerbi&logoColor=black)](dashboard/)
 
-> **Hệ thống Kho Dữ Liệu (Data Warehouse) và Đường ống ETL đầu-cuối cho dữ liệu hành trình NYC Yellow Taxi giai đoạn 2021–2023 (`108.870.632` chuyến xe, 36 tháng)** — đồ án môn **CSC12107: Hệ thống thông tin phục vụ trí tuệ kinh doanh (FIT – HCMUS, Nhóm 09)**.
+**[Tải dashboard Power BI (.pbix)](dashboard/dashboard.pbix)** · [Mã nguồn Power BI](dashboard/) · [Công thức DAX](dashboard/dashboard.SemanticModel/definition/tables/_Measures.tmdl) · [Kết quả đối soát](reports/b04/reconciliation_summary.md)
 
-Dự án xây dựng nền tảng dữ liệu tự chủ hoàn toàn trên Docker, bao phủ từ thu nạp tệp Parquet đa cấu trúc, quản trị siêu dữ liệu & vân tay `SHA-256`, kiểm soát chất lượng dữ liệu động 2 tầng, mô hình hóa Lược đồ hình sao (`Single DDS` + `PostGIS`), đến tầng tổng hợp báo cáo `BI Mart` siêu gọn phục vụ trực quan hóa Power BI mượt mà ngay trên cấu hình máy tính cá nhân.
+Nhóm 09 xây dựng kho dữ liệu từ **36 tệp Parquet với 108.870.632 bản ghi** của NYC Yellow Taxi. Mage AI điều phối quá trình nạp, dbt xây dựng các bảng trong PostgreSQL/PostGIS và Power BI dùng dữ liệu tổng hợp để phân tích doanh thu, tuyến xe, hành vi thanh toán và tình trạng vận hành ETL.
+
+*Đồ án CSC12107 · Hệ thống thông tin phục vụ trí tuệ kinh doanh · FIT – HCMUS*
+
+## Khám phá dashboard
+
+**Xem ngay trong Power BI Desktop.** Tải [`dashboard.pbix`](dashboard/dashboard.pbix) từ GitHub bằng **Download raw file**. Tệp đã chứa dữ liệu nhập sẵn, nên bạn có thể xem báo cáo trước khi khởi động Docker. Bản lưu mở ở P4. Chọn **Tổng quan** để bắt đầu từ P1. Khi dùng nút điều hướng trong chế độ chỉnh sửa, giữ **Ctrl** và nhấp chuột.
+
+| Trang | Câu hỏi phân tích | Thao tác gợi ý |
+| --- | --- | --- |
+| **P1 · Tổng quan** | Số chuyến và doanh thu thay đổi thế nào theo tháng? | Rê chuột lên một cột tháng để xem 6 chỉ số trên tooltip T1. |
+| **P2 · Doanh thu & Giá** | Doanh thu thay đổi do số chuyến hay giá trị mỗi chuyến? | Chọn năm 2023 và so sánh tháng 5 với tháng 6. |
+| **P3 · Không gian & Tuyến** | Khu vực nào đông khách và vào giờ nào? | Chuyển giữa điểm đón và điểm trả, xem phân bố theo giờ và các tuyến đứng đầu. |
+| **P4 · Hành vi & Biểu phí** | Tỷ trọng các hình thức thanh toán thay đổi ra sao? | Dùng biểu đồ cột chồng 100% để xem theo tháng, rồi đi sâu xuống quận. |
+| **P5 · Giám sát ETL** | Đợt nạp nào mất nhiều thời gian và dữ liệu có lỗi gì? | Xem lịch sử nạp và thời gian từng bước. Bộ lọc vận hành độc lập với ngày chuyến xe. |
+
+Hai trang hỗ trợ xuất hiện theo ngữ cảnh.
+
+- **Chi tiết Khu vực (D1)** — Trên P2 hoặc P3, nhấp chuột phải vào tên khu vực (`ZoneLabel`) rồi chọn **Drill through → Chi tiết Khu vực**.
+- **Tooltip Tháng (T1)** — Rê chuột lên một tháng tại 6 biểu đồ và bảng hỗ trợ T1 để xem số chuyến, doanh thu thuần, tăng trưởng so với tháng trước và cùng kỳ năm trước, doanh thu trung bình mỗi chuyến và tỷ lệ dữ liệu sạch.
+
+**Lọc cùng ngày trên P2 và P3.** Mở **Bộ lọc nâng cao**, chọn ngày rồi đóng bảng. Dùng menu giữ bộ lọc để chuyển trang. Khi đổi sang tháng hoặc năm khác, hãy xóa ngày đã chọn để tránh lọc ra tập dữ liệu trống.
+
+### Ví dụ phân tích và đối soát
+
+Tháng 6/2023, doanh thu thuần giảm **5,85%** so với tháng 5, từ **102,57** xuống **96,56 triệu USD**. Tháng 6 ít hơn một ngày, đồng thời doanh thu bình quân ngày giảm **2,72%**. Có thể kiểm tra lại cả hai yếu tố trong [kết quả MR02](reports/b03/results/MR02.csv).
+
+| Phạm vi | Số bản ghi | Doanh thu thuần |
+| --- | ---: | ---: |
+| Toàn bộ 36 tệp nguồn trong kho | 108.870.632 | 2.571.195.047,14 USD |
+| Báo cáo lọc theo năm đón khách 2021–2023 | 108.869.708 | 2.571.171.264,54 USD |
+
+Chênh lệch **924 bản ghi** gồm 900 dòng có năm quy ước 1900 và 24 dòng thuộc các năm khác ngoài kỳ. Kho vẫn giữ các dòng này để đối soát. Doanh thu thuần chỉ cộng các chuyến có `IsAmountUsable = true`. Xem [đối soát theo năm CB08](reports/b03/results/CB08.csv) và [đối soát từng tệp](reports/b04/reconciliation_by_file.csv).
 
 ---
 
@@ -51,13 +83,14 @@ flowchart LR
     STG["staging<br/>Vùng đệm tạm (975 MB)<br/>Ép kiểu & 3 cờ DQ<br/>Quarantine (0 lỗi)"]
     DDS["dds (Single DDS)<br/>8 Bảng chiều + PostGIS<br/>FactTaxiTrip (33 cột)<br/>108,87M dòng · 22 GB"]
     MART["mart (BI Mart)<br/>5 Chiều + 7 Bảng A1–A7<br/>Tổng hợp cộng được<br/>265 MB (nhẹ hơn 85×)"]
-    PBI["Power BI<br/>Import vào RAM<br/>Dashboard & Bản đồ"]
+    PBI["Power BI · Import<br/>5 trang phân tích và giám sát<br/>D1 · Chi tiết khu vực / T1 · Tooltip tháng"]
     META["meta — Quản trị & Điều phối Mage AI<br/>SHA-256 Manifest · Watermark · 26 DQ Rules · 10 KPIs · Checkpoint Resume · Hard Gate"]
 
     SRC --> STG --> DDS --> MART --> PBI
     META -.-> STG
     META -.-> DDS
     META -.-> MART
+    META --> PBI
 ```
 
 ### Điểm nhấn kỹ thuật chính
@@ -101,6 +134,7 @@ Quy trình đảm bảo chất lượng được xây dựng theo **mô hình ki
 
 ```text
 Yellow_Taxi_NYC_BI_Project/
+├── dashboard/                       # PBIX, PBIP, dashboard.Report (PBIR) và dashboard.SemanticModel (TMDL)
 ├── compose.yaml / Dockerfile        # Hạ tầng Docker: PostgreSQL 16 + PostGIS 3.4 & Mage AI + dbt 1.8
 ├── postgres/init/                   # 7 script DDL tuần tự (01_init → 07_bigint_tripkey.sql)
 ├── lab_project/                     # 2 Mage DAGs (8 & 9 blocks), loaders, transformers, utils
@@ -110,6 +144,12 @@ Yellow_Taxi_NYC_BI_Project/
 ├── docs/                            # Data Contract, Changelog tối ưu, dbt_docs & 5 báo cáo nghiệm thu
 └── reports/                         # Kết quả đối soát tài chính B03/B04 & bằng chứng E2E UP01–UP05
 ```
+
+### Mở mã nguồn và làm mới Power BI
+
+- **Chỉnh sửa báo cáo** bằng cách mở [`dashboard.pbip`](dashboard/dashboard.pbip) trong Power BI Desktop. Giữ nguyên hai thư mục [`dashboard.Report`](dashboard/dashboard.Report/) và [`dashboard.SemanticModel`](dashboard/dashboard.SemanticModel/) cạnh tệp dự án.
+- **Lấy bản PBIX qua Git** bằng lệnh `git lfs pull --include="dashboard/dashboard.pbix"` tại thư mục gốc repo nếu bản clone chỉ chứa tệp con trỏ Git LFS.
+- **Làm mới dữ liệu** sau khi ETL đã nạp các bảng `mart` và `meta`. Mô hình dùng PostgreSQL tại `localhost:5433`, cơ sở dữ liệu `DW_DB`. Kiểm tra cổng bằng `docker compose port postgres 5432`, điều chỉnh trong **Data source settings** nếu cần, đăng nhập và chọn **Refresh**. Báo cáo dùng chế độ Import nên dữ liệu P5 cũng phản ánh lần làm mới gần nhất.
 
 ### Khởi chạy hệ thống bằng Docker Compose
 
@@ -135,7 +175,7 @@ docker compose ps
 
 | Tài liệu | Nội dung chính |
 | --- | --- |
-| [Thiết kế Dashboard Power BI v2.0 (6 trang + Theme JSON)](docs/BI_DASHBOARD_DESIGN_SPEC.md) | Đặc tả 6 trang dashboard (kèm 6 mockup dữ liệu thật 36 tháng, OLAP, DAX & [Theme JSON](docs/powerbi_theme_nyc_yellow_taxi.json)) |
+| [Thiết kế Dashboard Power BI v2.0](docs/BI_DASHBOARD_DESIGN_SPEC.md) | Đặc tả ban đầu, [6 bản thiết kế](docs/dashboard_mockups/) và [Theme JSON](docs/powerbi_theme_nyc_yellow_taxi.json). Bản triển khai gồm 5 trang chính, D1 và T1 trong [mã nguồn báo cáo](dashboard/dashboard.Report/definition/pages/). |
 | [Từ điển dữ liệu & Lineage `dbt docs`](docs/dbt_docs/index.html) | Mô tả chi tiết 26 models, 176 tests và đồ thị phụ thuộc (cập nhật từ kho 36 tháng) |
 | [Hợp đồng dữ liệu (`Data Contract v1.2`)](docs/DATA_CONTRACT_AND_MOCK_GUIDE.md) | Quy ước schema 2 phiên bản nguồn, chuẩn hóa, quy tắc DQ và tập kiểm thử biên |
 | [Lịch sử tối ưu hóa & Kiến trúc BI Mart](docs/CHANGELOG_BI_MART_AND_OPTIMIZATION.md) | Phân tích kỹ thuật chuyển `TripKey BIGINT`, `fact_hybrid_merge` và tầng tổng hợp `A1–A7` |
@@ -147,6 +187,6 @@ docker compose ps
 
 | Thành viên | Vai trò & Phạm vi phụ trách |
 | --- | --- |
-| **Phạm Lê Thanh Tú (TTU)** | **Nhóm trưởng** — Hạ tầng Docker/PostgreSQL/PostGIS (`T01`), thiết kế `FactTaxiTrip` (`T02`), điều phối `master_etl_pipeline` & `initial_backfill_pipeline` (`T03/UP03`), diễn tập chịu lỗi & kiểm thử E2E (`T04/UP05`), tối ưu `BIGINT TripKey`, chiến lược `fact_hybrid_merge` và tích hợp tầng `BI Mart` |
+| **Phạm Lê Thanh Tú (TTU)** | **Nhóm trưởng** — Hạ tầng Docker/PostgreSQL/PostGIS (`T01`), thiết kế `FactTaxiTrip` (`T02`), điều phối `master_etl_pipeline` & `initial_backfill_pipeline` (`T03/UP03`), diễn tập chịu lỗi & kiểm thử E2E (`T04/UP05`), tối ưu `BIGINT TripKey`, chiến lược `fact_hybrid_merge`, tích hợp tầng `BI Mart` và triển khai dashboard Power BI |
 | **Nguyễn Ngọc Bình (NBINH)** | Data Contract & chuẩn hóa Staging/Quarantine (`B01`), khung chất lượng 26 quy tắc DQ động (`B02/UP02`), thiết kế kiến trúc tổng hợp `BI Mart` (`A1–A7`), bộ truy vấn nghiệp vụ (`B03`) và đối soát tài chính 36 tháng (`B04`) |
 | **Kiều Đỗ Song Tinh (STINH)** | Thu nạp Parquet & quản trị sổ tệp `SHA-256` (`S01`), xây dựng 8 bảng chiều (`S02`), lõi nạp lịch sử khối lượng lớn (`S03`), dữ liệu không gian PostGIS & tài liệu `dbt docs` (`S04`), cơ chế phục hồi lỗi `master_recovery` (`UP04`) |
