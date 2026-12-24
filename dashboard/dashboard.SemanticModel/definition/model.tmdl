@@ -21,6 +21,7 @@ ref table agg_trip_hourly
 ref table agg_trip_profile
 ref table agg_zone_activity
 ref table dim_route
+ref table DestinationAxis
 ref table dim_zone
 ref table dim_date
 ref table dim_hour

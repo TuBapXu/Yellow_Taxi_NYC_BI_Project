@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tệp đã công bố (SHA-256)'"
+                  "Value": "'Tệp đã công bố'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'25 tệp v1 + 11 tệp v2'"
+                  "Value": "'Theo schema nguồn đã chọn'"
                 }
               }
             },

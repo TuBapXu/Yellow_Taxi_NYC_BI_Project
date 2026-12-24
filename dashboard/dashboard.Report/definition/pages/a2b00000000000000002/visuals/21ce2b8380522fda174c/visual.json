@@ -61,7 +61,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F5C518'"
+                      "Value": "'#2B8A4B'"
                     }
                   }
                 }
@@ -146,7 +146,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Giải mã động lực tăng doanh thu/chuyến (MR03: 2022 → 2023)'"
+                  "Value": "'Chênh lệch doanh thu mỗi chuyến (MR03)'"
                 }
               }
             },
@@ -232,7 +232,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tăng giá cước cơ bản TLC 12/2022 đóng góp +$4,90/chuyến (69,1%) · Dùng nút góc phải đổi sang MR02'"
+                  "Value": "'Trọn năm 2022 và 2023 · Theo quận và hãng · Xanh tăng, đỏ giảm'"
                 }
               }
             },

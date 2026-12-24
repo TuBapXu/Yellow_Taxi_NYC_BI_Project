@@ -249,7 +249,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bản đồ PostGIS theo 263 Khu vực NYC'"
+                  "Value": "'Bản đồ khu vực (CB06)'"
                 }
               }
             },
@@ -335,7 +335,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Kích thước = Lượt chuyến · Màu = Mật độ/km² (#FAF8EE → #D99200) · Chuột phải → D1'"
+                  "Value": "'Chỉ vùng xác định · Cỡ theo lượt, màu theo mật độ'"
                 }
               }
             },

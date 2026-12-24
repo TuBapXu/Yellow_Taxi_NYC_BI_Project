@@ -21,7 +21,9 @@
       "8ed31ad71bb1503e5b7f",
       "c9b311108548f01e34a6",
       "b514c74f9529bae34f92",
-      "dcd7a084798c9c0fab19"
+      "dcd7a084798c9c0fab19",
+      "1a3f5e4face6dabb22b9",
+      "4ab741339b6950967ab8"
     ],
     "suppressActiveSection": true,
     "suppressData": true
@@ -160,6 +162,22 @@
           "dcd7a084798c9c0fab19": {
             "singleVisual": {
               "visualType": "textbox"
+            }
+          },
+          "1a3f5e4face6dabb22b9": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "4ab741339b6950967ab8": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
             }
           }
         }

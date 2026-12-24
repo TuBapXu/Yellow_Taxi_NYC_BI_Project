@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tuyến lộ trình #1 NYC (CB07)'"
+                  "Value": "'Tuyến đứng đầu (CB07)'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sản lượng tuyến dẫn đầu (is_nyc_route)'"
+                  "Value": "'Chỉ tuyến có cờ is_nyc_route'"
                 }
               }
             },

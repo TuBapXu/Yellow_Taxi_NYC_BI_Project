@@ -314,8 +314,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#2B2416'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Comparison Month Ink"
                     }
                   }
                 }
@@ -398,7 +403,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ma trận nhiệt Doanh thu thuần theo Quận × Thời gian (MR05B · Năm → Tháng · Drill → Zone → D1)'"
+                  "Value": "'Doanh thu thuần theo quận và thời gian (MR05B)'"
                 }
               }
             },
@@ -483,8 +488,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Tô màu tuần tự #FAF8EE → #D99200 theo từng quận · Bấm + mở rộng 12 Tháng & 263 Khu vực NYC'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "P2 Context"
                 }
               }
             },
@@ -545,63 +555,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "45560ccd9786ceb137c7",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_zone"
-              }
-            },
-            "Property": "is_nyc_zone"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "dim_zone",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "is_nyc_zone"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "true"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "howCreated": "User"
-      }
-    ]
   }
 }

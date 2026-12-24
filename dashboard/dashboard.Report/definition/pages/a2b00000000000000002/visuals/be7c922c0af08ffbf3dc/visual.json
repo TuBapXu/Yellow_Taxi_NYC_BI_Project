@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bộ lọc nâng cao mở phần chọn ngày. Nhấn × cạnh ngày để bỏ riêng lựa chọn trên P2 và P3.",
+                    "value": "Bộ lọc nâng cao có ngày và hãng chung với P3. Bấm × để xóa ngày khi đổi kỳ. MR02 và MR03 so sánh đủ kỳ.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -58,7 +58,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "↺   Đặt lại, ở trang này.",
+                    "value": "↺   Đặt lại cả lọc chung.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -97,7 +97,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Menu trên giữ bộ lọc chung. Menu dưới đặt lại khi chuyển. Trong Desktop, giữ Ctrl khi nhấp nút.",
+                    "value": "Menu trên giữ lựa chọn. Menu dưới đặt lại trang đích. Trong Desktop, giữ Ctrl khi nhấp nút.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

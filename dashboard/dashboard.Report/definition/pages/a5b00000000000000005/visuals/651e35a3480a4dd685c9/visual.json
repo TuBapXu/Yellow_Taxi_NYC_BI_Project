@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Dữ liệu đọc từ 5 bảng tầng meta (< 1 MB) · Chế độ Import (nhấn Làm mới sau mỗi phiên ETL Mage AI)",
+                    "value": "Nhật ký ETL từ meta · Chất lượng chuyến từ mart · Làm mới dữ liệu sau mỗi lần nạp",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",

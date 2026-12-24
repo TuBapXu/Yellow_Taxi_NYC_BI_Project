@@ -3,9 +3,9 @@
   "name": "0dd47cba71f9a2990d44",
   "position": {
     "x": 12,
-    "y": 625,
+    "y": 657,
     "z": 57,
-    "height": 56,
+    "height": 26,
     "width": 200,
     "tabOrder": 57
   },
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Muốn đổi kỳ, hãy bỏ ngày cũ trước khi chọn năm hoặc tháng khác.",
+                    "value": "Đổi kỳ? Bỏ ngày cũ trước.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

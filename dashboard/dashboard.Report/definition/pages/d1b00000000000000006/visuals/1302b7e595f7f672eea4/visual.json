@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa bộ lọc và mở Doanh thu & Giá'"
+                  "Value": "'Mở Doanh thu & Giá · Đặt lại P2, gồm năm, tháng, quận, ngày và hãng dùng chung'"
                 }
               }
             }

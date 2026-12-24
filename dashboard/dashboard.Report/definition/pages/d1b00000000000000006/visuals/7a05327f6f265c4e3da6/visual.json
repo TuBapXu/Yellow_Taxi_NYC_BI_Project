@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Trang này nhận khu vực từ P2 hoặc P3. Top N dùng chung với P3. Bấm ← để quay lại báo cáo trước.",
+                    "value": "Kỳ và khu vực đến từ trang gốc. Lọc thêm tại đây không đổi trang gốc. Bấm ← để quay lại.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -58,7 +58,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "↺   Đặt lại, ở trang này.",
+                    "value": "↺   Đặt lại lọc của trang.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
@@ -97,7 +97,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Menu trên giữ bộ lọc chung. Menu dưới đặt lại khi chuyển. Trong Desktop, giữ Ctrl khi nhấp nút.",
+                    "value": "Menu trên giữ lựa chọn. Menu dưới đặt lại trang đích. Trong Desktop, giữ Ctrl khi nhấp nút.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

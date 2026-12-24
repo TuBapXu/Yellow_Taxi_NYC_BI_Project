@@ -107,7 +107,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tổng lượt Đón khách NYC (CB06)'"
+                  "Value": "'Lượt đón tại vùng xác định'"
                 }
               }
             },
@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'263 vùng PostGIS NYC'"
+                  "Value": "'Chỉ vùng có cờ is_nyc_zone'"
                 }
               }
             },

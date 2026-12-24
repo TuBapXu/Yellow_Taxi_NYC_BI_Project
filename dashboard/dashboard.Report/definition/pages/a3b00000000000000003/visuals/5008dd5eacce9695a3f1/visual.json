@@ -3,9 +3,9 @@
   "name": "5008dd5eacce9695a3f1",
   "position": {
     "x": 12,
-    "y": 525,
+    "y": 514,
     "z": 15,
-    "height": 55,
+    "height": 50,
     "width": 200,
     "tabOrder": 15
   },
@@ -102,7 +102,12 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "syncGroup": {
+      "groupName": "SG_Vendor",
+      "fieldChanges": true,
+      "filterChanges": true
+    }
   },
   "isHidden": true
 }

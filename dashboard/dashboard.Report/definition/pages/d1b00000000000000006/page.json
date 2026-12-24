@@ -42,7 +42,8 @@
           }
         }
       }
-    ]
+    ],
+    "acceptsFilterContext": "Default"
   },
   "visibility": "HiddenInViewMode",
   "type": "Drillthrough"

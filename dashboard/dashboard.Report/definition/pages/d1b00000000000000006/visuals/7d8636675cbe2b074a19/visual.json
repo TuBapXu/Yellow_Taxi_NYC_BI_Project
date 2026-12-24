@@ -23,11 +23,11 @@
                       "Entity": "dim_month"
                     }
                   },
-                  "Property": "year_month"
+                  "Property": "month_number"
                 }
               },
-              "queryRef": "dim_month.year_month",
-              "nativeQueryRef": "year_month",
+              "queryRef": "dim_month.month_number",
+              "nativeQueryRef": "month_number",
               "active": true
             }
           ]
@@ -101,11 +101,6 @@
           }
         }
       ]
-    },
-    "syncGroup": {
-      "groupName": "SG_Month",
-      "fieldChanges": true,
-      "filterChanges": true
     },
     "drillFilterOtherVisuals": true
   }

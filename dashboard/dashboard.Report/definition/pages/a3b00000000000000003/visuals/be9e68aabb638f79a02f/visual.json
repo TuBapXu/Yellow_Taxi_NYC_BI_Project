@@ -362,7 +362,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Nhịp độ vận tải Thứ × Khung giờ / 24h (CB04)'"
+                  "Value": "'Nhịp độ theo thứ và giờ (CB04)'"
                 }
               }
             },
@@ -448,7 +448,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Đồng bộ Quận, Hãng & Đón/Trả · Thang nhiệt 5 bậc · Bấm + mở 24h'"
+                  "Value": "'Gồm cả Unknown · Bấm + để xem 24 giờ'"
                 }
               }
             },

@@ -3,9 +3,9 @@
   "name": "c9b311108548f01e34a6",
   "position": {
     "x": 12,
-    "y": 648,
+    "y": 657,
     "z": 44,
-    "height": 32,
+    "height": 26,
     "width": 200,
     "tabOrder": 44
   },
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Ngày đồng bộ với P2.",
+                    "value": "Ngày và hãng chung với P2.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

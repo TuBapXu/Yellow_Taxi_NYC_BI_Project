@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'So với TB NYC $23,79'"
+                  "Value": "'Doanh thu hợp lệ trên mỗi chuyến'"
                 }
               }
             },

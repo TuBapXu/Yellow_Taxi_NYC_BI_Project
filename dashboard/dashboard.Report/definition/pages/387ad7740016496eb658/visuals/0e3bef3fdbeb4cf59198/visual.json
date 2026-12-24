@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "0e3bef3fdbeb4cf59198",
   "position": {
-    "x": 998,
+    "x": 856,
     "y": 544,
     "z": 33,
     "height": 314,
-    "width": 196,
+    "width": 227,
     "tabOrder": 33
   },
   "visual": {
@@ -117,6 +117,40 @@
                   "Value": "true"
                 }
               }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            },
+            "labelStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Data'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "centerValue": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             }
           }
         }
@@ -136,7 +170,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Chất lượng DQ'"
+                  "Value": "'Chất lượng dữ liệu'"
                 }
               }
             },
@@ -222,7 +256,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tỷ lệ sạch 97,7%'"
+                  "Value": "'Theo kỳ đã chọn'"
                 }
               }
             },

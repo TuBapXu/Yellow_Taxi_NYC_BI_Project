@@ -193,7 +193,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Toàn kỳ lọc'"
+                  "Value": "'Gồm cả khu vực chưa xác định'"
                 }
               }
             },

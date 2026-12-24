@@ -259,6 +259,52 @@
             }
           }
         }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "lineStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "dim_month"
+                          }
+                        },
+                        "Property": "year_number"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "2021L"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -361,7 +407,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'2023 Vàng · 2022 Ô-liu · 2021 Xám · Rê chuột mở Tooltip T1'"
+                  "Value": "'Toàn bộ 3 năm · T1 có thể gộp các năm cùng tháng'"
                 }
               }
             },

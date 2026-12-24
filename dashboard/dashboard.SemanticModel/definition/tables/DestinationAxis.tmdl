@@ -1,0 +1,11 @@
+table DestinationAxis
+	lineageTag: 7cc77843-2bb4-47c2-9a13-32d2ad4d82a5
+
+	column dropoff_zone_display
+		lineageTag: 85193add-da4c-4a28-84cb-4510f9c83766
+		summarizeBy: none
+		sourceColumn: [dropoff_zone_display]
+
+	partition DestinationAxis = calculated
+		mode: import
+		source = DISTINCT ( SELECTCOLUMNS ( dim_route, "dropoff_zone_display", dim_route[dropoff_zone_display] & "" ) )

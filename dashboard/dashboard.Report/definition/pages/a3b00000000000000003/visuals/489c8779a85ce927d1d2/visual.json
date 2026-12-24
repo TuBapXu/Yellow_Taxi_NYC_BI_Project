@@ -3,10 +3,10 @@
   "name": "489c8779a85ce927d1d2",
   "position": {
     "x": 12,
-    "y": 480,
+    "y": 475,
     "z": 51,
     "height": 34,
-    "width": 200,
+    "width": 96,
     "tabOrder": 51
   },
   "visual": {
@@ -173,7 +173,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Xóa bộ lọc ngày'"
+                  "Value": "'Xóa ngày'"
                 }
               }
             },
@@ -335,7 +335,7 @@
             "tooltip": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bỏ ngày trên P2 và P3, giữ nguyên các bộ lọc còn lại'"
+                  "Value": "'Xóa ngày ở P2 và P3, giữ năm và tháng'"
                 }
               }
             }

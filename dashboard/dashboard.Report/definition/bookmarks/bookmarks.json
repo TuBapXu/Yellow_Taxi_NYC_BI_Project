@@ -8,9 +8,6 @@
       "name": "bm_p2_mr02"
     },
     {
-      "name": "bm_reset_all"
-    },
-    {
       "name": "bm_help_open_1"
     },
     {
@@ -138,6 +135,21 @@
     },
     {
       "name": "bm_adv_close_6"
+    },
+    {
+      "name": "bm_clear_period_2"
+    },
+    {
+      "name": "bm_clear_vendor_2"
+    },
+    {
+      "name": "bm_clear_period_3"
+    },
+    {
+      "name": "bm_clear_vendor_3"
+    },
+    {
+      "name": "bm_reset_d1"
     }
   ]
 }

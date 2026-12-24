@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bộ lọc vận hành độc lập với ngày chuyến xe.",
+                    "value": "Các bộ lọc chỉ dùng cho ETL. Biểu đồ DQ luôn hiển thị toàn kỳ.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
