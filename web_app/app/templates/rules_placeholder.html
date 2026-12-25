@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="notice-box">
+  <strong>Khung tích hợp chung dành cho Ngọc Bình:</strong> Trang này đang hiển thị dữ liệu thật từ <code>meta.dq_rule_config</code> và <code>meta.kpi_definition</code> ở chế độ <strong>chỉ đọc (Read-only Preview)</strong> để giữ an toàn tuyệt đối cho kho 36 tháng. Ngọc Bình có thể gắn form/API bật-tắt rule &amp; KPI động ngay tại route <code>/rules</code> và <code>app/routers/meta_api.py</code>.
+</div>
+
+{% if db_error %}
+<div class="card">
+  <span class="mode-pill bad">Lỗi kết nối DB</span>
+  <p>{{ db_error }}</p>
+</div>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">Danh sách 26 quy tắc DQ (<code>meta.dq_rule_config</code>)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Mã rule</th>
+          <th>Nhóm</th>
+          <th>Phiên bản</th>
+          <th>Hiệu lực từ</th>
+          <th>Trạng thái</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in dq_rules %}
+        <tr>
+          <td><code>{{ r.rule_code }}</code></td>
+          <td>{{ r.rule_group }}</td>
+          <td>{{ r.rule_version }}</td>
+          <td>{{ r.effective_from }}</td>
+          <td>
+            <span class="mode-pill {% if r.is_active %}good{% else %}neutral{% endif %}">
+              {% if r.is_active %}Đang bật{% else %}Đã tắt{% endif %}
+            </span>
+          </td>
+          <td>{{ r.description }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">Không có dữ liệu rule.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Định nghĩa KPI động (<code>meta.kpi_definition</code>)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Mã KPI</th>
+          <th>Tên KPI</th>
+          <th>Đơn vị</th>
+          <th>Trạng thái</th>
+          <th>Công thức</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for k in kpis %}
+        <tr>
+          <td><code>{{ k.kpi_code }}</code></td>
+          <td>{{ k.kpi_name }}</td>
+          <td>{{ k.unit }}</td>
+          <td>
+            <span class="mode-pill {% if k.is_active %}good{% else %}neutral{% endif %}">
+              {% if k.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+          </td>
+          <td><code>{{ k.formula }}</code></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">Không có dữ liệu KPI.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

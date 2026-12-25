@@ -1,0 +1,13 @@
+﻿test_id,question,query_id,mode,metric_checked,db_value,chat_value,diff_pct,rows_count,rows_exact_match,elapsed_ms,status
+T01,Tổng số chuyến và doanh thu toàn kho (36 tệp) là bao nhiêu?,Q01_WAREHOUSE_TOTAL,fallback,total_trips,108870632,108870632,0.0,1,True,70.9,PASS
+T02,Tổng số chuyến và doanh thu thuần giai đoạn 2021-2023?,Q02_PERIOD_TOTAL,fallback,revenue_net_usd,2571171264.54,2571171264.54,0.0,1,True,106.4,PASS
+T03,Số chuyến và doanh thu theo từng năm 2021-2023?,Q03_BY_YEAR,fallback,total_trips,30903958,30903958,0.0,3,True,108.6,PASS
+T04,So sánh doanh thu tháng 5/2023 và tháng 6/2023?,Q04_COMPARE_MONTHS,fallback,revenue_net_usd,102566426.05,102566426.05,0.0,2,True,50.7,PASS
+T05,Chi tiết số chuyến và doanh thu tháng 3/2022?,Q05_SINGLE_MONTH,fallback,total_trips,3627891,3627891,0.0,1,True,44.3,PASS
+T06,Top 5 quận có số lượt đón cao nhất 2021-2023?,Q06_TOP_BOROUGHS,fallback,total_trips,97014486,97014486,0.0,5,True,66.2,PASS
+T07,Top 5 khu vực đón khách đông nhất?,Q07_TOP_ZONES,fallback,total_trips,5204286,5204286,0.0,5,True,728.6,PASS
+T08,Top 5 tuyến đón trả phổ biến nhất?,Q08_TOP_ROUTES,fallback,total_trips,743520,743520,0.0,5,True,5342.1,PASS
+T09,Cơ cấu hình thức thanh toán và tỷ trọng thẻ tín dụng?,Q09_PAYMENT_MIX,fallback,share_pct,75.71,75.71,0.0,6,True,105.3,PASS
+T10,Tỷ lệ tip trung bình trên chuyến thẻ tín dụng là bao nhiêu?,Q10_TIP_RATE,fallback,tip_rate_pct,22.83,22.83,0.0,1,True,68.1,PASS
+T11,Tỷ lệ dữ liệu sạch và số chuyến gắn cờ DQ toàn kho?,Q11_DQ_SUMMARY,fallback,dq_issue_trips,2509685,2509685,0.0,1,True,52.9,PASS
+T12,Trạng thái nạp ETL hiện có bao nhiêu tệp PUBLISHED?,Q12_ETL_STATUS,fallback,file_count,36,36,0.0,1,True,10.8,PASS

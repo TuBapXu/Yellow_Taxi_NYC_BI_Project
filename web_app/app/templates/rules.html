@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="/static/css/rules.css?v={{ static_ver }}" />{% endblock %}
+{% block content %}
+<div class="notice-box" id="migrationNote" hidden></div>
+
+<section class="card dq-head">
+  <div class="dq-headline">
+    <div>
+      <span class="mode-pill neutral" id="verPill">Đang tải…</span>
+      <span class="mode-pill neutral" id="lastPill"></span>
+    </div>
+    <div class="dq-stats-ctl">
+      <span class="muted" id="statsAt"></span>
+      <button class="btn-ghost" id="btnStats" type="button">Tính lại số liệu</button>
+    </div>
+  </div>
+  <div class="score-card" id="scoreCard">
+    <div class="hero">
+      <div class="kpi-label">Chuyến dùng được cho mọi KPI</div>
+      <div class="big" id="heroVal">—</div>
+      <div class="muted" id="heroSub"></div>
+      <div id="heroYears"></div>
+    </div>
+    <div>
+      <div class="kpi-label">Tỷ lệ chuyến vi phạm theo nhóm rule</div>
+      <div id="groupBars"></div>
+      <div class="muted small">Một chuyến có thể thuộc nhiều nhóm. Thuộc tính chỉ cảnh báo, không loại chuyến.</div>
+    </div>
+  </div>
+</section>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" role="tab" data-tab="rules" type="button">
+    Quy tắc DQ (<span id="cntRules">…</span>)</button>
+  <button class="tab" role="tab" data-tab="kpis" type="button">
+    KPI và ngưỡng cảnh báo (<span id="cntKpis">…</span>)</button>
+  <button class="tab" role="tab" data-tab="history" type="button">Phiên bản và nhật ký</button>
+</div>
+
+<section class="panel active" id="tab-rules">
+  <div class="notice-box">
+    <strong>Cách áp dụng:</strong> tắt rule hoặc đổi ngưỡng sẽ phát hành
+    <strong>phiên bản mới cho cả bộ rule</strong>, có hiệu lực từ lần nạp tiếp theo.
+    Dữ liệu đã nạp không bị nạp lại. Đổi ngưỡng thì cột “Chuyến vi phạm” hiện ngay số ước tính theo ngưỡng mới.
+    Bấm vào mã rule để xem chi tiết và xu hướng.
+  </div>
+  <div class="card">
+    <div class="toolbar">
+      <input class="search" id="q" type="search" placeholder="Tìm mã rule hoặc mô tả" aria-label="Tìm rule" />
+      <span id="grpChips"></span>
+      <select id="fShow" aria-label="Lọc theo trạng thái">
+        <option value="">Mọi trạng thái</option><option value="hit">Đang có vi phạm</option>
+        <option value="param">Chỉnh được ngưỡng</option><option value="wait">Chờ kích hoạt</option>
+        <option value="off">Đã tắt</option><option value="changed">Đang sửa</option>
+      </select>
+      <select id="fDim" aria-label="Lọc theo chiều chất lượng"><option value="">Mọi chiều chất lượng</option></select>
+      <span class="grow"></span><button class="btn-primary" id="btnNewRule" type="button">+ Tạo rule</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="ruleTable">
+        <thead><tr>
+          <th>Bật</th><th>Rule</th><th>Ngưỡng</th>
+          <th title="Tháng của file mà cấu hình hiện tại của rule bắt đầu áp dụng">Hiệu lực từ</th>
+          <th class="num">Chuyến vi phạm</th>
+          <th class="num" title="Số chuyến chỉ vi phạm đúng rule này, không vi phạm rule loại chuyến nào khác">
+            Chỉ rule này bắt được</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="tab-kpis" hidden>
+  <div class="notice-box">
+    <strong>KPI động:</strong> giá trị lấy từ <code>mart.agg_trip_daily</code>, theo năm đón khách như dashboard.
+    Đặt ngưỡng thì trang kiểm tra cả số toàn kho lẫn từng năm. Bấm tên KPI để xem công thức và xu hướng.
+    Tắt KPI chỉ đổi <code>is_active</code>
+    trong <code>meta.kpi_definition</code>; Power BI và chatbox chưa đọc cờ này.
+  </div>
+  <div class="card">
+    <div class="toolbar">
+      <input class="search" id="kq" type="search" placeholder="Tìm tên hoặc mã KPI" aria-label="Tìm KPI" />
+      <span id="kChips"></span>
+      <select id="kShow" aria-label="Lọc theo trạng thái cảnh báo">
+        <option value="">Mọi trạng thái</option><option value="hit">Đang cảnh báo</option>
+        <option value="set">Đã đặt ngưỡng</option><option value="unset">Chưa đặt ngưỡng</option>
+        <option value="off">Đã tắt</option><option value="changed">Đang sửa</option>
+      </select>
+      <span class="grow"></span><button class="btn-primary" id="btnNewKpi" type="button">+ Tạo KPI</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="kpiTable">
+        <thead><tr><th>Bật</th><th>KPI</th><th>Ngưỡng cảnh báo</th><th>Đơn vị</th><th class="num">Toàn kho</th>
+          <th class="num" id="kpiYearHead"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="tab-history" hidden>
+  <div class="card">
+    <h2 class="card-title">Phiên bản bộ rule</h2>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Phiên bản</th><th>Áp dụng cho file</th>
+      <th>Khác bản trước</th><th>Rule đang tắt</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="verBody"></tbody></table></div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">Nhật ký thay đổi</h2>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Thời điểm</th><th>Người đổi</th><th>Đối tượng</th>
+      <th>Thay đổi</th><th>Áp dụng từ</th><th>Lý do</th></tr></thead><tbody id="logBody"></tbody></table></div>
+  </div>
+</section>
+
+<div class="savebar" id="savebar" hidden>
+  <div><strong id="pendingText"></strong><div class="muted small" id="pendingImpact" aria-live="polite"></div></div>
+  <span class="grow"></span>
+  <button class="btn-ghost" id="btnReset" type="button">Hủy thay đổi</button>
+  <button class="btn-primary" id="btnReview" type="button">Xem lại &amp; lưu</button>
+</div>
+
+<dialog id="ruleDlg" class="dq-dialog detail" aria-labelledby="rdTitle"></dialog>
+<dialog id="kpiDlg" class="dq-dialog detail" aria-labelledby="kdTitle"></dialog>
+<dialog id="createDlg" class="dq-dialog create" aria-labelledby="cdTitle"></dialog>
+
+<dialog id="saveDlg" class="dq-dialog" aria-labelledby="sdTitle">
+  <div class="dhead"><h3 id="sdTitle">Xác nhận lưu thay đổi</h3>
+    <button class="xbtn" data-close type="button" aria-label="Đóng" title="Đóng">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </div>
+  <ul class="plain" id="diffList"></ul>
+  <div id="impactWrap"><h4>Ảnh hưởng dự kiến</h4><ul class="plain" id="impactList"></ul></div>
+  <p class="month-note" id="monthWrap"></p>
+  <ul class="checks" id="checkList"></ul>
+  <div class="field"><label for="changedBy">Người đổi <span class="req" aria-hidden="true">*</span></label>
+    <input id="changedBy" maxlength="60" autocomplete="name" required /></div>
+  <div class="field"><label for="reason">Lý do thay đổi <span class="req" aria-hidden="true">*</span>
+    <span class="muted small">(ít nhất 5 ký tự, ghi vào nhật ký)</span></label>
+    <textarea id="reason" rows="2" maxlength="500" required
+      placeholder="VD: Tuyến sân bay hợp lệ bị gắn cờ quãng đường nhầm"></textarea></div>
+  <div class="err" id="saveErr" role="alert"></div>
+  <div class="actions"><button class="btn-ghost" data-close type="button">Quay lại</button>
+    <button class="btn-primary" id="btnConfirm" type="button" disabled>Ghi vào DB</button></div>
+</dialog>
+
+<dialog id="restoreDlg" class="dq-dialog" aria-labelledby="rsTitle">
+  <div class="dhead"><h3 id="rsTitle"></h3>
+    <button class="xbtn" data-close type="button" aria-label="Đóng" title="Đóng">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </div>
+  <p class="muted" id="rsText"></p>
+  <p class="month-note" id="rsMonth"></p>
+  <div class="field"><label for="rsBy">Người đổi <span class="req" aria-hidden="true">*</span></label>
+    <input id="rsBy" maxlength="60" required /></div>
+  <div class="field"><label for="rsReason">Lý do thay đổi <span class="req" aria-hidden="true">*</span>
+    <span class="muted small">(ít nhất 5 ký tự)</span></label>
+    <input id="rsReason" maxlength="300" required /></div>
+  <div class="err" id="rsErr" role="alert"></div>
+  <div class="actions"><button class="btn-ghost" data-close type="button">Hủy</button>
+    <button class="btn-primary" id="btnRestore" type="button">Khôi phục</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/rules.js?v={{ static_ver }}"></script>
+<script src="/static/js/rules_chart.js?v={{ static_ver }}"></script>
+<script src="/static/js/rules_kpi.js?v={{ static_ver }}"></script>
+<script src="/static/js/rules_detail.js?v={{ static_ver }}"></script>
+<script src="/static/js/rules_save.js?v={{ static_ver }}"></script>
+<script src="/static/js/rules_create.js?v={{ static_ver }}"></script>
+{% endblock %}

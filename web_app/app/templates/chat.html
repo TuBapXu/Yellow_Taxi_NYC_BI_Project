@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="chat-grid">
+  <section class="card chat-panel">
+    <div class="chips">
+      {% for ex in examples %}
+      <button type="button" class="chip" data-question="{{ ex.question }}">{{ ex.label }}</button>
+      {% endfor %}
+    </div>
+
+    <div id="chat-messages" class="chat-messages">
+      <div class="msg bot">
+        <div class="msg-meta">
+          <span class="mode-pill neutral">Sẵn sàng</span>
+          <span>Đọc trực tiếp từ <code>DW_DB.mart</code> &amp; <code>meta</code></span>
+        </div>
+        <div class="msg-body">
+          <p>Xin chào! Hãy đặt câu hỏi về số chuyến, doanh thu, so sánh tháng/năm, khu vực, tuyến đường, thanh toán, tip rate, DQ hoặc trạng thái ETL.</p>
+          <p>Mọi câu trả lời đều kèm <strong>câu SQL đối chứng</strong>. Khi không có API key hoặc mất mạng, hệ thống tự động chạy <strong>Offline Fallback</strong> để đảm bảo luôn trả đúng số thật từ DB.</p>
+        </div>
+      </div>
+    </div>
+
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <input
+        id="chat-input"
+        class="chat-input"
+        type="text"
+        placeholder="Ví dụ: So sánh doanh thu tháng 5/2023 và tháng 6/2023?"
+        required
+      />
+      <button id="chat-send" type="submit" class="btn-primary">Gửi</button>
+    </form>
+
+    <div class="toggle-row">
+      <label><input type="checkbox" id="force-offline" /> Bắt buộc chạy chế độ Offline Fallback (kiểm thử mất API)</label>
+      <span>Streaming SSE realtime</span>
+    </div>
+  </section>
+
+  <aside class="card sql-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <h2 class="card-title" style="margin:0;">SQL Đối Chứng</h2>
+      <button type="button" id="copy-sql-btn" class="btn-ghost">Sao chép SQL</button>
+    </div>
+    <div id="sql-meta" class="muted" style="margin-top:4px;">Chưa có truy vấn nào được thực thi.</div>
+    <pre id="sql-code" class="sql-box">-- Câu SQL read-only sẽ hiển thị ở đây</pre>
+    <div id="sql-table-wrap" class="table-wrap"></div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chat.js"></script>
+{% endblock %}
