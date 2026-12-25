@@ -21,7 +21,7 @@ def _serialize_value(value: Any) -> Any:
 
 
 @contextmanager
-def get_readonly_connection():
+def get_readonly_connection(timeout_ms: int | None = None):
     """Open a PostgreSQL connection strictly locked to READ ONLY mode."""
     conn = psycopg2.connect(
         host=settings.pg_host,
@@ -30,11 +30,36 @@ def get_readonly_connection():
         user=settings.pg_user,
         password=settings.pg_password,
         connect_timeout=5,
-        options=f"-c default_transaction_read_only=on -c statement_timeout={settings.sql_timeout_ms} -c jit=off",
+        options=(f"-c default_transaction_read_only=on "
+                 f"-c statement_timeout={timeout_ms or settings.sql_timeout_ms} -c jit=off"),
     )
     conn.set_session(readonly=True, autocommit=True)
     try:
         yield conn
+    finally:
+        conn.close()
+
+
+@contextmanager
+def get_meta_write_connection():
+    """Writable connection used ONLY by app.services.rule_service / kpi_service / dq_stats.
+
+    Each call is one transaction: commit when the block ends, rollback on error.
+    Those services run fixed, parameterized statements against meta.dq_rule_config,
+    meta.kpi_definition, meta.rule_change_log and meta.dq_stats_snapshot; no user SQL reaches here.
+    """
+    conn = psycopg2.connect(
+        host=settings.pg_host,
+        port=settings.pg_port,
+        dbname=settings.pg_db,
+        user=settings.pg_user,
+        password=settings.pg_password,
+        connect_timeout=5,
+        options=f"-c statement_timeout={settings.sql_timeout_ms} -c lock_timeout=5000",
+    )
+    try:
+        with conn:
+            yield conn
     finally:
         conn.close()
 

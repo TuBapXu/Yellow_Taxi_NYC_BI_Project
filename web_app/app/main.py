@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.routers import chat_api, meta_api, pages
+from app.routers import chat_api, meta_api, pages, rules_api
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -20,3 +20,4 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 app.include_router(pages.router)
 app.include_router(chat_api.router)
 app.include_router(meta_api.router)
+app.include_router(rules_api.router)

@@ -38,37 +38,12 @@ async def chat_page(request: Request):
 
 @router.get("/rules", response_class=HTMLResponse)
 async def rules_page(request: Request):
-    """Shared tab shell ready for Ngọc Bình to attach dynamic DQ rule & KPI toggle forms."""
-    dq_rules = []
-    kpis = []
-    db_error = None
-    try:
-        dq_res = execute_safe_query(
-            """
-            SELECT rule_code, rule_group, rule_version, effective_from, effective_to, is_active, description
-            FROM meta.dq_rule_config
-            ORDER BY rule_group, rule_code, effective_from DESC
-            """,
-            max_rows=100,
-        )
-        dq_rules = dq_res["rows"]
-        kpi_res = execute_safe_query(
-            """
-            SELECT kpi_code, kpi_version, kpi_name, unit, is_active, formula
-            FROM meta.kpi_definition
-            ORDER BY kpi_code
-            """,
-            max_rows=50,
-        )
-        kpis = kpi_res["rows"]
-    except Exception as exc:
-        db_error = str(exc)
-
-    ctx = _base_ctx(request, "rules", "DQ Rule & KPI Động (Khung chờ tích hợp)")
-    ctx["dq_rules"] = dq_rules
-    ctx["kpis"] = kpis
-    ctx["db_error"] = db_error
-    return templates.TemplateResponse("rules_placeholder.html", ctx)
+    """Trang bật/tắt DQ rule & KPI động (NBINH). Dữ liệu nạp qua /api/dq/state."""
+    ctx = _base_ctx(request, "rules", "DQ Rule & KPI động")
+    # Gắn vào đường dẫn CSS/JS: sửa file là trình duyệt tự tải bản mới, không cần ghi tay số phiên bản.
+    static_dir = Path(__file__).resolve().parents[1] / "static"
+    ctx["static_ver"] = int(max(p.stat().st_mtime for p in static_dir.rglob("rules*")))
+    return templates.TemplateResponse("rules.html", ctx)
 
 
 @router.get("/status", response_class=HTMLResponse)
