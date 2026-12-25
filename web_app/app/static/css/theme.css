@@ -90,25 +90,6 @@ html, body {
 .nav-item:hover { background: var(--bg-header-soft); border-color: var(--accent-border); }
 .nav-item.active { background: var(--accent-yellow); color: var(--text-primary); border-color: var(--accent-yellow-dark); }
 
-.nav-tag {
-  margin-left: auto;
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(43, 36, 22, 0.08);
-  color: var(--text-secondary);
-}
-
-.sidebar-footer {
-  margin-top: auto;
-  padding: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: var(--radius-card);
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
 .mode-pill {
   display: inline-flex;
   align-items: center;

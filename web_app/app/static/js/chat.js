@@ -17,10 +17,15 @@
     const out = [];
     let inList = false;
     for (const raw of lines) {
-      let line = raw
+      const codeTokens = [];
+      let line = raw.replace(/`([^`]+)`/g, (_, code) => {
+        codeTokens.push(`<code>${code}</code>`);
+        return `\u0000CODE${codeTokens.length - 1}\u0000`;
+      });
+      line = line
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/_(.+?)_/g, "<em>$1</em>")
-        .replace(/`([^`]+)`/g, "<code>$1</code>");
+        .replace(/(^|\s)_([^_]+)_(\s|$|[.,;:!?])/g, "$1<em>$2</em>$3")
+        .replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
       if (line.startsWith("- ")) {
         if (!inList) { out.push("<ul>"); inList = true; }
         out.push(`<li>${line.slice(2)}</li>`);

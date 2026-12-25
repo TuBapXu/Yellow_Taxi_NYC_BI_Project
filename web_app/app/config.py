@@ -41,7 +41,9 @@ class Settings:
             return "offline"
         if self.llm_provider in ("gemini", "openai"):
             return self.llm_provider
-        if self.llm_api_key.startswith("AIza"):
+        if os.getenv("GEMINI_API_KEY") and not os.getenv("OPENAI_API_KEY"):
+            return "gemini"
+        if self.llm_api_key.startswith("AIza") or self.llm_model.lower().startswith("gemini"):
             return "gemini"
         return "openai"
 

@@ -6,7 +6,7 @@ from typing import Any
 from app.config import settings
 from app.db import execute_safe_query
 from app.services.intent_fallback import match_fallback_query
-from app.services.llm_client import generate_sql_with_llm
+from app.services.llm_client import generate_sql_with_llm, synthesize_answer_with_llm
 from app.sql_guard import UnsafeSQLError
 
 COLUMN_LABELS_VI = {
@@ -103,7 +103,13 @@ def format_grounded_answer(title: str, description: str, columns: list[str], row
 
 
 async def run_grounded_chat(question: str, force_offline: bool = False) -> dict[str, Any]:
-    """Execute full grounded chat pipeline and return structured JSON response."""
+    """Execute full grounded chat pipeline and return structured JSON response.
+
+    Flow:
+    1. Query real read-only data from DW_DB (LLM NL->SQL guarded, with intent fallback).
+    2. Send real DB rows + context to LLM API for natural, 100%-grounded Vietnamese explanation.
+    3. Auto-fallback to deterministic local formatting when API key is missing or API fails.
+    """
     mode = "fallback"
     provider_label = "Offline Fallback"
     fallback_reason: str | None = None
@@ -111,8 +117,9 @@ async def run_grounded_chat(question: str, force_offline: bool = False) -> dict[
     title = "Kết quả truy vấn từ DW_DB"
     description = "Dữ liệu thực tế trả về từ câu SQL được AI sinh ra và kiểm tra an toàn chỉ đọc."
     sql_to_run = ""
+    use_llm = (not force_offline) and settings.llm_enabled
 
-    if not force_offline and settings.llm_enabled:
+    if use_llm:
         try:
             llm_out = await generate_sql_with_llm(question)
             sql_to_run = llm_out["sql"]
@@ -120,20 +127,36 @@ async def run_grounded_chat(question: str, force_offline: bool = False) -> dict[
             mode = "llm"
             result = await asyncio.to_thread(execute_safe_query, sql_to_run)
         except Exception as exc:
-            fallback_reason = str(exc)
-            mode = "fallback"
-            provider_label = "Offline Fallback (auto)"
+            fallback_reason = f"SQL fallback: {exc}"
             spec = match_fallback_query(question)
             query_id, title, description, sql_to_run = spec.query_id, spec.title, spec.description, spec.sql
             result = await asyncio.to_thread(execute_safe_query, sql_to_run)
     else:
         if not force_offline and not settings.llm_enabled:
-            fallback_reason = "Chưa cấu hình LLM_API_KEY (đang chạy chế độ an toàn không phụ thuộc API)."
+            fallback_reason = "Chưa cấu hình GEMINI_API_KEY / OPENAI_API_KEY / LLM_API_KEY trong .env."
         spec = match_fallback_query(question)
         query_id, title, description, sql_to_run = spec.query_id, spec.title, spec.description, spec.sql
         result = await asyncio.to_thread(execute_safe_query, sql_to_run)
 
     answer = format_grounded_answer(title, description, result["columns"], result["rows"])
+    if use_llm and result["rows"]:
+        try:
+            synth = await synthesize_answer_with_llm(
+                question=question,
+                title=title,
+                sql=result["sql"],
+                rows=result["rows"],
+            )
+            if synth.get("answer"):
+                answer = synth["answer"]
+                provider_label = synth["provider"]
+                mode = "llm"
+        except Exception as exc:
+            synth_err = f"LLM synthesis fallback: {exc}"
+            fallback_reason = f"{fallback_reason} | {synth_err}" if fallback_reason else synth_err
+            if mode != "llm":
+                provider_label = "Offline Fallback (auto)"
+
     return {
         "question": question,
         "query_id": query_id,
