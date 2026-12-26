@@ -115,31 +115,3 @@ relationship 4b6c5a30-4c51-4e7a-9b21-400000000002
 relationship 4b6c5a30-4c51-4e7a-9b21-400000000003
 	fromColumn: agg_payment_monthly.vendor_key
 	toColumn: DimVendor.VendorKey
-
-relationship bb6b33ce-a450-50d2-975d-90dbacd15abd
-	fromColumn: TripDetail.PickupDateKey
-	toColumn: dim_date.DateKey
-
-relationship e6b1fe1d-75c0-571c-992e-2bda0e9c93fa
-	fromColumn: TripDetail.PickupZoneKey
-	toColumn: dim_zone.ZoneKey
-
-relationship 2f999d34-697b-5e83-a291-9490f2bd92e8
-	fromColumn: TripDetail.VendorKey
-	toColumn: DimVendor.VendorKey
-
-relationship 84e5f555-79db-552b-9eb7-e483fbaa0165
-	fromColumn: TripDetail.PaymentTypeKey
-	toColumn: DimPaymentType.PaymentTypeKey
-
-relationship f702a826-4b7f-55ca-810e-2cf7a5ca0f25
-	fromColumn: TripDetail.RateCodeKey
-	toColumn: DimRateCode.RateCodeKey
-
-relationship 0fcac928-1a2c-5f83-9089-6df47cb90fde
-	fromColumn: TripDetail.DistanceBandKey
-	toColumn: DimDistanceBand.DistanceBandKey
-
-relationship cab57cc8-2951-5726-873c-4d4c78ba1633
-	fromColumn: TripDetail.PassengerGroupKey
-	toColumn: DimPassengerGroup.PassengerGroupKey

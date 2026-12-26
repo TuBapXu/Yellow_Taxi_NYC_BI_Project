@@ -1,7 +1,9 @@
-# Bản Thiết Kế Nâng Cấp Hệ Thống Dashboard Power BI — NYC Yellow Taxi (v2.1)
+# Bản Thiết Kế Nâng Cấp Hệ Thống Dashboard Power BI — NYC Yellow Taxi (v2.2)
 
-> **Phiên bản 2.1 · Bộ lọc và chi tiết chuyến theo tháng.** Kho `DW_DB` chứa 108.870.632 dòng Fact từ 36 tệp. Kỳ phân tích 2021–2023 có 108.869.708 chuyến theo ngày đón.
-> **Phạm vi** gồm các câu hỏi cơ bản và mở rộng của `CSC12107 — cq_BI_PROJECT_LAB_2627.pdf`, cùng trang giám sát ETL (P5). [Báo cáo đối soát chính thức](./verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md) ghi kết quả kiểm thử phiên bản 2.1 và giữ lại số liệu đối chứng của phiên bản 2.0.
+> **Phiên bản 2.2 · Phân tích tổng hợp và giám sát ETL.** Kho `DW_DB` chứa 108.870.632 dòng Fact từ 36 tệp. Kỳ phân tích 2021–2023 có 108.869.708 chuyến theo ngày đón.
+> **Phạm vi** gồm các câu hỏi cơ bản và mở rộng của `CSC12107 — cq_BI_PROJECT_LAB_2627.pdf`, cùng trang giám sát ETL (P5). [Báo cáo đối soát chính thức](./verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#v22) ghi phạm vi kiểm tra phiên bản 2.2 và số liệu đối chứng của các phiên bản trước.
+> **Kiểm tra ngày 25/12/2026** · 7 trang, 204 visual và 37 slicer. Cả 504 giá trị theo tháng khớp với mart A1–A7. Đã thử P3 → D1 trên Desktop. Bản đồ P3 vẫn hiển thị cảnh báo sắp ngừng hỗ trợ.
+>
 > **Tài liệu tham chiếu** gồm [bảng màu](./powerbi_theme_nyc_yellow_taxi.json) và [sáu ảnh thiết kế ban đầu](./dashboard_mockups/). Các ảnh minh họa giữ bố cục gốc. Mục 4 ghi phương án triển khai trong [dự án Power BI](../dashboard/dashboard.pbip).
 
 ---
@@ -13,7 +15,7 @@ Bản v2.0 kế thừa cách phân công câu hỏi và cách tính chỉ số t
 | Khía cạnh | Bản v1.0 (Trước nâng cấp) | Bản v2.0 (Nâng cấp BA/DA chuyên sâu) | Giá trị mang lại |
 | :--- | :--- | :--- | :--- |
 | **Bảng màu & Nhận diện** | Xanh dương công sở (`#257DE0`) + 8 màu cầu vồng | **Kem ấm `#FDFBF2` + Vàng NYC Taxi `#F5C518` + Xám trung tính `#C8C9CC`** + Ô-liu `#6F7F3C` & Hổ phách `#E59A4B` | Đúng nhận diện NYC Yellow Taxi; áp dụng *Pre-attentive Highlight* (chỉ tô Vàng Top 1/đỉnh để mắt tập trung tức thì) |
-| **Điều hướng trang** | Tab ngang trên đầu trang | Thanh bên rộng 224 px gồm P1–P5, bộ lọc chung và mốc cập nhật kho. | Các bộ lọc riêng nằm ở góc trên phải. Hai trang D1, D2 mở từ điểm dữ liệu. |
+| **Điều hướng trang** | Tab ngang trên đầu trang | Thanh bên rộng 224 px gồm P1–P5, bộ lọc chung và mốc cập nhật kho. | Các bộ lọc riêng nằm ở góc trên phải. D1 mở từ điểm dữ liệu trên P2 hoặc P3. |
 | **Chống trùng biểu đồ** | Lặp 3× Line, 3× Matrix, 3× Table, 2× 100% Stacked Column | **20+ hình thức trực quan khác biệt hoàn toàn giữa 6 trang** (Waterfall Bridge, NYC PostGIS Map, Combo Bar+Dot, Quadrant Scatter, Treemap 3 cấp, Diverging MoM, Stacked Area Stream...) | Mỗi trang có 1 "dấu ấn thị giác" riêng, không trùng lặp nội dung hay kiểu biểu đồ |
 | **Giải mã MR02 & MR03** | Cột chồng 7–8 màu khó đọc chênh lệch tuyệt đối | **Waterfall Bridge** kèm bookmark đổi sang tháng 5 và 6, đóng khung T5–T6 trên ma trận nhiệt | Cước cơ bản chiếm **4,90 USD/chuyến (69,1%)** trong mức tăng bình quân 7,09 USD/chuyến |
 | **Tuyến lộ trình CB07** | Bảng văn bản thuần | **Combo Horizontal Bar + Dual-Dot Overlay** (cột = Số chuyến, chấm Ô-liu = Vận tốc, thoi Hổ phách = `$/Chuyến`) + Top-N động | Thể hiện đồng thời 3 chiều định lượng trên cùng 1 visual (lấy cảm hứng từ mẫu thiết kế nhóm chọn) |
@@ -30,7 +32,6 @@ Bản v2.0 kế thừa cách phân công câu hỏi và cách tính chỉ số t
 | **Hành vi, Thanh toán & Biểu phí** | **P4** | Chuyên viên Phân tích | `CB03`, `CB05`, `MR01` | Roll-up/Drill-down (`Tháng → Quận`; `Nhóm khách → Biểu phí → Cự ly`), Cross-filter |
 | **Giám sát Pipeline ETL & DataOps** | **P5** | Kỹ sư Dữ liệu / GV | **Nâng cao (DataOps)** — theo dõi lịch sử nạp, hiệu năng block, SHA-256 & DQ | Roll-up/Drill-down (`Pipeline → Lượt chạy → Block → Tệp`), Slicer Pipeline & Schema v1/v2 |
 | **Hồ sơ Chi tiết Khu vực** *(ẩn trên menu)* | **D1** | Cả 3 nhóm | **OLAP Drill-through** (không tranh sở hữu yêu cầu) | Kế thừa toàn bộ bộ lọc từ `P2`/`P3` theo `dim_zone[ZoneLabel]` + nút `← Quay lại` |
-| **Chi tiết chuyến** (ẩn trên menu) | **D2** | Phân tích và vận hành | Drill-through theo tháng đón | Dữ liệu từng chuyến từ PostgreSQL, có thể thu hẹp theo ngày, thanh toán và hãng. |
 | **Tooltip Tháng** *(trang ẩn 240×184, ban đầu 320×240)* | **T1** | Dùng chung | Tooltip ngữ cảnh đa chỉ số khi rê chuột lên trục Tháng | Tự động hiển thị `Trips`, `Revenue Net`, `MoM %`, `YoY %`, `Avg $/Trip`, `DQ Clean %` |
 
 ---
@@ -55,7 +56,9 @@ Bản v2.0 kế thừa cách phân công câu hỏi và cách tính chỉ số t
 
 ### 2.2. Bố cục 1600 × 900 và phạm vi bộ lọc
 
-Thanh bên rộng 224 px. Dưới danh sách P1–P5 là các bộ lọc có tác dụng liên trang. Phía trên bên phải là bộ lọc riêng. D1 và D2 giữ ngữ cảnh drill-through, các lựa chọn bổ sung ở đây không ghi ngược về trang gốc.
+Báo cáo gồm 7 trang với 204 thành phần trực quan, 37 slicer, 5 nhóm đồng bộ và 16 bookmark. Danh sách điều hướng hiển thị P1–P5. D1 mở theo khu vực và T1 xuất hiện khi rê chuột lên điểm dữ liệu theo tháng.
+
+Thanh bên rộng 224 px, đặt bộ lọc chung bên dưới danh sách trang. Bộ lọc riêng nằm ở góc trên bên phải. D1 giữ ngữ cảnh drill-through. Các lựa chọn bổ sung tại D1 không thay đổi bộ lọc của trang gốc.
 
 | Trang | Dùng chung ở thanh bên | Dùng riêng ở góc trên phải |
 | --- | --- | --- |
@@ -65,17 +68,16 @@ Thanh bên rộng 224 px. Dưới danh sách P1–P5 là các bộ lọc có tá
 | P4 · Hành vi | Năm, tháng | Biểu phí, nhóm khách và cự ly, áp dụng cho hồ sơ chuyến |
 | P5 · Giám sát ETL | Năm, tháng chỉ tác động đến chất lượng chuyến trên 5.3 | Pipeline, trạng thái lượt chạy và phiên bản cấu trúc tệp |
 | D1 · Chi tiết khu vực | Nhận điều kiện trang gốc. Năm và tháng bổ sung chỉ áp dụng tại D1 | Số điểm đến đứng đầu, hãng và ngày đón |
-| D2 · Chi tiết chuyến | Nhận tháng đón và ngữ cảnh từ điểm đã chọn | Ngày đón, thanh toán và hãng |
 
-**Xóa lọc chung** đặt lại các lựa chọn có trên thanh bên của trang đang mở và đồng bộ thay đổi sang các trang cùng dùng chúng. **↺ Lọc riêng** đặt lại các điều khiển góc phải của trang hiện tại. Trên P2 và P3, bấm **×** cạnh ngày để bỏ riêng ngày khi đổi kỳ. Khi xem D1 hoặc D2, dùng **← Quay lại** để trở về trang gốc.
+**Xóa lọc chung** đặt lại các lựa chọn có trên thanh bên của trang đang mở và đồng bộ thay đổi sang các trang cùng dùng chúng. **↺ Lọc riêng** đặt lại các điều khiển góc phải của trang hiện tại. Trên P2 và P3, bấm **×** cạnh ngày để bỏ riêng ngày khi đổi kỳ. Từ D1, dùng **← Quay lại** để trở về trang gốc.
 
-**Cập nhật kho** hiển thị thời điểm công bố gần nhất của các tệp có trạng thái `PUBLISHED` trong `meta.file_manifest` tại lần nhập dữ liệu gần nhất. Các bộ lọc không làm thay đổi mốc này. Sau một đợt ETL mới, cần **Refresh** mô hình để cập nhật thẻ và các bảng tổng hợp.
+Trên P1–P5 và D1, thẻ **Cập nhật kho** hiển thị mốc `last_updated_at` mới nhất trong số các tệp có trạng thái `PUBLISHED` ở `meta.file_manifest` tại lần nhập dữ liệu gần nhất. Các bộ lọc không làm thay đổi mốc này. Sau một đợt ETL mới, cần **Refresh** mô hình để cập nhật thẻ và các bảng tổng hợp.
 
 ---
 
 ## 3. Kiến trúc mô hình ngữ nghĩa Power BI trên `DW_DB`
 
-Mô hình kết hợp **Import** và **DirectQuery**. Các bảng tổng hợp A1–A7, các chiều và dữ liệu giám sát ETL được nhập vào mô hình. Riêng [TripDetail](../dashboard/dashboard.SemanticModel/definition/tables/TripDetail.tmdl) truy vấn trực tiếp từ PostgreSQL. Chiều tháng lọc bảng chuyến qua `dim_date[DateKey]` → `TripDetail[PickupDateKey]`. Khóa ngày đón quyết định kỳ phân tích, kể cả khi ngày đón lệch tháng của tệp nguồn.
+Cả 7 trang dùng chế độ **Import**. Power BI nhập các bảng tổng hợp A1–A7, bảng chiều và dữ liệu giám sát ETL từ PostgreSQL khi làm mới mô hình. Người xem có thể dùng bộ lọc, xem tooltip tháng và mở trang chi tiết khu vực từ dữ liệu đã nhập. Ngày đón quyết định kỳ phân tích, kể cả khi ngày đón lệch tháng của tệp nguồn.
 
 ```mermaid
 flowchart LR
@@ -113,10 +115,6 @@ flowchart LR
     DR --> A6
     DS --> A1 & A2 & A3 & A5 & A6 & A7
     M1 & M3 --> M2
-    TD["TripDetail · DirectQuery · dds.FactTaxiTrip"]
-    DD --> TD
-    DZ --> TD
-    DS --> TD
 ```
 
 **Lưu ý tránh lỗi vòng lặp mô hình (Circular Dependency) khi nối quan hệ trong Power BI:**
@@ -234,14 +232,6 @@ Thẻ KPI dùng `card`. Các bộ lọc riêng từng trang nằm trong vùng b�
 
 ---
 
-### Trang D2 · Chi tiết chuyến theo tháng
-
-**D2 · Chi tiết chuyến** nhận tháng từ `dim_month[year_month]`. Trên P1, nhấp chuột phải vào một cột tháng ở biểu đồ 1.1 hoặc 1.3 rồi chọn **Truy xuất nguồn gốc → Chi tiết chuyến**. Nếu biểu đồ đang ở cấp năm hoặc quý, đi xuống cấp tháng trước. Cũng có thể dùng điểm dữ liệu ở cấp tháng trên P4.1, P5.3 và D1.1. Khi chọn một phần cột trên P4.1, ngữ cảnh có thể bao gồm cả phương thức thanh toán.
-
-Mỗi dòng ứng với một `TripKey`, gồm ngày giờ đón và trả theo phút, khu vực, số khách, khoảng cách, thời lượng, tổng tiền, tiền boa, thanh toán và hãng. D2 dùng **DirectQuery** đọc [`mart.v_trip_detail`](../dbt_project/models/marts/bi/v_trip_detail.sql) trên PostgreSQL `DW_DB`. View này nối `dds.FactTaxiTrip` với các bảng chiều và dùng quyền đọc của người truy vấn. Với kho đã nạp, tạo view bằng `dbt run --select v_trip_detail --profiles-dir .` trong thư mục `dbt_project` của môi trường dbt. Khi dựng mới, bước `tag:bi_mart` đã bao gồm view này. Máy xem cần kết nối được cơ sở dữ liệu và có quyền đọc Fact cùng các bảng chiều. Giới hạn thêm theo ngày để giảm thời gian truy vấn. Sau khi ETL cập nhật dữ liệu, số liệu trực tiếp có thể khác số tổng đã nhập cho đến khi làm mới mô hình.
-
-**Kiểm tra trên dữ liệu 03/2022.** Từ P1 với các bộ lọc khác đã xóa, so sánh số chuyến với 3.627.891 và doanh thu thuần với 75.046.179,62 USD. Thu hẹp về 01/03/2022 để đối chiếu 113.959 chuyến. Mã `202203000000001` có điểm đón Flatiron, điểm trả Seaport và tổng tiền 13,80 USD.
-
 ## 5. Tổng hợp kỹ thuật OLAP và tính năng nâng cao
 
 | Kỹ thuật OLAP / Power BI | Vị trí triển khai cụ thể | Mục đích phân tích |
@@ -260,7 +250,7 @@ Mỗi dòng ứng với một `TripKey`, gồm ngày giờ đón và trả theo 
 
 ## 6. Công thức DAX và ca kiểm tra
 
-Các công thức thực thi nằm trong [`_Measures.tmdl`](../dashboard/dashboard.SemanticModel/definition/tables/_Measures.tmdl). Khi thay đổi chỉ số, sửa tại mô hình và kiểm lại theo [báo cáo đối soát chính thức](./verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md). Các đoạn DAX dưới đây là truy vấn đọc bằng DAX Query View trên mô hình hiện có.
+Các công thức thực thi nằm trong [`_Measures.tmdl`](../dashboard/dashboard.SemanticModel/definition/tables/_Measures.tmdl). Khi thay đổi chỉ số, sửa tại mô hình và kiểm lại theo [báo cáo đối soát chính thức](./verification_reports/Doi_Soat_Dashboard_Chinh_Thuc.md#v22). Các đoạn DAX dưới đây là truy vấn đọc bằng DAX Query View trên mô hình hiện có.
 
 | Nhóm | Chỉ số và điều kiện cần giữ |
 | --- | --- |

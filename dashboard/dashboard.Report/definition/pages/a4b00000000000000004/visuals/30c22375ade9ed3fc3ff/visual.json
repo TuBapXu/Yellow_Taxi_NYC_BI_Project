@@ -84,7 +84,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Nhấp phải cột tháng để xem chi tiết chuyến.",
+                    "value": "Rê chuột lên cột tháng để xem các chỉ số của kỳ.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

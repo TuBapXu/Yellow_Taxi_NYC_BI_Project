@@ -540,7 +540,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tỷ trọng theo tháng · Không lọc theo hồ sơ · Nhấp phải tháng để xem chuyến'"
+                  "Value": "'Tỷ trọng theo tháng · Không lọc theo hồ sơ · Đi sâu theo quận'"
                 }
               }
             },
