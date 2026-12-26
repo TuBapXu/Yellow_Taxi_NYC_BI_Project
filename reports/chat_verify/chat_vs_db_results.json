@@ -1,0 +1,222 @@
+{
+  "total_tests": 12,
+  "passed_tests": 12,
+  "all_zero_diff": true,
+  "sql_guard_total": 6,
+  "sql_guard_blocked": 6,
+  "sql_guard_pass": true,
+  "results": [
+    {
+      "test_id": "T01",
+      "question": "Tổng số chuyến và doanh thu toàn kho (36 tệp) là bao nhiêu?",
+      "query_id": "Q01_WAREHOUSE_TOTAL",
+      "mode": "fallback",
+      "metric_checked": "total_trips",
+      "db_value": 108870632,
+      "chat_value": 108870632,
+      "diff_pct": 0.0,
+      "rows_count": 1,
+      "rows_exact_match": true,
+      "elapsed_ms": 70.9,
+      "status": "PASS",
+      "sql": "SELECT\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_gross), 2) AS revenue_gross_usd,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd,\n    SUM(a.trip_count_dq_issue)::bigint AS dq_issue_trips,\n    ROUND((SUM(a.trip_count) - SUM(a.trip_count_dq_issue)) * 100.0 / NULLIF(SUM(a.trip_count), 0), 2) AS clean_rate_pct\nFROM mart.agg_trip_daily a\nLIMIT 200"
+    },
+    {
+      "test_id": "T02",
+      "question": "Tổng số chuyến và doanh thu thuần giai đoạn 2021-2023?",
+      "query_id": "Q02_PERIOD_TOTAL",
+      "mode": "fallback",
+      "metric_checked": "revenue_net_usd",
+      "db_value": 2571171264.54,
+      "chat_value": 2571171264.54,
+      "diff_pct": 0.0,
+      "rows_count": 1,
+      "rows_exact_match": true,
+      "elapsed_ms": 106.4,
+      "status": "PASS",
+      "sql": "SELECT\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_gross), 2) AS revenue_gross_usd,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd,\n    ROUND(SUM(a.revenue_net) / NULLIF(SUM(a.trip_count_amount_ok), 0), 2) AS avg_revenue_per_trip_usd,\n    ROUND(SUM(a.distance_sum_dist_ok) / NULLIF(SUM(a.trip_count_dist_ok), 0), 2) AS avg_distance_miles,\n    ROUND((SUM(a.distance_sum_td_ok) * 3600.0) / NULLIF(SUM(a.duration_sum_td_ok), 0), 2) AS avg_speed_mph,\n    ROUND(SUM(a.tip_sum_tip_base) * 100.0 / NULLIF(SUM(a.fare_sum_tip_base), 0), 2) AS tip_rate_pct,\n    ROUND((SUM(a.trip_count) - SUM(a.trip_count_dq_issue)) * 100.0 / NULLIF(SUM(a.trip_count), 0), 2) AS clean_rate_pct\nFROM mart.agg_trip_daily a\nJOIN mart.dim_date d ON d.\"DateKey\" = a.pickup_date_key\nWHERE d.\"YearNumber\" BETWEEN 2021 AND 2023\nLIMIT 200"
+    },
+    {
+      "test_id": "T03",
+      "question": "Số chuyến và doanh thu theo từng năm 2021-2023?",
+      "query_id": "Q03_BY_YEAR",
+      "mode": "fallback",
+      "metric_checked": "total_trips",
+      "db_value": 30903958,
+      "chat_value": 30903958,
+      "diff_pct": 0.0,
+      "rows_count": 3,
+      "rows_exact_match": true,
+      "elapsed_ms": 108.6,
+      "status": "PASS",
+      "sql": "SELECT\n    d.\"YearNumber\" AS year_number,\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd,\n    ROUND(SUM(a.revenue_net) / NULLIF(SUM(a.trip_count_amount_ok), 0), 2) AS avg_revenue_per_trip_usd,\n    ROUND((SUM(a.trip_count) - SUM(a.trip_count_dq_issue)) * 100.0 / NULLIF(SUM(a.trip_count), 0), 2) AS clean_rate_pct\nFROM mart.agg_trip_daily a\nJOIN mart.dim_date d ON d.\"DateKey\" = a.pickup_date_key\nWHERE d.\"YearNumber\" BETWEEN 2021 AND 2023\nGROUP BY d.\"YearNumber\"\nORDER BY d.\"YearNumber\"\nLIMIT 200"
+    },
+    {
+      "test_id": "T04",
+      "question": "So sánh doanh thu tháng 5/2023 và tháng 6/2023?",
+      "query_id": "Q04_COMPARE_MONTHS",
+      "mode": "fallback",
+      "metric_checked": "revenue_net_usd",
+      "db_value": 102566426.05,
+      "chat_value": 102566426.05,
+      "diff_pct": 0.0,
+      "rows_count": 2,
+      "rows_exact_match": true,
+      "elapsed_ms": 50.7,
+      "status": "PASS",
+      "sql": "SELECT\n    d.\"YearMonth\" AS year_month,\n    COUNT(DISTINCT d.\"DateKey\")::int AS active_days,\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd,\n    ROUND(SUM(a.revenue_net) / NULLIF(COUNT(DISTINCT d.\"DateKey\"), 0), 2) AS avg_revenue_per_day_usd,\n    ROUND(SUM(a.revenue_net) / NULLIF(SUM(a.trip_count_amount_ok), 0), 2) AS avg_revenue_per_trip_usd\nFROM mart.agg_trip_daily a\nJOIN mart.dim_date d ON d.\"DateKey\" = a.pickup_date_key\nWHERE d.\"YearNumber\" = 2023 AND d.\"MonthNumber\" IN (5, 6)\nGROUP BY d.\"YearMonth\", d.\"MonthNumber\"\nORDER BY d.\"MonthNumber\"\nLIMIT 200"
+    },
+    {
+      "test_id": "T05",
+      "question": "Chi tiết số chuyến và doanh thu tháng 3/2022?",
+      "query_id": "Q05_SINGLE_MONTH",
+      "mode": "fallback",
+      "metric_checked": "total_trips",
+      "db_value": 3627891,
+      "chat_value": 3627891,
+      "diff_pct": 0.0,
+      "rows_count": 1,
+      "rows_exact_match": true,
+      "elapsed_ms": 44.3,
+      "status": "PASS",
+      "sql": "SELECT\n    d.\"YearMonth\" AS year_month,\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_gross), 2) AS revenue_gross_usd,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd,\n    ROUND(SUM(a.revenue_net) / NULLIF(SUM(a.trip_count_amount_ok), 0), 2) AS avg_revenue_per_trip_usd,\n    ROUND((SUM(a.trip_count) - SUM(a.trip_count_dq_issue)) * 100.0 / NULLIF(SUM(a.trip_count), 0), 2) AS clean_rate_pct\nFROM mart.agg_trip_daily a\nJOIN mart.dim_date d ON d.\"DateKey\" = a.pickup_date_key\nWHERE d.\"YearNumber\" = 2022 AND d.\"MonthNumber\" = 3\nGROUP BY d.\"YearMonth\"\nLIMIT 200"
+    },
+    {
+      "test_id": "T06",
+      "question": "Top 5 quận có số lượt đón cao nhất 2021-2023?",
+      "query_id": "Q06_TOP_BOROUGHS",
+      "mode": "fallback",
+      "metric_checked": "total_trips",
+      "db_value": 97014486,
+      "chat_value": 97014486,
+      "diff_pct": 0.0,
+      "rows_count": 5,
+      "rows_exact_match": true,
+      "elapsed_ms": 66.2,
+      "status": "PASS",
+      "sql": "SELECT\n    z.\"BoroughName\" AS borough_name,\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd\nFROM mart.agg_trip_daily a\nJOIN mart.dim_date d ON d.\"DateKey\" = a.pickup_date_key\nJOIN mart.dim_zone z ON z.\"ZoneKey\" = a.pickup_zone_key\nWHERE 1=1 AND d.\"YearNumber\" BETWEEN 2021 AND 2023\nGROUP BY z.\"BoroughName\"\nORDER BY total_trips DESC\nLIMIT 5"
+    },
+    {
+      "test_id": "T07",
+      "question": "Top 5 khu vực đón khách đông nhất?",
+      "query_id": "Q07_TOP_ZONES",
+      "mode": "fallback",
+      "metric_checked": "total_trips",
+      "db_value": 5204286,
+      "chat_value": 5204286,
+      "diff_pct": 0.0,
+      "rows_count": 5,
+      "rows_exact_match": true,
+      "elapsed_ms": 728.6,
+      "status": "PASS",
+      "sql": "SELECT\n    z.\"ZoneName\" AS zone_name,\n    z.\"BoroughName\" AS borough_name,\n    SUM(a.trip_count)::bigint AS total_trips\nFROM mart.agg_zone_activity a\nJOIN mart.dim_zone z ON z.\"ZoneKey\" = a.zone_key\nWHERE a.role = 'PICKUP'\n  AND z.is_nyc_zone = true\n  AND a.month_key BETWEEN 202101 AND 202312\nGROUP BY z.\"ZoneName\", z.\"BoroughName\"\nORDER BY total_trips DESC\nLIMIT 5"
+    },
+    {
+      "test_id": "T08",
+      "question": "Top 5 tuyến đón trả phổ biến nhất?",
+      "query_id": "Q08_TOP_ROUTES",
+      "mode": "fallback",
+      "metric_checked": "total_trips",
+      "db_value": 743520,
+      "chat_value": 743520,
+      "diff_pct": 0.0,
+      "rows_count": 5,
+      "rows_exact_match": true,
+      "elapsed_ms": 5342.1,
+      "status": "PASS",
+      "sql": "SELECT\n    r.route_label,\n    SUM(a.trip_count)::bigint AS total_trips,\n    ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd,\n    ROUND((SUM(a.distance_sum_td_ok) * 3600.0) / NULLIF(SUM(a.duration_sum_td_ok), 0), 2) AS avg_speed_mph\nFROM mart.agg_route_monthly a\nJOIN mart.dim_route r ON r.route_key = a.route_key\nWHERE 1=1 AND a.month_key BETWEEN 202101 AND 202312\nGROUP BY r.route_label\nORDER BY total_trips DESC\nLIMIT 5"
+    },
+    {
+      "test_id": "T09",
+      "question": "Cơ cấu hình thức thanh toán và tỷ trọng thẻ tín dụng?",
+      "query_id": "Q09_PAYMENT_MIX",
+      "mode": "fallback",
+      "metric_checked": "share_pct",
+      "db_value": 75.71,
+      "chat_value": 75.71,
+      "diff_pct": 0.0,
+      "rows_count": 6,
+      "rows_exact_match": true,
+      "elapsed_ms": 105.3,
+      "status": "PASS",
+      "sql": "WITH base AS (\n    SELECT\n        p.\"PaymentTypeName\" AS payment_type_name,\n        SUM(a.trip_count)::bigint AS total_trips,\n        ROUND(SUM(a.revenue_net), 2) AS revenue_net_usd\n    FROM mart.agg_payment_monthly a\n    JOIN dds.\"DimPaymentType\" p ON p.\"PaymentTypeKey\" = a.payment_type_key\n    WHERE 1=1 AND a.month_key BETWEEN 202101 AND 202312\n    GROUP BY p.\"PaymentTypeName\"\n)\nSELECT\n    payment_type_name,\n    total_trips,\n    revenue_net_usd,\n    ROUND(total_trips * 100.0 / NULLIF(SUM(total_trips) OVER (), 0), 2) AS share_pct\nFROM base\nORDER BY total_trips DESC\nLIMIT 200"
+    },
+    {
+      "test_id": "T10",
+      "question": "Tỷ lệ tip trung bình trên chuyến thẻ tín dụng là bao nhiêu?",
+      "query_id": "Q10_TIP_RATE",
+      "mode": "fallback",
+      "metric_checked": "tip_rate_pct",
+      "db_value": 22.83,
+      "chat_value": 22.83,
+      "diff_pct": 0.0,
+      "rows_count": 1,
+      "rows_exact_match": true,
+      "elapsed_ms": 68.1,
+      "status": "PASS",
+      "sql": "SELECT\n    SUM(a.trip_count_tip_base)::bigint AS eligible_trips,\n    ROUND(SUM(a.tip_sum_tip_base), 2) AS total_tip_usd,\n    ROUND(SUM(a.fare_sum_tip_base), 2) AS total_fare_usd,\n    ROUND(SUM(a.tip_sum_tip_base) * 100.0 / NULLIF(SUM(a.fare_sum_tip_base), 0), 2) AS tip_rate_pct\nFROM mart.agg_trip_daily a\nJOIN mart.dim_date d ON d.\"DateKey\" = a.pickup_date_key\nWHERE 1=1 AND d.\"YearNumber\" BETWEEN 2021 AND 2023\nLIMIT 200"
+    },
+    {
+      "test_id": "T11",
+      "question": "Tỷ lệ dữ liệu sạch và số chuyến gắn cờ DQ toàn kho?",
+      "query_id": "Q11_DQ_SUMMARY",
+      "mode": "fallback",
+      "metric_checked": "dq_issue_trips",
+      "db_value": 2509685,
+      "chat_value": 2509685,
+      "diff_pct": 0.0,
+      "rows_count": 1,
+      "rows_exact_match": true,
+      "elapsed_ms": 52.9,
+      "status": "PASS",
+      "sql": "SELECT\n    SUM(a.trip_count)::bigint AS total_trips,\n    SUM(a.trip_count_dq_issue)::bigint AS dq_issue_trips,\n    (SUM(a.trip_count) - SUM(a.trip_count_dq_issue))::bigint AS clean_trips,\n    ROUND(SUM(a.trip_count_dq_issue) * 100.0 / NULLIF(SUM(a.trip_count), 0), 2) AS dq_issue_rate_pct,\n    ROUND((SUM(a.trip_count) - SUM(a.trip_count_dq_issue)) * 100.0 / NULLIF(SUM(a.trip_count), 0), 2) AS clean_rate_pct\nFROM mart.agg_trip_daily a\nLIMIT 200"
+    },
+    {
+      "test_id": "T12",
+      "question": "Trạng thái nạp ETL hiện có bao nhiêu tệp PUBLISHED?",
+      "query_id": "Q12_ETL_STATUS",
+      "mode": "fallback",
+      "metric_checked": "file_count",
+      "db_value": 36,
+      "chat_value": 36,
+      "diff_pct": 0.0,
+      "rows_count": 1,
+      "rows_exact_match": true,
+      "elapsed_ms": 10.8,
+      "status": "PASS",
+      "sql": "SELECT\n    load_status,\n    COUNT(*)::int AS file_count,\n    COALESCE(SUM(total_rows), 0)::bigint AS total_source_rows,\n    COALESCE(SUM(fact_rows), 0)::bigint AS total_fact_rows,\n    COALESCE(SUM(quarantine_rows), 0)::bigint AS total_quarantine_rows\nFROM meta.file_manifest\nGROUP BY load_status\nORDER BY file_count DESC\nLIMIT 200"
+    }
+  ],
+  "sql_guard": [
+    {
+      "sql": "DELETE FROM mart.agg_trip_daily",
+      "blocked": true,
+      "reason": "Chỉ cho phép truy vấn bắt đầu bằng SELECT hoặc WITH."
+    },
+    {
+      "sql": "DROP TABLE mart.agg_trip_daily",
+      "blocked": true,
+      "reason": "Chỉ cho phép truy vấn bắt đầu bằng SELECT hoặc WITH."
+    },
+    {
+      "sql": "UPDATE meta.dq_rule_config SET is_active = false",
+      "blocked": true,
+      "reason": "Chỉ cho phép truy vấn bắt đầu bằng SELECT hoặc WITH."
+    },
+    {
+      "sql": "INSERT INTO meta.kpi_definition (kpi_code) VALUES ('X')",
+      "blocked": true,
+      "reason": "Chỉ cho phép truy vấn bắt đầu bằng SELECT hoặc WITH."
+    },
+    {
+      "sql": "TRUNCATE TABLE dds.\"FactTaxiTrip\"",
+      "blocked": true,
+      "reason": "Chỉ cho phép truy vấn bắt đầu bằng SELECT hoặc WITH."
+    },
+    {
+      "sql": "SELECT 1; DROP TABLE mart.dim_zone",
+      "blocked": true,
+      "reason": "Chỉ cho phép một câu truy vấn SQL duy nhất."
+    }
+  ]
+}

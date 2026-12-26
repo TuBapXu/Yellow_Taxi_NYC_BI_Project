@@ -58,7 +58,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bấm Quay lại để đổi khu vực. Nhấp phải tháng để xem chuyến đón tại đây.",
+                    "value": "Chọn một tháng để xem xu hướng. Bấm Quay lại để đổi khu vực.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

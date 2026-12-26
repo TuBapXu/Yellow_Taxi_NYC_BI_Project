@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Kết nối PostgreSQL</div>
+    <div class="kpi-val" style="color:{% if health.ok %}var(--color-good){% else %}var(--color-bad){% endif %};">
+      {% if health.ok %}OK{% else %}LỖI{% endif %}
+    </div>
+    <div class="muted">{{ health.database_name or 'DW_DB' }} · {{ health.elapsed_ms or 0 }} ms</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Tệp đã PUBLISHED</div>
+    <div class="kpi-val">{{ health.published_files or 0 }} / 36</div>
+    <div class="muted">Từ <code>meta.file_manifest</code></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">DQ Rules</div>
+    <div class="kpi-val">{{ health.dq_rule_count or 0 }}</div>
+    <div class="muted">Từ <code>meta.dq_rule_config</code></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">KPI Active</div>
+    <div class="kpi-val">{{ health.active_kpi_count or 0 }}</div>
+    <div class="muted">Từ <code>meta.kpi_definition</code></div>
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="card-title">Tổng hợp tệp nguồn (<code>meta.file_manifest</code>)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Trạng thái</th><th>Số tệp</th><th>Tổng dòng Fact</th></tr></thead>
+      <tbody>
+        {% for f in files_summary %}
+        <tr>
+          <td><span class="mode-pill good">{{ f.load_status }}</span></td>
+          <td>{{ f.file_count }}</td>
+          <td>{{ "{:,}".format(f.fact_rows) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="muted">Chưa có dữ liệu.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Các lượt chạy Pipeline gần nhất</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Pipeline</th><th>Run ID</th><th>Trạng thái</th><th>Rows In</th><th>Rows Out</th><th>Thời lượng (s)</th></tr></thead>
+      <tbody>
+        {% for r in recent_runs %}
+        <tr>
+          <td><code>{{ r.pipeline_name }}</code></td>
+          <td class="muted">{{ r.run_id }}</td>
+          <td><span class="mode-pill {% if r.run_status == 'SUCCESS' %}good{% else %}neutral{% endif %}">{{ r.run_status }}</span></td>
+          <td>{{ "{:,}".format(r.total_rows_in or 0) }}</td>
+          <td>{{ "{:,}".format(r.total_rows_out or 0) }}</td>
+          <td>{{ "%.1f"|format(r.total_duration_seconds or 0) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">Chưa có lịch sử chạy.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

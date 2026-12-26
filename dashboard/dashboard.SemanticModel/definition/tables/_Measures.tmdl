@@ -629,7 +629,7 @@ table _Measures
 			)
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000023
 
-	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Chuột phải vào tháng để xem từng chuyến"
+	measure 'P1 Outside Period Footer' = "Phạm vi: 2021–2023 (loại " & FORMAT ( [Trips Outside Period], "#,0" ) & " chuyến ngoài kỳ lệch timestamp gốc) · Năm, tháng chung P1–P5 · Quận, hãng chung P1–P3"
 		lineageTag: 1b6c5a30-4c51-4e7a-9b21-100000000024
 
 	measure 'D1 Density Footer' = "Mật độ hoạt động: " & FORMAT ( [Trips per km2], "#,0.0" ) & " chuyến/km² · Kế thừa bộ lọc từ trang gốc · Dùng ← để quay lại"
@@ -728,7 +728,7 @@ table _Measures
 			    TRUE (),
 			    ISEMPTY ( dim_date ), "Ngày ngoài kỳ · Bấm × cạnh ngày để bỏ lựa chọn hoặc chọn lại ngày trong kỳ.",
 			    ISFILTERED ( dim_date[FullDate] ) && COUNTROWS ( dim_date ) < CALCULATE ( COUNTROWS ( dim_date ), REMOVEFILTERS ( dim_month ) ), "Chỉ tính các ngày thuộc kỳ đang chọn. Bấm × để xóa lọc ngày.",
-			    "Ngày và hãng chung P2–P3 · Vai trò áp dụng cho bản đồ và bảng nhiệt · Top N giới hạn danh sách tuyến"
+			    "Ngày P2–P3 · Hãng P1–P3 · Vai trò áp dụng cho bản đồ và bảng nhiệt · Top N giới hạn danh sách tuyến"
 			)
 			```
 		lineageTag: 131e4ea0-d636-517d-9018-1bfdff0690b1
@@ -800,21 +800,6 @@ table _Measures
 
 	measure 'Warehouse Last Published' = VAR stamp = [Warehouse Updated At] RETURN IF ( ISBLANK ( stamp ), "Chưa công bố", FORMAT ( stamp, "dd/MM/yyyy HH:mm" ) )
 		lineageTag: fe14862f-e26d-5ea0-b3cf-74a8f9247f25
-
-	measure 'Trip Month Title' = VAR period = SELECTEDVALUE ( dim_month[year_month] ) RETURN IF ( ISBLANK ( period ), "Chọn một tháng từ biểu đồ", "Chuyến xe  ·  " & period )
-		lineageTag: 794d8396-3b5c-544c-ada2-f7b185ba7988
-
-	measure 'Trip Detail Count' = IF ( HASONEVALUE ( dim_month[year_month] ), COALESCE ( COUNTROWS ( TripDetail ), 0 ) )
-		formatString: #,0
-		lineageTag: 4bc6f0e4-0b8e-552e-8c19-5ede5bcc3746
-
-	measure 'Trip Detail Gross' = IF ( HASONEVALUE ( dim_month[year_month] ), SUM ( TripDetail[TotalAmount] ) )
-		formatString: $#,0.00;($#,0.00);$0.00
-		lineageTag: 4b73a2ed-c204-56c6-bc81-7abd1d9b5c1b
-
-	measure 'Trip Detail Net' = IF ( HASONEVALUE ( dim_month[year_month] ), CALCULATE ( SUM ( TripDetail[TotalAmount] ), TripDetail[IsAmountUsable] = TRUE () ) )
-		formatString: $#,0.00;($#,0.00);$0.00
-		lineageTag: d3b38cea-7676-5b41-b786-c9f815765ebc
 
 	partition _Measures = m
 		mode: import

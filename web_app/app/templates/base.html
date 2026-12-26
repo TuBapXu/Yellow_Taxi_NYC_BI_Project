@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }} · {{ app_title }}</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">TX</div>
+        <div>
+          <div class="brand-title">NYC Yellow Taxi</div>
+          <div class="brand-sub">BI Hub · Nhóm 09</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <a href="/chat" class="nav-item {% if active_page == 'chat' %}active{% endif %}">
+          <span>Chatbox AI</span>
+          <span class="nav-tag">STINH</span>
+        </a>
+        <a href="/rules" class="nav-item {% if active_page == 'rules' %}active{% endif %}">
+          <span>DQ Rule &amp; KPI</span>
+          <span class="nav-tag">NBINH</span>
+        </a>
+        <a href="/status" class="nav-item {% if active_page == 'status' %}active{% endif %}">
+          <span>Trạng thái DW</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div><strong>Kho 36 tháng được bảo vệ</strong></div>
+        <div>Chatbox chỉ đọc. Trang DQ Rule &amp; KPI chỉ ghi vào bảng cấu hình meta, rule mới chỉ áp dụng cho file nạp sau.</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <h1 class="topbar-title">{{ page_title }}</h1>
+        <div class="topbar-right">
+          <span class="mode-pill {% if llm_mode == 'ai' %}good{% else %}neutral{% endif %}">
+            {{ llm_label }}
+          </span>
+        </div>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

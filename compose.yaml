@@ -76,6 +76,41 @@ services:
     command: >
       bash -c "(python3 /home/src/scripts/sync_mage_triggers.py --wait || true) & exec /app/run_app.sh mage start lab_project"
 
+  # ----------------------------------------------------------------------------
+  # 3. WEB HUB DÙNG CHUNG (CHATBOX AI + KHUNG DQ RULE & KPI)
+  # ----------------------------------------------------------------------------
+  web:
+    build:
+      context: ./web_app
+      dockerfile: Dockerfile
+    container_name: lab-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-DW_DB}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin123}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    volumes:
+      - ./web_app/app:/app/app
+      - ./web_app/scripts:/app/scripts
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   pgdata:
     name: yellow_taxi_pgdata

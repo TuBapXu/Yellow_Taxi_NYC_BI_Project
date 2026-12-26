@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "CHI TIẾT CHUYẾN",
+                    "value": "XEM THEO THÁNG",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",
@@ -32,7 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Nhấp phải một cột tháng, chọn Truy xuất nguồn gốc rồi chọn Chi tiết chuyến.",
+                    "value": "Rê chuột lên cột tháng để xem 6 chỉ số của tháng đó.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",
